@@ -140,6 +140,21 @@ sono stati provati, quindi le descrizioni Mac restano identiche. Da applicare su
 Novità della 2.4.3 in `appstore-whatsnew-2.4.3.txt`.
 Applicate il 23/10/2026 sulla iOS 2.4.3 (`PREPARE_FOR_SUBMISSION`): descrizione e Novità in quattro lingue, rilette dopo la scrittura. Mac non toccato.
 
+Applicate il 13/11/2026 su **iOS 2.5.1 e Mac 2.5.1**, entrambe in
+`PREPARE_FOR_SUBMISSION` e con le note vuote prima della scrittura; rilette
+dopo (`già uguale` su tutte e quattro le lingue). La 2.5.0 era
+`READY_FOR_DISTRIBUTION` su **entrambe** le piattaforme, quindi è uscita e il
+Mac **non cumula**: le note coprono solo le modifiche dopo la 2.5.0.
+Contenuto: vista Calendario delle cure, liste di Salute più pulite (ricerca che
+si rivela, via il pulsante in fondo), modifica rapida dei to-do e scheda con le
+icone, storico del piano fitness che resta e arriva all'assistente, Lavoro
+nella barra laterale con il riquadro Fitness nella Home. Il widget è solo nelle
+note iOS: il pulsante «aggiorna» è stato corretto e provato su iOS, non su Mac.
+Esclusi di proposito: cifratura delle sezioni (dietro flag, accesa solo su una
+famiglia di prova in Debug) e token di debug App Check (sviluppo).
+**Play: nessuna nota 2.5.1 da questa release** — Android è avanti di suo
+(`play-whatsnew-2.6.1.txt`), le versioni non si corrispondono.
+
 
 Il 26/10/2026 sulla iOS 2.4.4 (`PREPARE_FOR_SUBMISSION`, build 157): blocco Documenti della
 descrizione iOS riscritto sullo smistamento dal «+» dell'assistente (bolletta → Casa, referto →

@@ -1,0 +1,37 @@
+# Novità macOS 2.5.1 — testi «Novità» per App Store Connect (Mac)
+
+Limite App Store: 4000 caratteri per lingua. Scritti il 13/11/2026. La 2.5.0 per Mac è READY_FOR_DISTRIBUTION, quindi è uscita: niente da cumulare, queste note coprono solo le modifiche dopo la 2.5.0.
+
+Differenze rispetto alle note iOS, volute: la riga sul widget non c'è (il pulsante «aggiorna» è stato corretto e provato su iOS, non su Mac) e la riga sulla barra laterale è scritta per il Mac invece che per l'iPad.
+
+## it
+
+• Barra laterale: Lavoro è fra le sezioni, tra Garage e Viaggi come sul web, e nella Home c'è un riquadro Fitness con la prossima seduta e l'andamento della settimana.
+• Cure: nuova vista Calendario. Le dosi di tutte le cure di un giorno stanno su una linea del tempo oraria, ognuna alla sua ora e col colore della cura, con la linea dell'ora attuale. Segni preso o saltato indicando l'orario, e passi da un giorno all'altro.
+• Salute: liste più pulite. In Cure, Visite, Esami e Vaccini la ricerca resta nascosta e compare tirando giù la lista, e il pulsante grande in fondo non c'è più (il «+» è in alto): più spazio per i tuoi dati.
+• To-do: un clic apre la modifica rapida sulla riga (titolo, note, urgente), la «i» apre la scheda completa, dove scegli anche in quale lista mettere il to-do. Nella scheda ogni voce ha la sua icona.
+• Piano Fitness: lo storico non si perde più. Le sedute dei piani precedenti e le attività che registri restano sul calendario, e quando rigeneri il piano l'assistente tiene conto dell'andamento e delle sedute saltate.
+
+## en-GB
+
+• Sidebar: Work now sits among the sections, between Garage and Travel as on the web, and the Home screen has a Fitness tile with your next session and how the week is going.
+• Treatments: new Calendar view. A day's doses for every treatment sit on an hourly timeline, each at its own time and in its treatment's colour, with a line marking the current hour. Mark a dose taken or skipped with the time, and move from one day to the next.
+• Health: tidier lists. In Treatments, Visits, Tests and Vaccinations the search bar stays hidden and appears when you pull the list down, and the large button at the bottom is gone (the "+" is at the top): more room for your data.
+• To-dos: a click opens quick editing on the row (title, notes, urgent), the "i" opens the full card, where you also choose which list the to-do belongs to. On the card every entry has its own icon.
+• Fitness plan: your history is no longer lost. Sessions from earlier plans and the activities you log stay on the calendar, and when you regenerate the plan the assistant takes your trend and your missed sessions into account.
+
+## es-ES
+
+• Barra lateral: Trabajo está entre las secciones, entre Garaje y Viajes como en la web, y en la pantalla de inicio hay un recuadro de Fitness con la próxima sesión y cómo va la semana.
+• Tratamientos: nueva vista Calendario. Las dosis de todos los tratamientos de un día están en una línea de tiempo por horas, cada una a su hora y con el color de su tratamiento, con la línea de la hora actual. Marcas tomada u omitida indicando la hora, y pasas de un día a otro.
+• Salud: listas más limpias. En Tratamientos, Visitas, Pruebas y Vacunas la búsqueda queda oculta y aparece al tirar de la lista hacia abajo, y el botón grande de abajo ya no está (el «+» está arriba): más espacio para tus datos.
+• Tareas: un clic abre la edición rápida en la fila (título, notas, urgente), la «i» abre la ficha completa, donde también eliges en qué lista va la tarea. En la ficha cada elemento tiene su icono.
+• Plan de fitness: el historial ya no se pierde. Las sesiones de los planes anteriores y las actividades que registras siguen en el calendario, y al regenerar el plan el asistente tiene en cuenta tu evolución y las sesiones que te has saltado.
+
+## fr-FR
+
+• Barre latérale : Travail prend place parmi les sections, entre Garage et Voyages comme sur le web, et l'écran d'accueil comporte un encadré Fitness avec la prochaine séance et l'avancement de la semaine.
+• Traitements : nouvelle vue Calendrier. Les prises de tous les traitements d'une journée sont sur une frise horaire, chacune à son heure et à la couleur de son traitement, avec la ligne de l'heure actuelle. Vous marquez une prise comme prise ou sautée en indiquant l'heure, et vous passez d'un jour à l'autre.
+• Santé : des listes plus nettes. Dans Traitements, Consultations, Examens et Vaccins la recherche reste masquée et apparaît quand vous tirez la liste vers le bas, et le grand bouton du bas a disparu (le « + » est en haut) : plus de place pour vos données.
+• Tâches : un clic ouvre la modification rapide sur la ligne (titre, notes, urgent), le « i » ouvre la fiche complète, où vous choisissez aussi dans quelle liste ranger la tâche. Sur la fiche, chaque entrée a son icône.
+• Plan de fitness : votre historique ne se perd plus. Les séances des plans précédents et les activités que vous enregistrez restent au calendrier, et quand vous régénérez le plan l'assistant tient compte de votre évolution et des séances manquées.
