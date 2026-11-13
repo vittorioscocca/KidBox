@@ -33,6 +33,33 @@ decine di migliaia. Su numeri piccoli la percentuale ballerina non significa
 niente e **un solo device di sviluppo domina il campione**. Il cancello si legge
 su Firestore.
 
+## ⭐️ Chi fallisce: è un'ALTRA metrica
+
+`verification_count` non lo dice: le rifiutate hanno `app_id = UNKNOWN`. Lo dice
+**`serviceruntime.googleapis.com/api/request_count`** filtrata su
+`resource.labels.service="firebaseappcheck.googleapis.com"`, che conta gli
+**scambi di token** per metodo e codice — e il metodo È la piattaforma:
+`ExchangePlayIntegrityToken` (Android reale), `ExchangeAppAttestAssertion`
+(iOS reale), `ExchangeDebugToken` (sviluppo), `ExchangeRecaptchaEnterpriseToken`
+(web). Un 403 lì è un'attestazione respinta.
+
+⚠️ `method` è un'etichetta della **risorsa**, non della metrica (quelle metrica
+sono solo `response_code`, `response_code_class`, `protocol`,
+`grpc_status_code`): raggruppare su `metric.labels.method` restituisce `?` per
+tutto. Serve anche l'header `x-goog-user-project: kidbox-42cd7`, altrimenti 403
+`SERVICE_DISABLED` che parla di quota project e non è un permesso mancante.
+
+**Guardarla PRIMA di sospettare gli utenti.** Il 12/11/2026 ha chiuso in cinque
+minuti una caccia durata tre giorni: Play Integrity rifiutato nello 0,6% dei
+casi e App Attest in nessuno, mentre i token di debug fallivano nel 98%. Il
+fondo era tutto di ambienti di sviluppo. Per tre giorni avevo risposto «la
+metrica non dice chi» invece di cercarne un'altra.
+
+**Perché un solo client fa migliaia di INVALID:** a scambio fallito l'SDK non
+parte senza token, ne allega uno **segnaposto** (`LocalRequestInterceptor:
+using placeholder token instead`) che viene respinto. Quindi *tutte* le
+richieste di quel client risultano INVALID finché non rinnova.
+
 ## Come si legge l'etichetta `security`
 
 Conta solo quella; `result` (ALLOW/DENY) a enforcement spento è sempre ALLOW.
@@ -47,6 +74,28 @@ Le richieste rifiutate hanno `app_id = UNKNOWN`: la metrica **non** dice da qual
 app arrivino. L'indizio utile è l'opposto — **quali piattaforme compaiono tra le
 VALID**, perché le valide portano l'`app_id`. Basta una richiesta valida per
 provare che una piattaforma attesta.
+
+## Il giorno in corso non conta
+
+Un giorno parziale non è un giorno: a metà mattina sono ~10.000 richieste contro
+le ~50.000 di una giornata intera, tutte di ore notturne, che hanno una
+composizione diversa. Il 13/11/2026 la riga del giorno corrente segnava 90% e due
+ore dopo 88%. Lo script lo esclude dalla serie e lo marca
+`⏳ giorno in corso, non conta`: non leggerlo come un giorno sopra soglia.
+
+## Il token di debug è fisso (dal 12/11/2026)
+
+Non si registra più un token per device: ce n'è **uno solo**, registrato su iOS e
+Android come `DEV fisso [API]` e imposto dal codice a ogni avvio in debug
+(`AppCheck.local.xcconfig` → Info.plist → `UserDefaults` chiave
+`GACAppCheckDebugToken`; su Android `local.properties` → `buildConfigField` →
+SharedPreferences dell'SDK). Valore nel Portachiavi:
+`security find-generic-password -a kidbox -s kidbox-appcheck-debug-token -w`.
+
+⚠️ Vale solo per le build **compilate dopo il 12/11**: un device con una build
+più vecchia usa ancora il suo token, che non è più registrato. Si chiude
+ricompilando. E i **valori** dei token registrati non sono leggibili: l'id dentro
+`name` NON è il token, decodificarlo dà un UUID plausibile ma falso.
 
 ## Il cancello per l'enforcement
 
