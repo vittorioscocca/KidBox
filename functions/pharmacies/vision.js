@@ -19,6 +19,7 @@
 const crypto = require("node:crypto");
 const {parse} = require("node-html-parser");
 const {estimateCostUsd, MODEL_SONNET} = require("../news/search");
+const {guardAICall} = require("../aiSwitch");
 const {download} = require("./fetch");
 const {addDays, clean, plausible} = require("./rules");
 
@@ -132,6 +133,7 @@ async function fetchMedia(rule, page) {
  * @return {Promise<{entries: object[], comune: string, costUsd: number}>}
  */
 async function readDocs(o) {
+  await guardAICall("pharmacies.readDocs");
   const fetchNode = (await import("node-fetch")).default;
   const content = [];
   for (const doc of o.docs) {

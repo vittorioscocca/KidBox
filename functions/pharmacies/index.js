@@ -27,6 +27,7 @@ const admin = require("firebase-admin");
 const crypto = require("node:crypto");
 const {onCall, HttpsError} = require("firebase-functions/v2/https");
 const {onSchedule} = require("firebase-functions/v2/scheduler");
+const {guardAICall} = require("../aiSwitch");
 const {defineSecret} = require("firebase-functions/params");
 const logger = require("firebase-functions/logger");
 const P = require("../news/prompts");
@@ -131,6 +132,7 @@ function hostOf(url) {
  * @return {Promise<{text: string, usage: object}>}
  */
 async function callClaude(o) {
+  await guardAICall("pharmacies.callClaude");
   const fetch = (await import("node-fetch")).default;
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), 90_000);

@@ -281,3 +281,7 @@ codice in `AgentMemoryBook.swift` / `AgentMemoryBook.kt` / `memoryBook.js` e nei
    sui tre client → `/gating-pro`.
 5. Il testo del costo e dell'errore in quattro lingue, su tre superfici →
    `/localizzazione`.
+
+## Interruttore generale (dal 16/11/2026)
+
+`config/ai.enabled = false` ferma **tutte** le chiamate ad Anthropic lato server, senza deploy e senza nuove build: askAI, `generateTravelPlan`, `suggestTravelDestinations` e le Notizie rispondono `unavailable` con `reason: "ai-disabled"` prima di scalare messaggi; `prepareNewsEditions` non prepara niente; `buildNewsEdition` e le farmacie si fermano sulla chiamata (`guardAICall`); la chat della landing risponde col ripiego `budget` (le risposte già in cache escono ancora, senza modello). Codice in `functions/aiSwitch.js`, valore in memoria 30 secondi. **Spento dal 16/11/2026 su richiesta dell'utente**; per riaccendere `enabled: true`. Le build già in giro mostrano l'errore generico al posto della risposta: nessun client conosce ancora `ai-disabled`.

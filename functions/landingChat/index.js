@@ -43,6 +43,7 @@ const crypto = require("node:crypto");
 const fs = require("node:fs");
 const path = require("node:path");
 const plansConfig = require("../plansConfig");
+const {aiEnabled} = require("../aiSwitch");
 
 const ANTHROPIC_API_KEY = defineSecret("ANTHROPIC_API_KEY");
 
@@ -425,6 +426,13 @@ async function handleAsk(body, req, res) {
       res.json({answer: hit.get("answer"), source: "cache"});
       return;
     }
+  }
+
+  // Interruttore generale dell'AI spento: stesso ripiego del tetto del giorno.
+  if (!(await aiEnabled())) {
+    await bump(day, {blocked_budget: 1});
+    res.json({fallback: "budget"});
+    return;
   }
 
   const blocked = await reserveSlot({

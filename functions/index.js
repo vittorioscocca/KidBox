@@ -3248,6 +3248,8 @@ async function incrementAIUsageTx(db, {ref, userRef, monthlyRef, familyId, uid, 
   });
 }
 
+const {assertAIEnabled} = require("./aiSwitch");
+
 exports.askAI = onCall(
     {
       region: "europe-west1",
@@ -3264,6 +3266,7 @@ exports.askAI = onCall(
     async (request) => {
       const uid = request.auth?.uid;
       if (!uid) throw new HttpsError("unauthenticated", "Autenticazione richiesta.");
+      await assertAIEnabled();
 
       const {messages, systemPrompt, familyId, purpose} = request.data || {};
       // Facoltativo: la parte del prompt che cambia di rado, in cache da sola
@@ -3995,6 +3998,7 @@ exports.generateTravelPlan = onCall(
     async (request) => {
       const uid = request.auth?.uid;
       if (!uid) throw new HttpsError("unauthenticated", "Login required");
+      await assertAIEnabled();
 
       const {familyId, wizardData, freeTextPrompt, familyContext, regenerateSingleDay} = request.data || {};
       if (!familyId || typeof familyId !== "string") {
@@ -4245,6 +4249,7 @@ exports.suggestTravelDestinations = onCall(
     async (request) => {
       const uid = request.auth?.uid;
       if (!uid) throw new HttpsError("unauthenticated", "Login required");
+      await assertAIEnabled();
 
       const {familyId, travelProfile} = request.data || {};
       if (!familyId || typeof familyId !== "string") {

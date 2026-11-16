@@ -13,6 +13,7 @@
 //     contiene un oggetto d'errore invece della lista dei risultati.
 // ─────────────────────────────────────────────────────────────────────────────
 
+const {guardAICall} = require("../aiSwitch");
 const API_URL = "https://api.anthropic.com/v1/messages";
 
 /** Sonnet per scegliere e verificare le notizie; il filtro dinamico c'è solo dai 4.6 in su. */
@@ -68,6 +69,7 @@ function webSearchTool(model, maxUses, userLocation) {
  * @return {Promise<{blocks: object[], usage: object, stopReason: string, refusal: object|null, model: string, calls: number, ms: number, searchErrors: string[]}>}
  */
 async function searchWithClaude(o) {
+  await guardAICall("news.search");
   const fetch = (await import("node-fetch")).default;
   const model = o.model || MODEL_SONNET;
   const headers = {

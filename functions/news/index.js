@@ -59,6 +59,7 @@ const {defineSecret} = require("firebase-functions/params");
 const logger = require("firebase-functions/logger");
 const P = require("./prompts");
 const {searchWithClaude, estimateCostUsd, MODEL_SONNET} = require("./search");
+const {assertAIEnabled, aiEnabled} = require("../aiSwitch");
 
 const ANTHROPIC_API_KEY = defineSecret("ANTHROPIC_API_KEY");
 const REGION = "europe-west1";
@@ -366,6 +367,7 @@ function build(deps) {
     if (!uid) throw new HttpsError("unauthenticated", "Autenticazione richiesta.");
     const familyId = typeof request.data?.familyId === "string" ? request.data.familyId : "";
     if (!ID_RE.test(familyId)) throw new HttpsError("invalid-argument", "familyId non valido.");
+    await assertAIEnabled();
     const cfg = await loadNewsConfig();
     if (!cfg.enabled) {
       throw new HttpsError("failed-precondition", "Le notizie sono sospese.", {reason: "news-disabled"});
@@ -1075,6 +1077,7 @@ function build(deps) {
       async () => {
         const cfg = await loadNewsConfig();
         if (!cfg.enabled) return;
+        if (!(await aiEnabled())) return;
         const cutoff = admin.firestore.Timestamp.fromMillis(Date.now() - DAY_MS);
         const snap = await db().collection(EDITIONS).where("lastReadAt", ">=", cutoff).get();
         const scopes = new Map();
