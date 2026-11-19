@@ -8,6 +8,14 @@
 	<true/>
 	<key>com.apple.developer.weatherkit</key>
 	<true/>
+	<!--
+	  Notifiche time-sensitive: senza questa chiave `interruptionLevel = .timeSensitive`
+	  (to-do, eventi e promemoria di pressione urgenti) viene trattato dal sistema
+	  come una notifica normale e non attraversa le full immersion. La sveglia
+	  AlarmKit non dipende da qui: ha il suo permesso (`NSAlarmKitUsageDescription`).
+	-->
+	<key>com.apple.developer.usernotifications.time-sensitive</key>
+	<true/>
 	<key>com.apple.developer.healthkit</key>
 	<true/>
 	<key>com.apple.developer.applesignin</key>
