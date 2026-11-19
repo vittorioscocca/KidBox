@@ -5801,6 +5801,8 @@ const FAMILY_SUBCOLLECTIONS = [
   "medicalExams",
   "treatments",
   "vaccines",
+  "bloodPressureEntries",
+  "bloodPressurePlans",
   "pediatricProfiles",
   // ── Localizzazione ─────────────────────────────────────────────
   "locations",
