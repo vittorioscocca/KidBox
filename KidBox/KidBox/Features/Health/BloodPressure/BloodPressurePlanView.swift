@@ -74,7 +74,7 @@ struct BloodPressurePlanView: View {
                 } header: {
                     Text("Misurazioni per sessione")
                 } footer: {
-                    Text("Ogni sessione parte con 4 minuti di riposo da seduti; poi le misurazioni sono distanziate da 2 minuti di pausa e il valore salvato è la loro media.")
+                    Text("Ogni sessione parte con 5 minuti di riposo da seduti; poi le misurazioni sono distanziate da 1 minuto di pausa e il valore salvato è la loro media.")
                 }
 
                 Section {

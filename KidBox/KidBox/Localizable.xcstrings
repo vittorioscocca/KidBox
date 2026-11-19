@@ -96,6 +96,28 @@
         }
       }
     },
+    "1 minuto di pausa, immobile, poi la misurazione successiva" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "1-minute break, staying still, then the next reading"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "1 minuto de pausa, sin moverte, y luego la siguiente medición"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "1 minute de pause, immobile, puis la mesure suivante"
+          }
+        }
+      }
+    },
     "1 settimana" : {
       "localizations" : {
         "en" : {
@@ -140,46 +162,24 @@
         }
       }
     },
-    "2 minuti di pausa, immobile, poi la misurazione successiva" : {
+    "5 minuti di riposo da seduti, senza parlare" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "2-minute break, staying still, then the next reading"
+            "value" : "5 minutes of seated rest, without talking"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "2 minutos de pausa, sin moverte, y luego la siguiente medición"
+            "value" : "5 minutos de reposo sentado, sin hablar"
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "2 minutes de pause, immobile, puis la mesure suivante"
-          }
-        }
-      }
-    },
-    "4 minuti di riposo da seduti, senza parlare" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "4 minutes of seated rest, without talking"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "4 minutos de reposo sentado, sin hablar"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "4 minutes de repos assis, sans parler"
+            "value" : "5 minutes de repos assis, sans parler"
           }
         }
       }
@@ -1328,24 +1328,24 @@
         }
       }
     },
-    "Ogni sessione parte con 4 minuti di riposo da seduti; poi le misurazioni sono distanziate da 2 minuti di pausa e il valore salvato è la loro media." : {
+    "Ogni sessione parte con 5 minuti di riposo da seduti; poi le misurazioni sono distanziate da 1 minuto di pausa e il valore salvato è la loro media." : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Each session starts with 4 minutes of seated rest; readings are then separated by 2-minute breaks and the saved value is their average."
+            "value" : "Each session starts with 5 minutes of seated rest; readings are then separated by a 1-minute break and the saved value is their average."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Cada sesión empieza con 4 minutos de reposo sentado; las mediciones se separan con 2 minutos de pausa y el valor guardado es su media."
+            "value" : "Cada sesión empieza con 5 minutos de reposo sentado; las mediciones se separan con 1 minuto de pausa y el valor guardado es su media."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Chaque séance commence par 4 minutes de repos assis ; les mesures sont ensuite séparées par 2 minutes de pause et la valeur enregistrée est leur moyenne."
+            "value" : "Chaque séance commence par 5 minutes de repos assis ; les mesures sont ensuite séparées par 1 minute de pause et la valeur enregistrée est leur moyenne."
           }
         }
       }
@@ -2010,46 +2010,46 @@
         }
       }
     },
-    "È l'ora della misurazione di %@. Siediti comodo: prima 4 minuti di riposo." : {
+    "È l'ora della misurazione di %@. Siediti comodo: prima 5 minuti di riposo." : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "It's time to measure %@. Sit comfortably: first, 4 minutes of rest."
+            "value" : "It's time to measure %@. Sit comfortably: first, 5 minutes of rest."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Es la hora de la medición de %@. Siéntate cómodo: primero 4 minutos de reposo."
+            "value" : "Es la hora de la medición de %@. Siéntate cómodo: primero 5 minutos de reposo."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "C'est l'heure de la mesure de %@. Asseyez-vous confortablement : d'abord 4 minutes de repos."
+            "value" : "C'est l'heure de la mesure de %@. Asseyez-vous confortablement : d'abord 5 minutes de repos."
           }
         }
       }
     },
-    "È l'ora di misurare la pressione. Siediti comodo: prima 4 minuti di riposo." : {
+    "È l'ora di misurare la pressione. Siediti comodo: prima 5 minuti di riposo." : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "It's time to measure your blood pressure. Sit comfortably: first, 4 minutes of rest."
+            "value" : "It's time to measure your blood pressure. Sit comfortably: first, 5 minutes of rest."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Es hora de medir la presión arterial. Siéntate cómodo: primero 4 minutos de reposo."
+            "value" : "Es hora de medir la presión arterial. Siéntate cómodo: primero 5 minutos de reposo."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "C'est l'heure de mesurer la tension. Asseyez-vous confortablement : d'abord 4 minutes de repos."
+            "value" : "C'est l'heure de mesurer la tension. Asseyez-vous confortablement : d'abord 5 minutes de repos."
           }
         }
       }

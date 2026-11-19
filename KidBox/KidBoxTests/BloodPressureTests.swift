@@ -138,6 +138,11 @@ final class BloodPressureTests: XCTestCase {
 
     // MARK: Contesto AI
 
+    func testProtocolTimes() {
+        XCTAssertEqual(BloodPressureProtocol.restSeconds, 300)
+        XCTAssertEqual(BloodPressureProtocol.gapSeconds, 60)
+    }
+
     func testAIContextEmptyWithoutDataOrPlan() {
         XCTAssertTrue(BloodPressureAIContext.lines(entries: [], plan: nil, isAdult: true).isEmpty)
     }
@@ -176,6 +181,8 @@ final class BloodPressureTests: XCTestCase {
         XCTAssertTrue(text.contains("2 letture per sessione"), text)
         XCTAssertTrue(text.contains("08:00, 20:00"), text)
         XCTAssertTrue(text.contains("altre 7 misurazioni"), text)
+        XCTAssertTrue(text.contains("5 minuti di riposo"), text)      // dal protocollo, non scritto a mano
+        XCTAssertTrue(text.contains("a 1 minuto l'una"), text)
     }
 
     // MARK: Promemoria

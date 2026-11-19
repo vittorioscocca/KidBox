@@ -3,7 +3,7 @@
 //  KidBox
 //
 //  Misurazione guidata:
-//    riposo da seduti (4 min) → lettura 1 → pausa (2 min) → lettura 2 → …
+//    riposo da seduti (5 min) → lettura 1 → pausa (1 min) → lettura 2 → …
 //    → riepilogo con la media → salvataggio.
 //
 //  I timer si basano su una data di fine, non su un contatore: sopravvivono
@@ -31,8 +31,8 @@ struct BloodPressureSessionView: View {
 
     private enum Phase { case intro, rest, reading, gap, summary }
 
-    private static let restSeconds: TimeInterval = 4 * 60
-    private static let gapSeconds: TimeInterval = 2 * 60
+    private static let restSeconds = BloodPressureProtocol.restSeconds
+    private static let gapSeconds = BloodPressureProtocol.gapSeconds
 
     @State private var phase: Phase = .intro
     @State private var total = 3
@@ -126,9 +126,9 @@ struct BloodPressureSessionView: View {
             }
 
             VStack(alignment: .leading, spacing: 14) {
-                stepRow(number: 1, text: "4 minuti di riposo da seduti, senza parlare")
+                stepRow(number: 1, text: "5 minuti di riposo da seduti, senza parlare")
                 stepRow(number: 2, text: "Prima misurazione col tuo misuratore: inserisci i valori")
-                stepRow(number: 3, text: "2 minuti di pausa, immobile, poi la misurazione successiva")
+                stepRow(number: 3, text: "1 minuto di pausa, immobile, poi la misurazione successiva")
                 stepRow(number: 4, text: "Alla fine salvo la media delle misurazioni")
             }
             .padding(16)

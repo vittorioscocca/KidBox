@@ -77,7 +77,7 @@ enum BloodPressureAIContext {
             let today = BloodPressureStats.sessionsToday(plan: activePlan, entries: live)
             line += "; sessioni di oggi: \(today)"
             out.append(line)
-            out.append("Protocollo: 4 minuti di riposo da seduti, poi le letture a 2 minuti l'una dall'altra; si salva la media.")
+            out.append("Protocollo: \(Int(BloodPressureProtocol.restSeconds / 60)) minuti di riposo da seduti, poi le letture a \(Int(BloodPressureProtocol.gapSeconds / 60)) minuto l'una dall'altra; si salva la media.")
         }
 
         if !live.isEmpty {

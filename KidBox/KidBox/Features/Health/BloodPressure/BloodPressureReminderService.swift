@@ -126,13 +126,13 @@ enum BloodPressureReminderService {
                 KBNotificationLocalization.setText(
                     on: c,
                     titleKey: "Misura la pressione",
-                    bodyKey: "È l'ora di misurare la pressione. Siediti comodo: prima 4 minuti di riposo."
+                    bodyKey: "È l'ora di misurare la pressione. Siediti comodo: prima 5 minuti di riposo."
                 )
             } else {
                 KBNotificationLocalization.setText(
                     on: c,
                     titleKey: "Misura la pressione",
-                    bodyKey: "È l'ora della misurazione di %@. Siediti comodo: prima 4 minuti di riposo.",
+                    bodyKey: "È l'ora della misurazione di %@. Siediti comodo: prima 5 minuti di riposo.",
                     bodyArgs: [.text(who)]
                 )
             }

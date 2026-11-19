@@ -53,6 +53,15 @@ struct BPSummary {
     let minSystolic: KBBloodPressureEntry
 }
 
+/// I tempi della procedura. Sono scritti anche nei testi della sessione, del programma e dei
+/// promemoria (chiavi del catalogo con il numero dentro): se cambiano qui, vanno cambiati anche lì.
+enum BloodPressureProtocol {
+    /// Riposo da seduti prima della prima lettura.
+    static let restSeconds: TimeInterval = 5 * 60
+    /// Pausa fra una lettura e la successiva.
+    static let gapSeconds: TimeInterval = 1 * 60
+}
+
 enum BloodPressureStats {
 
     static func calendar() -> Calendar {
