@@ -52,6 +52,28 @@
     " Meteo" : {
 
     },
+    "%@ – misurazioni: %lld" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ – readings: %lld"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ – mediciones: %lld"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ – mesures : %lld"
+          }
+        }
+      }
+    },
     "%lld misurazioni per sessione" : {
       "localizations" : {
         "en" : {

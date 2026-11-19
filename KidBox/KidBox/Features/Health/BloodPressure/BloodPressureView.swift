@@ -28,6 +28,8 @@ struct BloodPressureView: View {
     @State private var offset = 0
     @State private var sheet: Sheet?
     @State private var didAutoStart = false
+    @State private var selectedBucketId: Int?
+    @State private var listRoute: BPBucketListRoute?
 
     private enum Sheet: Identifiable {
         case newEntry
@@ -157,7 +159,13 @@ struct BloodPressureView: View {
                 )
             }
         }
-        .onChange(of: period) { _, _ in offset = 0 }
+        .navigationDestination(item: $listRoute) { route in
+            BloodPressureBucketListView(
+                familyId: familyId, childId: childId, route: route, colorsByCategory: colorsByCategory
+            )
+        }
+        .onChange(of: period) { _, _ in offset = 0; selectedBucketId = nil }
+        .onChange(of: offset) { _, _ in selectedBucketId = nil }
         .onAppear {
             SyncCenter.shared.startBloodPressureRealtime(
                 familyId: familyId, childId: childId, modelContext: modelContext
@@ -211,7 +219,18 @@ struct BloodPressureView: View {
 
     private var chartBlock: some View {
         ZStack {
-            BloodPressureChart(buckets: buckets, colorsByCategory: colorsByCategory)
+            BloodPressureChart(
+                buckets: buckets,
+                colorsByCategory: colorsByCategory,
+                selectedId: $selectedBucketId,
+                onOpen: { bucket in
+                    listRoute = BPBucketListRoute(
+                        title: bucket.listTitle,
+                        start: bucket.interval.start,
+                        end: bucket.interval.end
+                    )
+                }
+            )
             if periodEntries.isEmpty {
                 Group {
                     if entries.isEmpty { Text("Nessuna misurazione ancora") }

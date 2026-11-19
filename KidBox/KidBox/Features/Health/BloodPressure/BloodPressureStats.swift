@@ -21,6 +21,12 @@ struct BPBucket: Identifiable {
     /// Etichetta mostrata sull'asse (nil = bucket senza etichetta, es. i giorni non multipli di 5).
     let axisLabel: String?
     let entries: [KBBloodPressureEntry]
+    /// L'intervallo che il bucket copre (un giorno, o un mese nella vista Anno).
+    let interval: DateInterval
+    /// Titolo breve per il tooltip: «Giugno» (anno) o «12 giu» (settimana, mese).
+    let tooltipTitle: String
+    /// Titolo della lista: «Giugno 2024» o «12 giugno 2024».
+    let listTitle: String
 
     var isEmpty: Bool { entries.isEmpty }
     var sysMax: Int { entries.map(\.avgSystolic).max() ?? 0 }
@@ -114,7 +120,9 @@ enum BloodPressureStats {
                 let weekday = cal.component(.weekday, from: day)
                 let label = symbols[(weekday - 1) % symbols.count].capitalized
                 let list = entries.filter { cal.isDate($0.measuredAt, inSameDayAs: day) }
-                return BPBucket(id: i, label: label, axisLabel: label, entries: list)
+                return BPBucket(id: i, label: label, axisLabel: label, entries: list,
+                                interval: dayInterval(day, cal),
+                                tooltipTitle: shortDay(day, locale), listTitle: longDay(day, locale))
             }
         case .month:
             let days = cal.range(of: .day, in: .month, for: interval.start)?.count ?? 30
@@ -122,16 +130,34 @@ enum BloodPressureStats {
                 let day = cal.date(byAdding: .day, value: i, to: interval.start) ?? interval.start
                 let n = i + 1
                 let list = entries.filter { cal.isDate($0.measuredAt, inSameDayAs: day) }
-                return BPBucket(id: i, label: "\(n)", axisLabel: n % 5 == 0 ? "\(n)" : nil, entries: list)
+                return BPBucket(id: i, label: "\(n)", axisLabel: n % 5 == 0 ? "\(n)" : nil, entries: list,
+                                interval: dayInterval(day, cal),
+                                tooltipTitle: shortDay(day, locale), listTitle: longDay(day, locale))
             }
         case .year:
             return (0..<12).map { i in
                 let month = cal.date(byAdding: .month, value: i, to: interval.start) ?? interval.start
                 let name = month.formatted(.dateTime.month(.narrow).locale(locale)).uppercased()
                 let list = entries.filter { cal.isDate($0.measuredAt, equalTo: month, toGranularity: .month) }
-                return BPBucket(id: i, label: name, axisLabel: name, entries: list)
+                let span = cal.dateInterval(of: .month, for: month)
+                    ?? DateInterval(start: month, duration: 30 * 24 * 3600)
+                return BPBucket(id: i, label: name, axisLabel: name, entries: list, interval: span,
+                                tooltipTitle: month.formatted(.dateTime.month(.wide).locale(locale)).capitalized,
+                                listTitle: month.formatted(.dateTime.month(.wide).year().locale(locale)).capitalized)
             }
         }
+    }
+
+    private static func dayInterval(_ day: Date, _ cal: Calendar) -> DateInterval {
+        cal.dateInterval(of: .day, for: day) ?? DateInterval(start: day, duration: 24 * 3600)
+    }
+
+    private static func shortDay(_ day: Date, _ locale: Locale) -> String {
+        day.formatted(.dateTime.day().month(.abbreviated).locale(locale))
+    }
+
+    private static func longDay(_ day: Date, _ locale: Locale) -> String {
+        day.formatted(.dateTime.day().month(.wide).year().locale(locale))
     }
 
     static func summary(_ entries: [KBBloodPressureEntry]) -> BPSummary? {

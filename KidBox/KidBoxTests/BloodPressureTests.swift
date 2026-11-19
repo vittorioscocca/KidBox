@@ -207,4 +207,33 @@ final class BloodPressureTests: XCTestCase {
         let closed = KBBloodPressurePlan(familyId: "f", childId: "c", startDate: now, isActive: false)
         XCTAssertTrue(BloodPressureStats.upcomingFireDates(for: closed, now: now).isEmpty)
     }
+
+    // MARK: Tooltip e lista del grafico
+
+    func testBucketTitlesAndIntervals() {
+        let now = date(2026, 6, 10)
+        let year = BloodPressureStats.interval(for: .year, offset: 0, now: now)
+        let yb = BloodPressureStats.buckets(for: .year, interval: year, entries: [])
+        let june = yb[5]
+        XCTAssertEqual(june.tooltipTitle, "Giugno")
+        XCTAssertEqual(june.listTitle, "Giugno 2026")
+        XCTAssertEqual(june.interval.start, date(2026, 6, 1, 0))
+        XCTAssertEqual(june.interval.end, date(2026, 7, 1, 0))
+
+        let month = BloodPressureStats.interval(for: .month, offset: 0, now: now)
+        let day = BloodPressureStats.buckets(for: .month, interval: month, entries: [])[9]
+        XCTAssertEqual(day.listTitle, "10 giugno 2026")
+        XCTAssertEqual(day.interval.end.timeIntervalSince(day.interval.start), 24 * 3600)
+    }
+
+    func testBucketIntervalContainsItsEntries() {
+        let now = date(2026, 6, 10)
+        let year = BloodPressureStats.interval(for: .year, offset: 0, now: now)
+        let e = entry(date(2026, 6, 30, 23), [(120, 80, nil)])
+        let yb = BloodPressureStats.buckets(for: .year, interval: year, entries: [e])
+        let june = yb[5]
+        XCTAssertEqual(june.entries.count, 1)
+        XCTAssertTrue(june.interval.contains(e.measuredAt))
+        XCTAssertFalse(yb[6].interval.contains(e.measuredAt))
+    }
 }
