@@ -108,7 +108,7 @@ struct BloodPressurePlanView: View {
                     Text("Promemoria")
                 } footer: {
                     if reminderOn {
-                        Text("I promemoria suonano su questo dispositivo. Toccandone uno si apre la misurazione guidata.")
+                        Text("I promemoria sono urgenti: suonano come una sveglia, anche in silenzioso, su questo dispositivo. «Misura ora» apre la misurazione guidata.")
                     }
                 }
 

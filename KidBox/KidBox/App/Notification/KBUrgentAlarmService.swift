@@ -10,6 +10,7 @@ import CryptoKit
 
 #if canImport(AlarmKit) && !targetEnvironment(macCatalyst)
 import AlarmKit
+import AppIntents
 import ActivityKit
 import SwiftUI
 #endif
@@ -19,6 +20,7 @@ import SwiftUI
 enum KBUrgentAlarmKind: String, Sendable {
     case todo
     case calendarEvent
+    case bloodPressure
 }
 
 #if canImport(AlarmKit) && !targetEnvironment(macCatalyst)
@@ -121,12 +123,20 @@ enum KBUrgentAlarmService {
         // stato «fatto». Senza questo pulsante resta soltanto quello di sistema,
         // che spegne la sveglia e lascia il to-do aperto.
         let isTodo = kind == .todo
+        // Il promemoria di pressione ha «Misura ora»: apre la sessione guidata.
+        let isPressure = kind == .bloodPressure
+        let secondaryButton: AlarmButton?
+        if isTodo {
+            secondaryButton = AlarmButton(text: "Fatto", textColor: .white, systemImageName: "checkmark")
+        } else if isPressure {
+            secondaryButton = AlarmButton(text: "Misura ora", textColor: .white, systemImageName: "heart.text.square")
+        } else {
+            secondaryButton = nil
+        }
         let alert = AlarmPresentation.Alert(
             title: LocalizedStringResource(stringLiteral: title),
-            secondaryButton: isTodo
-                ? AlarmButton(text: "Fatto", textColor: .white, systemImageName: "checkmark")
-                : nil,
-            secondaryButtonBehavior: isTodo ? .custom : nil
+            secondaryButton: secondaryButton,
+            secondaryButtonBehavior: secondaryButton == nil ? nil : .custom
         )
         let attributes = AlarmAttributes(
             presentation: AlarmPresentation(alert: alert),
@@ -139,18 +149,24 @@ enum KBUrgentAlarmService {
             ),
             tintColor: Color.accentColor
         )
+        let secondaryIntent: (any LiveActivityIntent)?
+        if isTodo {
+            secondaryIntent = CompleteTodoFromAlarmIntent(
+                todoId: entityId,
+                familyId: familyId,
+                childId: childId ?? "",
+                listId: listId ?? "",
+                todoTitle: title
+            )
+        } else if isPressure {
+            secondaryIntent = StartBloodPressureFromAlarmIntent(familyId: familyId, childId: childId ?? "")
+        } else {
+            secondaryIntent = nil
+        }
         let configuration = AlarmManager.AlarmConfiguration(
             schedule: .fixed(fireAt),
             attributes: attributes,
-            secondaryIntent: isTodo
-                ? CompleteTodoFromAlarmIntent(
-                    todoId: entityId,
-                    familyId: familyId,
-                    childId: childId ?? "",
-                    listId: listId ?? "",
-                    todoTitle: title
-                )
-                : nil,
+            secondaryIntent: secondaryIntent,
             sound: .default
         )
 

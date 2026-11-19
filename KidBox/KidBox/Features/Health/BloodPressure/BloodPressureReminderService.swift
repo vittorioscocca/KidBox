@@ -2,18 +2,21 @@
 //  BloodPressureReminderService.swift
 //  KidBox
 //
-//  Promemoria locali del programma di misurazione + notifica di fine timer
-//  durante la sessione guidata.
+//  Promemoria del programma di misurazione + notifica di fine timer durante la
+//  sessione guidata.
 //
-//  I promemoria sono del dispositivo che salva il programma: il sync non ne
-//  arma mai (vedi `project_promemoria_device_locali`).
+//  I promemoria sono **urgenti**, come un evento urgente del calendario:
+//  - i prossimi (entro 48 ore) sono una **sveglia AlarmKit** (suona anche in
+//    silenzioso e in full immersion), col pulsante «Misura ora» che apre la
+//    sessione guidata;
+//  - gli altri sono notifiche locali `.timeSensitive`;
+//  - dove le sveglie non esistono o sono negate (Mac Catalyst, permesso rifiutato)
+//    anche i prossimi ripiegano sulla notifica.
 //
-//  Due strategie, per non sforare il tetto di 64 notifiche pendenti di iOS:
-//  - programmi corti (al massimo 30 promemoria in tutto): una notifica con la
-//    data esatta per ogni giorno e orario;
-//  - programmi lunghi o senza fine: una notifica che si ripete ogni giorno
-//    all'ora. La fine di un programma lungo la applica `sweep`, a ogni
-//    apertura della scheda e all'avvio.
+//  Sono del dispositivo che salva il programma (vedi `KBDeviceReminderLedger`):
+//  il sync non ne arma mai. Si arma una **finestra scorrevole** di occorrenze a
+//  data esatta e `refreshArmed` la rinnova a ogni rientro in app; un programma
+//  scaduto o chiuso si spegne lì.
 //
 
 import Foundation
@@ -23,18 +26,31 @@ import UserNotifications
 enum BloodPressureReminderService {
 
     static let timerIdentifier = "kb.bp.timer"
-    private static let datedLimit = 30
+    /// Quante occorrenze future restano armate (sveglie e notifiche insieme).
+    private static let windowOccurrences = 12
+    /// Entro questo tempo un promemoria diventa sveglia.
+    private static let alarmHorizon: TimeInterval = 48 * 3600
 
     private static func prefix(_ planId: String) -> String { "kb.bp.plan.\(planId)." }
+    private static func ledgerKey(_ planId: String) -> String { "bpPlan:\(planId)" }
+    private static func alarmRegistryKey(_ planId: String) -> String { "kb.bp.alarms.\(planId)" }
 
     // MARK: Cancel
 
+    /// Toglie notifiche e sveglie del programma.
     static func cancelNow(planId: String) async {
         let center = UNUserNotificationCenter.current()
         let pending = await center.pendingNotificationRequests()
         let ids = pending.map(\.identifier).filter { $0.hasPrefix(prefix(planId)) }
-        guard !ids.isEmpty else { return }
-        center.removePendingNotificationRequests(withIdentifiers: ids)
+        if !ids.isEmpty {
+            center.removePendingNotificationRequests(withIdentifiers: ids)
+            center.removeDeliveredNotifications(withIdentifiers: ids)
+        }
+        let defaults = UserDefaults.standard
+        for entityId in defaults.stringArray(forKey: alarmRegistryKey(planId)) ?? [] {
+            KBUrgentAlarmService.cancel(entityId: entityId, kind: .bloodPressure)
+        }
+        defaults.removeObject(forKey: alarmRegistryKey(planId))
     }
 
     /// Versione che si può chiamare da contesti sincroni (sync inbound, outbox).
@@ -42,30 +58,68 @@ enum BloodPressureReminderService {
         Task { await cancelNow(planId: planId) }
     }
 
+    /// Il programma sparisce per davvero: oltre agli avvisi si toglie l'iscrizione al riarmo.
+    static func forget(planId: String) async {
+        await cancelNow(planId: planId)
+        KBDeviceReminderLedger.forget(ledgerKey(planId))
+    }
+
     // MARK: Schedule
 
-    /// Riarma i promemoria del programma: cancella quelli vecchi e ne programma di nuovi.
+    /// Riarma i promemoria del programma: cancella i vecchi e programma la finestra nuova.
     @MainActor
     static func schedule(plan: KBBloodPressurePlan, subjectName: String) async {
         let planId = plan.id
         await cancelNow(planId: planId)
 
-        let times = Array(Set(plan.reminderMinutes)).sorted()
-        guard plan.reminderOn, plan.isRunning(), !times.isEmpty else { return }
-        guard await ensureAuthorized() else { return }
+        let fires = BloodPressureStats.upcomingFireDates(for: plan, limit: windowOccurrences)
+        guard !fires.isEmpty else {
+            if !plan.isRunning() { KBDeviceReminderLedger.forget(ledgerKey(planId)) }
+            return
+        }
+        KBDeviceReminderLedger.record(ledgerKey(planId))
+
+        let who = subjectName.trimmingCharacters(in: .whitespacesAndNewlines)
+        let familyId = plan.familyId
+        let childId = plan.childId
+        let now = Date()
+
+        var alarmIds: [String] = []
+        var notificationDates: [Date] = []
+        for fire in fires {
+            if fire.timeIntervalSince(now) <= alarmHorizon {
+                let title = KBNotificationLocalization.text("Misura la pressione") + (who.isEmpty ? "" : " · \(who)")
+                let entityId = "\(planId).\(stamp(fire))"
+                let armed = await KBUrgentAlarmService.schedule(
+                    entityId: entityId,
+                    kind: .bloodPressure,
+                    title: title,
+                    fireAt: fire,
+                    familyId: familyId,
+                    childId: childId
+                )
+                if armed {
+                    alarmIds.append(entityId)
+                    continue
+                }
+            }
+            notificationDates.append(fire)
+        }
+        if !alarmIds.isEmpty {
+            UserDefaults.standard.set(alarmIds, forKey: alarmRegistryKey(planId))
+        }
+        guard !notificationDates.isEmpty, await ensureAuthorized() else { return }
 
         let cal = Calendar.current
-        let now = Date()
-        let today = cal.startOfDay(for: now)
-        let who = subjectName.trimmingCharacters(in: .whitespacesAndNewlines)
-
-        func content() -> UNMutableNotificationContent {
+        var requests: [UNNotificationRequest] = []
+        for fire in notificationDates {
             let c = UNMutableNotificationContent()
             c.sound = .default
+            c.interruptionLevel = .timeSensitive
             c.userInfo = [
                 "type": "bp_reminder",
-                "familyId": plan.familyId,
-                "childId": plan.childId,
+                "familyId": familyId,
+                "childId": childId,
                 "planId": planId,
             ]
             if who.isEmpty {
@@ -82,59 +136,50 @@ enum BloodPressureReminderService {
                     bodyArgs: [.text(who)]
                 )
             }
-            return c
+            let comps = cal.dateComponents([.year, .month, .day, .hour, .minute], from: fire)
+            requests.append(UNNotificationRequest(
+                identifier: "\(prefix(planId))\(stamp(fire))",
+                content: c,
+                trigger: UNCalendarNotificationTrigger(dateMatching: comps, repeats: false)
+            ))
         }
-
-        var requests: [UNNotificationRequest] = []
-
-        let totalDays: Int? = plan.endDate.map {
-            max(1, cal.dateComponents([.day], from: max(today, plan.startDate), to: $0).day ?? 1)
-        }
-        let useDated = totalDays.map { $0 * times.count <= datedLimit } ?? false
-
-        if useDated, let totalDays {
-            let first = max(today, cal.startOfDay(for: plan.startDate))
-            for day in 0..<totalDays {
-                guard let base = cal.date(byAdding: .day, value: day, to: first) else { continue }
-                for (idx, minutes) in times.enumerated() {
-                    guard let fire = cal.date(bySettingHour: minutes / 60, minute: minutes % 60, second: 0, of: base),
-                          fire > now else { continue }
-                    if let end = plan.endDate, fire >= end { continue }
-                    let comps = cal.dateComponents([.year, .month, .day, .hour, .minute], from: fire)
-                    requests.append(UNNotificationRequest(
-                        identifier: "\(prefix(planId))d\(day).m\(idx)",
-                        content: content(),
-                        trigger: UNCalendarNotificationTrigger(dateMatching: comps, repeats: false)
-                    ))
-                }
-            }
-        } else {
-            for (idx, minutes) in times.enumerated() {
-                var comps = DateComponents()
-                comps.hour = minutes / 60
-                comps.minute = minutes % 60
-                requests.append(UNNotificationRequest(
-                    identifier: "\(prefix(planId))r\(idx)",
-                    content: content(),
-                    trigger: UNCalendarNotificationTrigger(dateMatching: comps, repeats: true)
-                ))
-            }
-        }
-
-        _ = await KBLocalNotificationBudget.shared.add(requests, priority: .deadline)
+        // Urgenti: stessa classe delle cure, non vanno sacrificate per prime.
+        _ = await KBLocalNotificationBudget.shared.add(requests, priority: .critical)
     }
 
-    // MARK: Sweep
+    // MARK: Rinnovo
 
-    /// Toglie i promemoria dei programmi scaduti o chiusi.
+    /// Rinnova la finestra dei programmi armati **su questo dispositivo** e spegne
+    /// quelli scaduti, chiusi o cancellati altrove. Non crea mai promemoria per
+    /// un programma arrivato dal sync.
     @MainActor
-    static func sweep(modelContext: ModelContext) async {
+    static func refreshArmed(modelContext: ModelContext) async {
+        let keys = KBDeviceReminderLedger.keys(withPrefix: "bpPlan:")
+        guard !keys.isEmpty else { return }
         let plans = (try? modelContext.fetch(FetchDescriptor<KBBloodPressurePlan>())) ?? []
-        for plan in plans {
-            if plan.isDeleted || !plan.isRunning() {
-                await cancelNow(planId: plan.id)
+        var byId: [String: KBBloodPressurePlan] = [:]
+        for p in plans { byId[p.id] = p }
+
+        for key in keys {
+            let planId = String(key.dropFirst("bpPlan:".count))
+            guard let plan = byId[planId], !plan.isDeleted, plan.isRunning(), plan.reminderOn else {
+                await forget(planId: planId)
+                continue
             }
+            await schedule(plan: plan, subjectName: subjectName(for: plan.childId, in: modelContext))
         }
+    }
+
+    @MainActor
+    private static func subjectName(for childId: String, in context: ModelContext) -> String {
+        let cid = childId
+        if let child = try? context.fetch(FetchDescriptor<KBChild>(predicate: #Predicate { $0.id == cid })).first {
+            return child.name
+        }
+        if let member = try? context.fetch(FetchDescriptor<KBFamilyMember>(predicate: #Predicate { $0.userId == cid })).first {
+            return member.displayName ?? ""
+        }
+        return ""
     }
 
     // MARK: Timer di sessione
@@ -145,6 +190,7 @@ enum BloodPressureReminderService {
         guard seconds > 1, await ensureAuthorized() else { return }
         let c = UNMutableNotificationContent()
         c.sound = .default
+        c.interruptionLevel = .timeSensitive
         c.userInfo = ["type": "bp_timer"]
         KBNotificationLocalization.setText(on: c, titleKey: titleKey, bodyKey: bodyKey)
         let request = UNNotificationRequest(
@@ -161,7 +207,12 @@ enum BloodPressureReminderService {
         center.removeDeliveredNotifications(withIdentifiers: [timerIdentifier])
     }
 
-    // MARK: Permessi
+    // MARK: Util
+
+    private static func stamp(_ date: Date) -> String {
+        let c = Calendar.current.dateComponents([.year, .month, .day, .hour, .minute], from: date)
+        return String(format: "%04d%02d%02d%02d%02d", c.year ?? 0, c.month ?? 0, c.day ?? 0, c.hour ?? 0, c.minute ?? 0)
+    }
 
     private static func ensureAuthorized() async -> Bool {
         let center = UNUserNotificationCenter.current()

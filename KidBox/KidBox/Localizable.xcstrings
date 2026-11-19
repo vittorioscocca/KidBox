@@ -602,24 +602,24 @@
         }
       }
     },
-    "I promemoria suonano su questo dispositivo. Toccandone uno si apre la misurazione guidata." : {
+    "I promemoria sono urgenti: suonano come una sveglia, anche in silenzioso, su questo dispositivo. «Misura ora» apre la misurazione guidata." : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Reminders ring on this device. Tapping one opens the guided measurement."
+            "value" : "Reminders are urgent: they ring like an alarm, even in silent mode, on this device. “Measure now” opens the guided measurement."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Los recordatorios suenan en este dispositivo. Al tocar uno se abre la medición guiada."
+            "value" : "Los recordatorios son urgentes: suenan como una alarma, incluso en silencio, en este dispositivo. «Medir ahora» abre la medición guiada."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Les rappels sonnent sur cet appareil. Toucher l'un d'eux ouvre la mesure guidée."
+            "value" : "Les rappels sont urgents : ils sonnent comme un réveil, même en mode silencieux, sur cet appareil. « Mesurer maintenant » ouvre la mesure guidée."
           }
         }
       }

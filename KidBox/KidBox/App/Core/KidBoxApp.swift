@@ -695,9 +695,9 @@ struct KidBoxApp: App {
                         // Eventi ricorrenti: le ripetizioni già suonate si
                         // rimpiazzano con le successive.
                         await CalendarEventReminderService.rescheduleArmed(modelContext: context)
-                        // Programmi di pressione scaduti: i promemoria ripetuti
-                        // non si fermano da soli alla data di fine.
-                        await BloodPressureReminderService.sweep(modelContext: context)
+                        // Programmi di pressione: la finestra delle sveglie e delle
+                        // notifiche si rinnova qui, e quelli scaduti si spengono.
+                        await BloodPressureReminderService.refreshArmed(modelContext: context)
                         // Dopo i refresh: la coda è al completo, e se nel
                         // frattempo è cambiata la lingua di sistema va riscritta
                         // — chi la cambia da lì non passa dal selettore in-app.

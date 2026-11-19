@@ -162,7 +162,7 @@ struct BloodPressureView: View {
             SyncCenter.shared.startBloodPressureRealtime(
                 familyId: familyId, childId: childId, modelContext: modelContext
             )
-            Task { await BloodPressureReminderService.sweep(modelContext: modelContext) }
+            Task { await BloodPressureReminderService.refreshArmed(modelContext: modelContext) }
             if startSession && !didAutoStart {
                 didAutoStart = true
                 sheet = .session

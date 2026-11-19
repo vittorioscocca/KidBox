@@ -177,4 +177,34 @@ final class BloodPressureTests: XCTestCase {
         XCTAssertTrue(text.contains("08:00, 20:00"), text)
         XCTAssertTrue(text.contains("altre 7 misurazioni"), text)
     }
+
+    // MARK: Promemoria
+
+    func testUpcomingFireDatesRespectEndAndOrder() {
+        let cal = Calendar.current
+        let now = date(2026, 6, 10, 9)                       // le 08:00 di oggi sono già passate
+        let plan = KBBloodPressurePlan(familyId: "f", childId: "c", duration: .week,
+                                       startDate: now, readingsPerSession: 3, reminderMinutes: [20 * 60, 8 * 60])
+        let fires = BloodPressureStats.upcomingFireDates(for: plan, now: now, limit: 100)
+        // oggi solo le 20:00, poi 6 giorni × 2: la settimana finisce a mezzanotte del 17
+        XCTAssertEqual(fires.count, 13)
+        XCTAssertEqual(fires.first, cal.date(bySettingHour: 20, minute: 0, second: 0, of: now))
+        XCTAssertTrue(fires == fires.sorted())
+        XCTAssertTrue(fires.allSatisfy { $0 < plan.endDate! })
+    }
+
+    func testUpcomingFireDatesForeverIsCappedByLimit() {
+        let now = date(2026, 6, 10, 9)
+        let plan = KBBloodPressurePlan(familyId: "f", childId: "c", duration: .forever,
+                                       startDate: now, reminderMinutes: [8 * 60, 20 * 60])
+        XCTAssertEqual(BloodPressureStats.upcomingFireDates(for: plan, now: now, limit: 12).count, 12)
+    }
+
+    func testUpcomingFireDatesEmptyWhenOffOrClosed() {
+        let now = date(2026, 6, 10, 9)
+        let off = KBBloodPressurePlan(familyId: "f", childId: "c", startDate: now, reminderOn: false)
+        XCTAssertTrue(BloodPressureStats.upcomingFireDates(for: off, now: now).isEmpty)
+        let closed = KBBloodPressurePlan(familyId: "f", childId: "c", startDate: now, isActive: false)
+        XCTAssertTrue(BloodPressureStats.upcomingFireDates(for: closed, now: now).isEmpty)
+    }
 }

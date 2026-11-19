@@ -167,6 +167,35 @@ enum BloodPressureStats {
         }.first { $0 > now }
     }
 
+    /// Le prossime occorrenze del programma, in ordine, al massimo `limit`.
+    static func upcomingFireDates(
+        for plan: KBBloodPressurePlan,
+        now: Date = Date(),
+        limit: Int = 12
+    ) -> [Date] {
+        let times = Array(Set(plan.reminderMinutes)).sorted()
+        guard plan.reminderOn, plan.isRunning(at: now), !times.isEmpty else { return [] }
+        let cal = Calendar.current
+        let firstDay = max(cal.startOfDay(for: now), cal.startOfDay(for: plan.startDate))
+        var out: [Date] = []
+        var dayOffset = 0
+        // Un programma lungo ha sempre occorrenze: ci si ferma al limite. Uno corto
+        // finisce con la sua data di fine. Il tetto sui giorni evita giri infiniti.
+        while out.count < limit, dayOffset < 400 {
+            guard let day = cal.date(byAdding: .day, value: dayOffset, to: firstDay) else { break }
+            if let end = plan.endDate, day >= end { break }
+            for m in times {
+                guard let fire = cal.date(bySettingHour: m / 60, minute: m % 60, second: 0, of: day),
+                      fire > now else { continue }
+                if let end = plan.endDate, fire >= end { continue }
+                out.append(fire)
+                if out.count == limit { break }
+            }
+            dayOffset += 1
+        }
+        return out
+    }
+
     static func timeString(minutes: Int) -> String {
         String(format: "%02d:%02d", minutes / 60, minutes % 60)
     }
