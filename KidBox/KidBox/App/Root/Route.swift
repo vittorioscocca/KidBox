@@ -72,6 +72,7 @@ enum Route: Hashable {
     case pediatricClinicalRecord(familyId: String, childId: String)
     case pediatricMealPlan(familyId: String, childId: String)
     case pediatricFitnessPlan(familyId: String, childId: String)
+    case bloodPressure(familyId: String, childId: String, startSession: Bool = false)
     
     // MARK: - Note
     case notesHome(familyId: String)

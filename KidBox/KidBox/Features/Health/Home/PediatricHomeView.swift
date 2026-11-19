@@ -257,6 +257,14 @@ struct PediatricHomeView: View {
                         coordinator.navigate(to: .pediatricExams(familyId: familyId, childId: childId))
                     }
                     moduleCard(
+                        title: "Pressione",
+                        subtitle: "Misurazioni e programma",
+                        systemImage: "waveform.path.ecg",
+                        tint: Color(red: 0.86, green: 0.30, blue: 0.35)
+                    ) {
+                        coordinator.navigate(to: .bloodPressure(familyId: familyId, childId: childId))
+                    }
+                    moduleCard(
                         title: "Apple App Salute",
                         subtitle: "Passi, cuore, pressione, O₂, ECG",
                         systemImage: "heart.text.square.fill",

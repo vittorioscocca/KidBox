@@ -480,6 +480,13 @@ struct KidBoxApp: App {
                             }
                             NotificationManager.shared.consumeDeepLink()
 
+                        case .bloodPressure(let familyId, let childId):
+                            KBLog.navigation.kbInfo("Deep link -> open blood pressure childId=\(childId)")
+                            coordinator.switchFamilyIfNeededThenNavigate(to: familyId) {
+                                coordinator.openBloodPressureFromPush(familyId: familyId, childId: childId)
+                            }
+                            NotificationManager.shared.consumeDeepLink()
+
                         case .vaccine(let familyId, let childId, let vaccineId):
                             KBLog.navigation.kbInfo("Deep link -> open vaccine vaccineId=\(vaccineId)")
                             coordinator.switchFamilyIfNeededThenNavigate(to: familyId) {
@@ -688,6 +695,9 @@ struct KidBoxApp: App {
                         // Eventi ricorrenti: le ripetizioni già suonate si
                         // rimpiazzano con le successive.
                         await CalendarEventReminderService.rescheduleArmed(modelContext: context)
+                        // Programmi di pressione scaduti: i promemoria ripetuti
+                        // non si fermano da soli alla data di fine.
+                        await BloodPressureReminderService.sweep(modelContext: context)
                         // Dopo i refresh: la coda è al completo, e se nel
                         // frattempo è cambiata la lingua di sistema va riscritta
                         // — chi la cambia da lì non passa dal selettore in-app.

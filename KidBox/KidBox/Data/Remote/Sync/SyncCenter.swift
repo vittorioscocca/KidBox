@@ -149,6 +149,9 @@ final class SyncCenter: ObservableObject {
     let pediatricProfileRemote = PediatricProfileRemoteStore()
     var vaccineListener: ListenerRegistration?
     let vaccineRemote = VaccineRemoteStore()
+    var bpEntryListener: ListenerRegistration?
+    var bpPlanListener: ListenerRegistration?
+    let bpRemote = BloodPressureRemoteStore()
     var medicalExamListener: ListenerRegistration?
     let medicalExamRemote = MedicalExamRemoteStore()
     var calendarListener: ListenerRegistration?
@@ -437,6 +440,7 @@ final class SyncCenter: ObservableObject {
         stopVisitsRealtime()
         stopPediatricProfileRealtime()
         stopVaccinesRealtime()
+        stopBloodPressureRealtime()
         stopMedicalExamsRealtime()
         stopCalendarRealtime()
         stopPhotosRealtime()
@@ -1149,6 +1153,12 @@ final class SyncCenter: ObservableObject {
                 
             case SyncEntityType.vaccine.rawValue:
                 try await processVaccine(op: op, modelContext: modelContext)
+
+            case SyncEntityType.bloodPressureEntry.rawValue:
+                try await processBPEntry(op: op, modelContext: modelContext)
+
+            case SyncEntityType.bloodPressurePlan.rawValue:
+                try await processBPPlan(op: op, modelContext: modelContext)
                 
             case SyncEntityType.medicalExam.rawValue:
                 try await processMedicalExam(op: op, modelContext: modelContext)

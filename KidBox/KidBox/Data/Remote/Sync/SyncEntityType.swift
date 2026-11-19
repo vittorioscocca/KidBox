@@ -19,6 +19,8 @@ enum SyncEntityType: String {
     case visit
     case pediatricProfile
     case vaccine
+    case bloodPressureEntry
+    case bloodPressurePlan
     case medicalExam
     case calendarEvent
     case expense

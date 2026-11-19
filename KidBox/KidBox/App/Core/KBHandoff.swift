@@ -258,6 +258,7 @@ enum KBHealthTrail {
             case .pediatricClinicalRecord(_, let c):     return "clinical:\(c)"
             case .pediatricMealPlan(_, let c):           return "meal:\(c)"
             case .pediatricFitnessPlan(_, let c):        return "fitness:\(c)"
+            case .bloodPressure(_, let c, _):            return "pressure:\(c)"
             default:                                     return nil
             }
         }
@@ -284,6 +285,7 @@ enum KBHealthTrail {
             case "clinical":   return .pediatricClinicalRecord(familyId: f, childId: c)
             case "meal":       return .pediatricMealPlan(familyId: f, childId: c)
             case "fitness":    return .pediatricFitnessPlan(familyId: f, childId: c)
+            case "pressure":   return .bloodPressure(familyId: f, childId: c)
             default:           return nil
             }
         }

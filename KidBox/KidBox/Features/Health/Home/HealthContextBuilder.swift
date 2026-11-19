@@ -39,6 +39,12 @@ enum HealthContextBuilder {
         healthSnapshot: KBHealthImportSnapshot? = nil,
         subjectBirthDate: Date? = nil,
         visitsForWearableContext: [KBMedicalVisit] = [],
+        /// Pressione sanguigna della persona: misurazioni, programma attivo e se è un adulto
+        /// (le fasce di riferimento valgono solo per gli adulti).
+        bloodPressure: [KBBloodPressureEntry] = [],
+        bloodPressurePlan: KBBloodPressurePlan? = nil,
+        subjectIsAdult: Bool = true,
+        bloodPressureMaxRecent: Int = 15,
         purpose: Purpose = .healthChat
     ) -> String {
         
@@ -63,7 +69,7 @@ enum HealthContextBuilder {
             REGOLE IMPORTANTI:
             - Se l'utente chiede una diagnosi o un parere clinico vincolante, ricordagli gentilmente, dopo aver dato il to parere,  di consultare il proprio medico.
             - Usa un linguaggio semplice, adatto a un genitore non esperto.
-            - Puoi aiutare a capire cure in corso, vaccini, visite recenti, esami in attesa e referti allegati.
+            - Puoi aiutare a capire cure in corso, vaccini, visite recenti, esami in attesa, referti allegati e l'andamento della pressione misurata.
             - Se nei documenti ci sono testi estratti, usali per contestualizzare meglio.
             - Se un testo estratto sembra incompleto o ambiguo, dillo esplicitamente.
             - Rispondi sempre in italiano.
@@ -88,6 +94,8 @@ enum HealthContextBuilder {
         lines.append("Vaccini registrati: \(vaccines.count)")
         lines.append("Visite registrate: \(visits.count)")
         lines.append("Esami totali: \(exams.count)")
+        let liveBP = bloodPressure.filter { !$0.isDeleted }.count
+        if liveBP > 0 { lines.append("Misurazioni di pressione: \(liveBP)") }
         
         let pendingExams = exams.filter { $0.status == .pending || $0.status == .booked }
         if !pendingExams.isEmpty {
@@ -109,6 +117,14 @@ enum HealthContextBuilder {
         
         // ── Vaccini ──────────────────────────────────────────────────────────
         appendVaccines(vaccines, to: &lines)
+
+        // ── Pressione sanguigna ──────────────────────────────────────────────
+        lines += BloodPressureAIContext.lines(
+            entries: bloodPressure,
+            plan: bloodPressurePlan,
+            isAdult: subjectIsAdult,
+            maxRecent: bloodPressureMaxRecent
+        )
         
         // ── Visite (più recenti prima) ───────────────────────────────────────
         let sortedVisits = visits.sorted { $0.date > $1.date }

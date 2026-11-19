@@ -95,6 +95,8 @@ final class NotificationManager: NSObject, ObservableObject {
         case walletDocument(familyId: String, documentId: String)
         /// Notifica locale promemoria richiamo vaccino.
         case vaccine(familyId: String, childId: String, vaccineId: String)
+        /// Notifica locale promemoria misurazione della pressione — apre la misurazione guidata.
+        case bloodPressure(familyId: String, childId: String)
         /// Notifica locale promemoria scadenza abbonamento — apre il Profilo (sezione Abbonamento).
         case subscriptionExpiring(familyId: String?)
         /// Apre PlanningAIChatView — usato da sintesi settimanale / briefing / health pattern AI.
@@ -380,6 +382,17 @@ final class NotificationManager: NSObject, ObservableObject {
             }
             pendingDeepLink = .vaccine(familyId: familyId, childId: childId, vaccineId: vaccineId)
             KBLog.auth.kbInfo("DeepLink set for vaccine vaccineId=\(vaccineId)")
+
+        } else if type == "bp_reminder" {
+            guard
+                let familyId = userInfo["familyId"] as? String,
+                let childId  = userInfo["childId"]  as? String
+            else {
+                KBLog.auth.kbError("Invalid bp_reminder payload")
+                return
+            }
+            pendingDeepLink = .bloodPressure(familyId: familyId, childId: childId)
+            KBLog.auth.kbInfo("DeepLink set for bloodPressure childId=\(childId)")
 
         } else if type == "subscription_expiring" {
             let familyId = userInfo["familyId"] as? String

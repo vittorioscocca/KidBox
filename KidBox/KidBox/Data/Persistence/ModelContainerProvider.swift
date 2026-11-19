@@ -148,6 +148,8 @@ enum ModelContainerProvider {
             KBMedicalVisit.self,
             KBPediatricProfile.self,
             KBVaccine.self,
+            KBBloodPressureEntry.self,
+            KBBloodPressurePlan.self,
             KBDoseLog.self,
             KBAIConversation.self,
             KBAIMessage.self,

@@ -133,6 +133,8 @@ struct AgentMemorySnapshot {
     let visits: [KBMedicalVisit]
     let exams: [KBMedicalExam]
     let vaccines: [KBVaccine]
+    let bloodPressure: [KBBloodPressureEntry]
+    let bloodPressurePlans: [KBBloodPressurePlan]
     let notes: [KBNote]
     let expenses: [KBExpense]
     let expenseCategoryNames: [String: String]
@@ -211,6 +213,10 @@ struct AgentMemorySnapshot {
                 .filter { !$0.isDeleted },
             vaccines: fetch(FetchDescriptor<KBVaccine>(predicate: #Predicate { $0.familyId == fid }))
                 .filter { !$0.isDeleted },
+            bloodPressure: fetch(FetchDescriptor<KBBloodPressureEntry>(predicate: #Predicate { $0.familyId == fid }))
+                .filter { !$0.isDeleted },
+            bloodPressurePlans: fetch(FetchDescriptor<KBBloodPressurePlan>(predicate: #Predicate { $0.familyId == fid }))
+                .filter { !$0.isDeleted && $0.isActive },
             notes: fetch(FetchDescriptor<KBNote>(predicate: #Predicate { $0.familyId == fid }))
                 .filter { !$0.isDeleted && $0.isVisible(to: uid) }
                 .sorted { $0.updatedAt > $1.updatedAt },
@@ -754,6 +760,7 @@ struct AgentMemoryBookBuilder {
                 || s.exams.contains { $0.childId == id }
                 || s.personTreatments.contains { $0.childId == id }
                 || s.vaccines.contains { $0.childId == id }
+                || s.bloodPressure.contains { $0.childId == id }
             if hasData { out.append(HealthPerson(id: id, name: name, child: nil)) }
         }
         return out
@@ -776,6 +783,8 @@ struct AgentMemoryBookBuilder {
             let visits = s.visits.filter { $0.childId == person.id }
             let treatments = s.personTreatments.filter { $0.childId == person.id }
             let vaccines = s.vaccines.filter { $0.childId == person.id }
+            let pressure = s.bloodPressure.filter { $0.childId == person.id }
+            let pressurePlan = s.bloodPressurePlans.first { $0.childId == person.id && $0.isRunning(at: now) }
             let active = treatments.filter { AgentMemorySnapshot.isCurrent($0, now: now) }
 
             var lines = ["# Salute di \(person.name)"]
@@ -798,6 +807,11 @@ struct AgentMemoryBookBuilder {
                 healthSnapshot: KBHealthLinkStore.load(childId: person.id),
                 subjectBirthDate: person.child?.birthDate,
                 visitsForWearableContext: visits,
+                bloodPressure: pressure,
+                bloodPressurePlan: pressurePlan,
+                subjectIsAdult: person.child == nil,
+                // Col budget (contesto ridotto) si elencano meno misurazioni.
+                bloodPressureMaxRecent: docAllowance == nil ? 15 : 6,
                 purpose: .agentMemory
             ))
             let referti = s.documents.filter { doc in
@@ -807,6 +821,7 @@ struct AgentMemoryBookBuilder {
                     || active.contains { tag == "treatment:\($0.id)" }
             }.count
             let summary = "\(active.count) cure attive, \(visits.count) visite, \(exams.count) esami, \(vaccines.count) vaccini, \(referti) referti letti"
+                + (pressure.isEmpty ? "" : ", \(pressure.count) misurazioni di pressione")
             return AgentMemoryFile(name: fileName, title: "Salute di \(person.name)", summary: summary, body: lines.joined(separator: "\n"))
         }
     }
@@ -1405,7 +1420,7 @@ enum AgentPrompt {
         - Se un dato non c'è, dillo chiaramente: non inventare date, importi, nomi, valori o documenti.
         - Se l'indice o una scheda dice che un testo è accorciato o non incluso e la domanda riguarda proprio quello, \
         dillo e suggerisci di ripetere la domanda con la massima accuratezza.
-        - Salute: linguaggio semplice, adatto a un genitore. Puoi spiegare referti, valori, cure, vaccini e visite; \
+        - Salute: linguaggio semplice, adatto a un genitore. Puoi spiegare referti, valori, cure, vaccini, visite e l'andamento della pressione misurata; \
         non fare diagnosi e non cambiare terapie: quando la questione è clinica, dopo aver risposto ricorda di sentire il medico.
         - Pianificazione: aiuta a trovare spazi liberi e a non dimenticare scadenze; quando proponi un evento o un to-do \
         indica titolo, data/ora e chi se ne occupa.

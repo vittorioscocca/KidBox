@@ -824,6 +824,8 @@ final class AppCoordinator: ObservableObject {
             return "salute_cartella_clinica"
         case .pediatricMealPlan:
             return "salute_piano_alimentare"
+        case .bloodPressure:
+            return "salute_pressione"
         case .pediatricFitnessPlan:
             return "salute_piano_fitness"
         default:
@@ -923,6 +925,8 @@ final class AppCoordinator: ObservableObject {
             ClinicalRecordView(familyId: familyId, childId: childId)
         case .pediatricMealPlan(familyId: let familyId, childId: let childId):
             MealPlanView(familyId: familyId, childId: childId)
+        case .bloodPressure(familyId: let familyId, childId: let childId, startSession: let startSession):
+            BloodPressureView(familyId: familyId, childId: childId, startSession: startSession)
         case .pediatricFitnessPlan(familyId: let familyId, childId: let childId):
             FitnessPlanView(familyId: familyId, childId: childId)
         case .expensesHome(familyId: let familyId, highlightExpenseId: let highlightExpenseId):
@@ -1641,6 +1645,18 @@ final class AppCoordinator: ObservableObject {
         path.removeAll()
         path.append(.pediatricHome(familyId: familyId, childId: childId))
         path.append(.pediatricVaccines(familyId: familyId, childId: childId))
+    }
+
+    // MARK: - Open Blood Pressure from Push
+
+    /// Promemoria di misurazione: apre la scheda Pressione e parte la procedura guidata.
+    /// Path: pediatricHome → bloodPressure
+    @MainActor
+    func openBloodPressureFromPush(familyId: String, childId: String) {
+        KBLog.navigation.kbInfo("openBloodPressureFromPush familyId=\(familyId) childId=\(childId)")
+        path.removeAll()
+        path.append(.pediatricHome(familyId: familyId, childId: childId))
+        path.append(.bloodPressure(familyId: familyId, childId: childId, startSession: true))
     }
 
     // MARK: - Open Fitness Plan from Push

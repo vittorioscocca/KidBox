@@ -21,7 +21,7 @@ extension Route {
         case .pediatricChildSelector, .pediatricHome, .pediatricMedicalRecord, .appleHealthApp,
              .pediatricVisits, .pediatricVisitDetail, .pediatricVaccines, .pediatricTreatments,
              .pediatricTreatmentDetail, .pediatricExams, .examDetail, .pediatricTimeline,
-             .pediatricClinicalRecord:
+             .pediatricClinicalRecord, .bloodPressure:
             return true
         default:
             return false
@@ -45,7 +45,8 @@ extension AgentFocus {
              let .pediatricTreatments(_, childId),
              let .pediatricTreatmentDetail(_, childId, _),
              let .pediatricTimeline(_, childId),
-             let .pediatricClinicalRecord(_, childId):
+             let .pediatricClinicalRecord(_, childId),
+             let .bloodPressure(_, childId, _):
             return person(childId, context: context).map { AgentFocus(personId: childId, personName: $0, scope: .person) }
         case let .pediatricVisits(_, childId):
             return person(childId, context: context).map { AgentFocus(personId: childId, personName: $0, scope: .visits) }

@@ -73,6 +73,10 @@ extension SyncCenter {
                 stopVaccinesRealtime()
                 startVaccinesRealtime(familyId: familyId, childId: childId, modelContext: modelContext)
             }
+            if scope.contains(.bloodPressure) {
+                stopBloodPressureRealtime()
+                startBloodPressureRealtime(familyId: familyId, childId: childId, modelContext: modelContext)
+            }
             if scope.contains(.exams) {
                 // `startMedicalExamsRealtime` esce subito se il listener è già
                 // vivo: senza lo stop il refresh non rileggerebbe nulla.
@@ -96,6 +100,7 @@ struct KBHealthRefreshScope: OptionSet {
     static let vaccines   = KBHealthRefreshScope(rawValue: 1 << 2)
     static let exams      = KBHealthRefreshScope(rawValue: 1 << 3)
     static let profile    = KBHealthRefreshScope(rawValue: 1 << 4)
+    static let bloodPressure = KBHealthRefreshScope(rawValue: 1 << 5)
 
     static let all: KBHealthRefreshScope = [.treatments, .visits, .vaccines, .exams, .profile]
 }
