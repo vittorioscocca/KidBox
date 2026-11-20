@@ -680,3 +680,98 @@ final class KBHealthKitService {
         }
     }
 }
+
+// MARK: - Pressione per la misurazione guidata
+
+/// Una misura di pressione trovata in Apple Salute (per esempio scritta da
+/// Health Mate dopo una misura col Withings BPM Connect).
+struct KBHealthBloodPressureSample: Equatable {
+    let id: UUID
+    let systolic: Int
+    let diastolic: Int
+    let pulse: Int?
+    let measuredAt: Date
+    let sourceName: String
+}
+
+extension KBHealthKitService {
+
+    private var bloodPressureReadTypes: Set<HKObjectType> {
+        var types = Set<HKObjectType>()
+        if let sys = HKQuantityType.quantityType(forIdentifier: .bloodPressureSystolic) { types.insert(sys) }
+        if let dia = HKQuantityType.quantityType(forIdentifier: .bloodPressureDiastolic) { types.insert(dia) }
+        if let heart = HKQuantityType.quantityType(forIdentifier: .heartRate) { types.insert(heart) }
+        return types
+    }
+
+    /// Chiede la lettura di pressione e battito. Va chiamata da un gesto
+    /// esplicito (l'avvio della sessione): se i tipi sono già stati decisi
+    /// HealthKit non mostra niente. HealthKit non dice se la lettura è stata
+    /// concessa: se è negata, le query tornano semplicemente vuote.
+    func requestBloodPressureAuthorization() async -> Bool {
+        guard isAvailable else { return false }
+        do {
+            try await store.requestAuthorization(toShare: [], read: bloodPressureReadTypes)
+            return true
+        } catch {
+            KBLog.sync.kbError("requestBloodPressureAuthorization FAIL err=\(error.localizedDescription)")
+            return false
+        }
+    }
+
+    /// Misure di pressione con l'orario di misura dopo `since`, dalla più recente.
+    /// Sistolica e diastolica arrivano come correlazione `bloodPressure`, così
+    /// la coppia è sempre quella giusta; il battito è il campione più vicino
+    /// entro un minuto (Health Mate lo scrive con lo stesso orario).
+    func bloodPressureSamples(since: Date) async -> [KBHealthBloodPressureSample] {
+        guard isAvailable,
+              let corrType = HKCorrelationType.correlationType(forIdentifier: .bloodPressure),
+              let sysType = HKQuantityType.quantityType(forIdentifier: .bloodPressureSystolic),
+              let diaType = HKQuantityType.quantityType(forIdentifier: .bloodPressureDiastolic)
+        else { return [] }
+
+        let predicate = HKQuery.predicateForSamples(withStart: since, end: nil, options: .strictStartDate)
+        let sort = [NSSortDescriptor(key: HKSampleSortIdentifierStartDate, ascending: false)]
+        let correlations: [HKCorrelation] = await withCheckedContinuation { continuation in
+            let query = HKSampleQuery(sampleType: corrType, predicate: predicate, limit: 10, sortDescriptors: sort) { _, samples, _ in
+                continuation.resume(returning: samples as? [HKCorrelation] ?? [])
+            }
+            store.execute(query)
+        }
+        guard !correlations.isEmpty else { return [] }
+
+        let mmHg = HKUnit.millimeterOfMercury()
+        let pulses = await heartRates(from: since.addingTimeInterval(-60))
+        return correlations.compactMap { corr in
+            guard let s = corr.objects(for: sysType).first as? HKQuantitySample,
+                  let d = corr.objects(for: diaType).first as? HKQuantitySample else { return nil }
+            let at = corr.startDate
+            let pulse = pulses
+                .filter { abs($0.date.timeIntervalSince(at)) <= 60 }
+                .min { abs($0.date.timeIntervalSince(at)) < abs($1.date.timeIntervalSince(at)) }
+            return KBHealthBloodPressureSample(
+                id: corr.uuid,
+                systolic: Int(s.quantity.doubleValue(for: mmHg).rounded()),
+                diastolic: Int(d.quantity.doubleValue(for: mmHg).rounded()),
+                pulse: pulse.map { Int($0.value.rounded()) },
+                measuredAt: at,
+                sourceName: corr.sourceRevision.source.name
+            )
+        }
+    }
+
+    private func heartRates(from start: Date) async -> [QuantityPoint] {
+        guard let type = HKQuantityType.quantityType(forIdentifier: .heartRate) else { return [] }
+        let unit = HKUnit.count().unitDivided(by: .minute())
+        let predicate = HKQuery.predicateForSamples(withStart: start, end: nil, options: .strictStartDate)
+        return await withCheckedContinuation { continuation in
+            let query = HKSampleQuery(sampleType: type, predicate: predicate, limit: 50, sortDescriptors: nil) { _, samples, _ in
+                let points = (samples as? [HKQuantitySample] ?? []).map {
+                    QuantityPoint(value: $0.quantity.doubleValue(for: unit), date: $0.startDate)
+                }
+                continuation.resume(returning: points)
+            }
+            store.execute(query)
+        }
+    }
+}

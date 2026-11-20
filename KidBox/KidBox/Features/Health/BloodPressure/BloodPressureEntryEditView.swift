@@ -8,6 +8,7 @@
 
 import SwiftUI
 import SwiftData
+import FirebaseAuth
 
 // MARK: - Rotelle Sys / Dia + frequenza
 
@@ -97,6 +98,15 @@ struct BloodPressureEntryEditView: View {
     @State private var notes = ""
     @State private var confirmDelete = false
 
+    private enum HealthSync: Equatable { case idle, syncing, filled(String), none, alreadySaved }
+    @State private var healthSync: HealthSync = .idle
+
+    /// Solo per una misurazione nuova del titolare del telefono: i dati di
+    /// Salute sono suoi, non di un figlio o di un altro adulto.
+    private var healthSyncAvailable: Bool {
+        entry == nil && KBHealthKitService.shared.isAvailable && childId == Auth.auth().currentUser?.uid
+    }
+
     private var average: (systolic: Int, diastolic: Int, pulse: Int?)? {
         BPReadings.average(rows.map { BPReading(systolic: $0.systolic, diastolic: $0.diastolic, pulse: $0.pulse) })
     }
@@ -105,6 +115,8 @@ struct BloodPressureEntryEditView: View {
         NavigationStack {
             ScrollView {
                 VStack(spacing: 16) {
+                    if healthSyncAvailable { healthSyncCard }
+
                     ForEach(Array(rows.enumerated()), id: \.element.id) { index, row in
                         readingCard(index: index, row: row)
                     }
@@ -176,6 +188,86 @@ struct BloodPressureEntryEditView: View {
     }
 
     // MARK: Pezzi
+
+    private var healthSyncCard: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            Button { Task { await syncFromHealth() } } label: {
+                HStack(spacing: 8) {
+                    if healthSync == .syncing {
+                        ProgressView()
+                    } else {
+                        Image(systemName: "arrow.triangle.2.circlepath")
+                    }
+                    Text("Sincronizza da Apple Salute")
+                }
+                .font(.subheadline.weight(.semibold))
+                .frame(maxWidth: .infinity)
+                .padding(.vertical, 12)
+                .background(RoundedRectangle(cornerRadius: 14).fill(KBTheme.tint.opacity(0.12)))
+            }
+            .buttonStyle(.plain)
+            .foregroundStyle(KBTheme.tint)
+            .disabled(healthSync == .syncing)
+
+            switch healthSync {
+            case .filled(let detail):
+                Label {
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text("Valori presi da Apple Salute")
+                        Text(verbatim: detail).foregroundStyle(.secondary)
+                    }
+                } icon: {
+                    Image(systemName: "checkmark.circle.fill").foregroundStyle(.green)
+                }
+                .font(.caption)
+            case .none:
+                Text("Nessuna misura di pressione in Apple Salute nelle ultime 24 ore.")
+                    .font(.caption).foregroundStyle(.secondary)
+            case .alreadySaved:
+                Text("L'ultima misura di Apple Salute è già salvata in KidBox.")
+                    .font(.caption).foregroundStyle(.secondary)
+            case .idle, .syncing:
+                EmptyView()
+            }
+        }
+    }
+
+    /// L'ultima misura delle 24 ore in Salute, con quelle ravvicinate prese nei
+    /// 10 minuti prima (al massimo 3, come la sessione guidata).
+    private func syncFromHealth() async {
+        healthSync = .syncing
+        let service = KBHealthKitService.shared
+        _ = await service.requestBloodPressureAuthorization()
+        let samples = await service.bloodPressureSamples(since: Date().addingTimeInterval(-24 * 3600))
+        guard let latest = samples.max(by: { $0.measuredAt < $1.measuredAt }) else {
+            healthSync = .none
+            return
+        }
+        let group = samples
+            .filter { $0.measuredAt <= latest.measuredAt && latest.measuredAt.timeIntervalSince($0.measuredAt) <= 600 }
+            .sorted { $0.measuredAt < $1.measuredAt }
+            .suffix(3)
+        guard let first = group.first else { healthSync = .none; return }
+
+        // Già in KidBox (inserita qui o dalla sessione guidata, che salva
+        // l'orario della misura di Salute)?
+        let cid = childId
+        let lo = first.measuredAt.addingTimeInterval(-60), hi = latest.measuredAt.addingTimeInterval(60)
+        let existing = FetchDescriptor<KBBloodPressureEntry>(
+            predicate: #Predicate { $0.childId == cid && $0.isDeleted == false && $0.measuredAt >= lo && $0.measuredAt <= hi }
+        )
+        if let found = try? modelContext.fetch(existing), !found.isEmpty {
+            healthSync = .alreadySaved
+            return
+        }
+
+        withAnimation {
+            rows = group.map { Row(systolic: $0.systolic, diastolic: $0.diastolic, pulse: $0.pulse) }
+        }
+        date = first.measuredAt
+        healthSync = .filled("\(latest.sourceName) · \(first.measuredAt.formatted(date: .abbreviated, time: .shortened))")
+        UINotificationFeedbackGenerator().notificationOccurred(.success)
+    }
 
     private func readingCard(index: Int, row: Row) -> some View {
         VStack(spacing: 12) {
