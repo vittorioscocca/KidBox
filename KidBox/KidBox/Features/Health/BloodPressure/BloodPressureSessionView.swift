@@ -15,7 +15,6 @@ import SwiftUI
 import SwiftData
 import Combine
 import UIKit
-import FirebaseAuth
 
 struct BloodPressureSessionView: View {
 
@@ -49,22 +48,6 @@ struct BloodPressureSessionView: View {
     @State private var pulse: Int?
     @State private var notes = ""
     @State private var confirmClose = false
-
-    // Apple Salute: se chi misura è il titolare del telefono, durante ogni
-    // lettura si cerca in Salute una misura nuova (es. Withings via Health Mate)
-    // e si riempiono le rotelle. Resta da confermare a mano.
-    @State private var sessionStartedAt = Date()
-    @State private var healthSince = Date()
-    @State private var usedHealthIds: Set<UUID> = []
-    @State private var healthFound: KBHealthBloodPressureSample?
-    @State private var lastHealthPoll = Date.distantPast
-    @State private var healthPolling = false
-
-    /// I dati di Salute sono del titolare del telefono: si usano solo quando
-    /// la sessione è sua, mai per un figlio o un altro adulto della famiglia.
-    private var healthEnabled: Bool {
-        KBHealthKitService.shared.isAvailable && childId == Auth.auth().currentUser?.uid
-    }
 
     private let ticker = Timer.publish(every: 0.5, on: .main, in: .common).autoconnect()
 
@@ -236,8 +219,6 @@ struct BloodPressureSessionView: View {
 
             progressDots
 
-            if healthEnabled { healthStatus }
-
             VStack(spacing: 6) {
                 BPReadingWheel(systolic: $systolic, diastolic: $diastolic, pulse: $pulse)
             }
@@ -256,36 +237,6 @@ struct BloodPressureSessionView: View {
             }
             .buttonStyle(.plain)
         }
-    }
-
-    @ViewBuilder
-    private var healthStatus: some View {
-        Group {
-            if let found = healthFound {
-                HStack(spacing: 10) {
-                    Image(systemName: "checkmark.circle.fill").foregroundStyle(.green)
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text("Letta da Apple Salute").font(.subheadline.weight(.semibold))
-                        Text(verbatim: "\(found.sourceName) · \(found.measuredAt.formatted(date: .omitted, time: .shortened))")
-                            .font(.caption).foregroundStyle(.secondary)
-                    }
-                    Spacer(minLength: 0)
-                }
-            } else {
-                HStack(alignment: .top, spacing: 10) {
-                    ProgressView()
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text("In attesa della misura da Apple Salute…").font(.subheadline.weight(.semibold))
-                        Text("Se il misuratore scrive in Salute (per esempio Withings con Health Mate), i valori compaiono qui da soli. Altrimenti inseriscili a mano.")
-                            .font(.caption).foregroundStyle(.secondary)
-                    }
-                    Spacer(minLength: 0)
-                }
-            }
-        }
-        .padding(14)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .background(RoundedRectangle(cornerRadius: 14).fill(KBTheme.cardBackground(colorScheme)))
     }
 
     private var progressDots: some View {
@@ -379,11 +330,6 @@ struct BloodPressureSessionView: View {
     // MARK: - Flusso
 
     private func startRest() {
-        sessionStartedAt = Date()
-        healthSince = sessionStartedAt
-        if healthEnabled {
-            Task { _ = await KBHealthKitService.shared.requestBloodPressureAuthorization() }
-        }
         beginTimer(Self.restSeconds,
                    notificationTitle: "Riposo finito",
                    notificationBody: "È il momento della prima misurazione.")
@@ -398,7 +344,6 @@ struct BloodPressureSessionView: View {
     }
 
     private func tick() {
-        pollHealthIfNeeded()
         guard phase == .rest || phase == .gap, let endsAt, now >= endsAt else { return }
         advanceFromTimer()
         UINotificationFeedbackGenerator().notificationOccurred(.success)
@@ -407,45 +352,11 @@ struct BloodPressureSessionView: View {
     private func advanceFromTimer() {
         BloodPressureReminderService.cancelTimerEnd()
         endsAt = nil
-        healthFound = nil
-        lastHealthPoll = .distantPast
         phase = .reading
-    }
-
-    /// Ogni 4 secondi durante la lettura: la misura più vecchia non ancora
-    /// usata, presa dopo la lettura precedente. Health Mate scrive in Salute
-    /// quando sincronizza, quindi a volte serve aprirla un momento.
-    private func pollHealthIfNeeded() {
-        guard phase == .reading, healthEnabled, healthFound == nil, !healthPolling,
-              now.timeIntervalSince(lastHealthPoll) >= 4 else { return }
-        healthPolling = true
-        lastHealthPoll = now
-        let since = healthSince
-        Task {
-            let samples = await KBHealthKitService.shared.bloodPressureSamples(since: since)
-            healthPolling = false
-            guard phase == .reading, healthFound == nil,
-                  let sample = samples.filter({ !usedHealthIds.contains($0.id) })
-                                      .min(by: { $0.measuredAt < $1.measuredAt })
-            else { return }
-            healthFound = sample
-            systolic = sample.systolic
-            diastolic = sample.diastolic
-            pulse = sample.pulse
-            UINotificationFeedbackGenerator().notificationOccurred(.success)
-        }
     }
 
     private func confirmReading() {
         readings.append(BPReading(systolic: systolic, diastolic: diastolic, pulse: pulse))
-        if let found = healthFound {
-            usedHealthIds.insert(found.id)
-            healthSince = found.measuredAt.addingTimeInterval(1)
-            if firstReadingAt == nil { firstReadingAt = found.measuredAt }
-        } else {
-            healthSince = Date()
-        }
-        healthFound = nil
         if firstReadingAt == nil { firstReadingAt = Date() }
         if readings.count >= total {
             phase = .summary
