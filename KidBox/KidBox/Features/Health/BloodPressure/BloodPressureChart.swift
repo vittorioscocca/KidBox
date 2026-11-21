@@ -14,7 +14,7 @@ extension BPCategory {
         switch self {
         case .low:      return Color(red: 0.30, green: 0.55, blue: 0.90)
         case .normal:   return Color(red: 0.24, green: 0.52, blue: 0.28)
-        case .elevated: return Color(red: 0.95, green: 0.78, blue: 0.20)
+        case .elevated: return Color(red: 0.96, green: 0.58, blue: 0.16)
         case .high:     return Color(red: 0.86, green: 0.27, blue: 0.25)
         }
     }
@@ -25,6 +25,16 @@ extension BPCategory {
         case .normal:   return "Nella norma"
         case .elevated: return "Elevata"
         case .high:     return "Alta"
+        }
+    }
+
+    /// Giudizio a parole sulla media del periodo (solo adulti).
+    var verdict: LocalizedStringKey {
+        switch self {
+        case .low:      return "La media del periodo è bassa: se hai capogiri o stanchezza parlane con il medico."
+        case .normal:   return "La media del periodo è nella norma."
+        case .elevated: return "La media del periodo è al limite: tienila d'occhio e parlane con il medico."
+        case .high:     return "La media del periodo è sopra i limiti: parlane con il medico."
         }
     }
 }

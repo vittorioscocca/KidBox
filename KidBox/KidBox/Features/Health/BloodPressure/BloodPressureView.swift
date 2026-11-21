@@ -333,11 +333,27 @@ struct BloodPressureView: View {
     // MARK: Medie e valori più alti
 
     private func averagesCard(_ s: BPSummary) -> some View {
-        HStack(alignment: .top) {
-            stat(title: "Media sistole", value: "\(s.avgSystolic)", unit: "mmHg")
-            stat(title: "Media diastole", value: "\(s.avgDiastolic)", unit: "mmHg")
-            if let pulse = s.avgPulse {
-                stat(title: "Battito", value: "\(pulse)", unit: "bpm")
+        VStack(alignment: .leading, spacing: 14) {
+            HStack(alignment: .top) {
+                stat(title: "Media sistole", value: "\(s.avgSystolic)", unit: "mmHg")
+                stat(title: "Media diastole", value: "\(s.avgDiastolic)", unit: "mmHg")
+                if let pulse = s.avgPulse {
+                    stat(title: "Battito", value: "\(pulse)", unit: "bpm")
+                }
+            }
+            if colorsByCategory {
+                let cat = BPCategory.of(systolic: s.avgSystolic, diastolic: s.avgDiastolic)
+                HStack(alignment: .top, spacing: 10) {
+                    Circle().fill(cat.color).frame(width: 12, height: 12).padding(.top, 4)
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(cat.title).font(.subheadline.weight(.semibold)).foregroundStyle(cat.color)
+                        Text(cat.verdict).font(.subheadline).foregroundStyle(.secondary)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
+                }
+                .padding(12)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .background(RoundedRectangle(cornerRadius: 12).fill(cat.color.opacity(0.12)))
             }
         }
         .padding(18)
@@ -352,6 +368,8 @@ struct BloodPressureView: View {
                 Text(verbatim: value).font(.system(size: 32, weight: .bold, design: .rounded).monospacedDigit())
                 Text(verbatim: unit).font(.caption.weight(.semibold)).foregroundStyle(.secondary)
             }
+            .lineLimit(1)
+            .minimumScaleFactor(0.6)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
     }

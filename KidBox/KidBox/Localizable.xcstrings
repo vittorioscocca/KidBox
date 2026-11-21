@@ -96,6 +96,28 @@
         }
       }
     },
+    "La media del periodo è al limite: tienila d'occhio e parlane con il medico." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The average for this period is borderline: keep an eye on it and talk to your doctor."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La media del periodo está en el límite: vigílala y háblalo con tu médico."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La moyenne de la période est limite : surveillez-la et parlez-en à votre médecin."
+          }
+        }
+      }
+    },
     "Letta da Apple Salute" : {
       "localizations" : {
         "en" : {
@@ -43286,6 +43308,72 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "La liste se met à jour toute seule"
+          }
+        }
+      }
+    },
+    "La media del periodo è bassa: se hai capogiri o stanchezza parlane con il medico." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The average for this period is low: if you feel dizzy or tired, talk to your doctor."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La media del periodo es baja: si tienes mareos o cansancio, háblalo con tu médico."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La moyenne de la période est basse : en cas de vertiges ou de fatigue, parlez-en à votre médecin."
+          }
+        }
+      }
+    },
+    "La media del periodo è nella norma." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The average for this period is in the normal range."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La media del periodo está dentro de lo normal."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La moyenne de la période est dans la norme."
+          }
+        }
+      }
+    },
+    "La media del periodo è sopra i limiti: parlane con il medico." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The average for this period is above the limits: talk to your doctor."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La media del periodo supera los límites: háblalo con tu médico."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La moyenne de la période dépasse les limites : parlez-en à votre médecin."
           }
         }
       }
