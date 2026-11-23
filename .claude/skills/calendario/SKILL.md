@@ -124,18 +124,29 @@ sui tre client e valore zero finché nessuno li compila.
   Settimana, uguale sui tre client.
 - **Testo `.primary`, non il colore della categoria**: il giallo di «Bambini»
   su fondo giallo non si leggeva. Il colore sta nella barra e nel fondo tenue.
-- **Il filtro per categoria parte con tutte le categorie accese** e si salvano
-  le **spente** (`hiddenCategories`), non le scelte: vuoto = tutto. Promemoria e
-  calendari del telefono/iscritti non hanno una categoria e il filtro non li
-  tocca (nel Mese hanno un pallino grigio: il blu è già «Scuola»). La riga delle
-  capsule è **ferma**, le sei capsule vanno a capo (iOS `KBFlowLayout`, Android
-  `FlowRow`, web `flex-wrap`): una riga che scorre nascondeva «Amministrazione»
-  e «Tempo libero». Non si può chiudere finché una categoria è spenta. Le liste
-  per link e notifiche (`events`) restano intere: un evento aperto da una
-  notifica deve comparire anche con la sua categoria spenta.
+- **Il filtro per categoria parte con tutto acceso** e si salvano le capsule
+  **spente** (`hiddenCategories`), non le scelte: vuoto = tutto. Oltre alle sei
+  categorie c'è «Importati» (chiave `imported` nello stesso insieme): calendari
+  del telefono e iscritti da link, sul web solo gli iscritti. Il promemoria non
+  ha una categoria e il filtro non lo tocca.
+- **Le scelte sono permanenti** (preferenza del dispositivo, come la vista):
+  iOS `@AppStorage("kb.calendar.hiddenCategories")` e `…filterOpen`, Android
+  `CalendarViewModePreference` via ViewModel, web `localStorage`
+  (`kidbox:calendarHiddenCategories`, `…FilterOpen`). **Chiudere la riga non le
+  azzera** (prima la chiusura riaccendeva tutto e non si ritrovava la scelta):
+  con la riga chiusa il pulsante resta pieno finché c'è una capsula spenta.
+- La riga delle capsule è **ferma**, le capsule vanno a capo (iOS
+  `KBFlowLayout`, Android `FlowRow`, web `flex-wrap`): una riga che scorre
+  nascondeva «Amministrazione» e «Tempo libero». Le liste per link e notifiche
+  (`events`) restano intere: un evento aperto da una notifica deve comparire
+  anche con la sua categoria spenta.
 - **Pallini del Mese**: un pallino per categoria presente quel giorno, col suo
-  colore, più uno grigio per promemoria e calendari esterni (iOS
-  `KBDayMarkers`, Android in `CalendarMonthView`).
+  colore, uno indaco per gli importati e uno grigio per i promemoria (iOS
+  `KBDayMarkers`, Android in `CalendarMonthView`). Il grigio e l'indaco non sono
+  blu perché il blu è già «Scuola».
+- **Catalogo iOS**: `xcodebuild` riscrive `Localizable.xcstrings` (riordina e
+  pota le voci non più usate): prima di committare si ripristina a HEAD e si
+  reinseriscono come testo solo le voci nuove.
 - **Verifica sul simulatore** (demo `-KBDemoSeed`): `-kb.calendar.viewMode
   day|week` sceglie la vista. Firmare ad-hoc **solo con l'App Group**: le
   entitlements complete sono ristrette e la firma fallisce («Code has restricted

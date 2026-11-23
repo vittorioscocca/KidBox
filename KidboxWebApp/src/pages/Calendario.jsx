@@ -56,6 +56,32 @@ const VIEWS = ["day", "week", "month", "year"];
  * `@AppStorage` su iOS e SharedPreferences su Android.
  */
 const VIEW_STORAGE_KEY = "kidbox:calendarView";
+/** Il filtro per categoria è una preferenza del dispositivo, come la vista: le categorie spente
+ *  e la riga delle capsule aperta sopravvivono alla chiusura della riga e della pagina. */
+const HIDDEN_CATS_STORAGE_KEY = "kidbox:calendarHiddenCategories";
+const FILTER_OPEN_STORAGE_KEY = "kidbox:calendarFilterOpen";
+/** Oltre alle sei categorie, la capsula «Importati»: gli eventi dei calendari iscritti da link. */
+const IMPORTED_KEY = "imported";
+const IMPORTED_COLOR = "#5E5CE6";
+
+function readHiddenCategories() {
+  try {
+    const stored = JSON.parse(localStorage.getItem(HIDDEN_CATS_STORAGE_KEY) || "[]");
+    return Array.isArray(stored)
+      ? stored.filter((v) => v === IMPORTED_KEY || CATEGORIES.some((c) => c.value === v))
+      : [];
+  } catch {
+    return [];
+  }
+}
+
+function readFilterOpen() {
+  try {
+    return localStorage.getItem(FILTER_OPEN_STORAGE_KEY) === "1";
+  } catch {
+    return false;
+  }
+}
 const HOURS = Array.from({ length: 24 }, (_, h) => h);
 
 /* ── Griglia oraria condivisa da Giorno e Settimana ─────────────────────
@@ -576,25 +602,32 @@ export default function Calendario() {
   // Le categorie **spente** nelle capsule (le stesse del form dell'evento): di
   // default nessuna, cioè tutte accese. Quelle spente non si disegnano né si
   // cercano nelle viste Giorno, Settimana, Mese e Anno. I promemoria e i
-  // calendari iscritti non hanno una categoria: il filtro non li tocca. La riga
-  // delle capsule resta visibile finché ce n'è una spenta: un calendario che
-  // nasconde eventi senza dirlo mente.
-  const [hiddenCategories, setHiddenCategories] = useState([]);
+  // calendari iscritti («Importati») hanno una capsula tutta loro. Restano
+  // in memoria (localStorage) anche chiudendo la riga delle capsule e la pagina;
+  // con la riga chiusa il pulsante resta attivo finché c'è una categoria spenta.
+  const [hiddenCategories, setHiddenCategories] = useState(readHiddenCategories);
   // Riga delle capsule aperta dal pulsante accanto alla lente.
-  const [filterOpen, setFilterOpen] = useState(false);
+  const [filterOpen, setFilterOpen] = useState(readFilterOpen);
+  useEffect(() => {
+    try {
+      localStorage.setItem(HIDDEN_CATS_STORAGE_KEY, JSON.stringify(hiddenCategories));
+    } catch {
+      /* memoria piena o bloccata: il filtro funziona, solo non si ricorda */
+    }
+  }, [hiddenCategories]);
+  useEffect(() => {
+    try {
+      localStorage.setItem(FILTER_OPEN_STORAGE_KEY, filterOpen ? "1" : "0");
+    } catch {
+      /* come sopra */
+    }
+  }, [filterOpen]);
   const filterActive = hiddenCategories.length > 0;
-  const showsCategoryFilter = searchOpen || filterOpen || filterActive;
+  const showsCategoryFilter = searchOpen || filterOpen;
   const toggleCategory = (value) =>
     setHiddenCategories((cur) => (cur.includes(value) ? cur.filter((v) => v !== value) : [...cur, value]));
-  // Aprire la riga la mostra; chiuderla riaccende tutte le categorie.
-  const toggleCategoryFilter = () => {
-    if (showsCategoryFilter) {
-      setFilterOpen(false);
-      setHiddenCategories([]);
-    } else {
-      setFilterOpen(true);
-    }
-  };
+  // Aprire o chiudere la riga non tocca le scelte.
+  const toggleCategoryFilter = () => setFilterOpen((open) => !open);
   const closeSearch = () => {
     setCalSearch("");
     setSearchOpen(false);
@@ -679,6 +712,11 @@ export default function Calendario() {
         : events,
     [events, hiddenCategories, filterActive]
   );
+  // «Importati» spenti: nemmeno i calendari iscritti da link.
+  const visibleFeedEvents = useMemo(
+    () => (hiddenCategories.includes(IMPORTED_KEY) ? [] : feedEvents),
+    [feedEvents, hiddenCategories]
+  );
   const displayEvents = useMemo(() => {
     const [from, to] = occurrenceWindow(anchor, selectedDate);
     const own = expandEvents(visibleEvents, from, to);
@@ -686,16 +724,16 @@ export default function Calendario() {
     const key = (e) =>
       `${(e.title || "").trim().toLowerCase()}|${Math.round((e.startDate?.toMillis?.() ?? 0) / 60000)}|${Boolean(e.isAllDay)}`;
     const copied = new Set(own.map(key));
-    return [...own, ...feedEvents.filter((e) => !copied.has(key(e)))];
-  }, [visibleEvents, feedEvents, anchor, selectedDate]);
+    return [...own, ...visibleFeedEvents.filter((e) => !copied.has(key(e)))];
+  }, [visibleEvents, visibleFeedEvents, anchor, selectedDate]);
   const anchorYear = anchor.getFullYear();
   const marked = useMemo(
     () =>
       daysWithEvents([
         ...expandEvents(visibleEvents, new Date(anchorYear, 0, 1), new Date(anchorYear + 1, 0, 1)),
-        ...feedEvents,
+        ...visibleFeedEvents,
       ]),
-    [visibleEvents, feedEvents, anchorYear]
+    [visibleEvents, visibleFeedEvents, anchorYear]
   );
   // Titolo, note e luogo degli eventi; titolo e note dei promemoria. Le serie
   // compaiono una volta sola, alla prossima data. Eventi e promemoria arrivano
@@ -886,21 +924,24 @@ export default function Calendario() {
           categoria è spenta resta qui. */}
       {showsCategoryFilter && (
         <div className="cal-search-cats">
-          {CATEGORIES.map((c) => {
-            const on = !hiddenCategories.includes(c.value);
+          {[
+            ...CATEGORIES.map((c) => ({ key: c.value, label: t.calendar.categories[c.value], color: c.color })),
+            { key: IMPORTED_KEY, label: t.calendar.filterImported, color: IMPORTED_COLOR },
+          ].map((item) => {
+            const on = !hiddenCategories.includes(item.key);
             return (
               <button
-                key={c.value}
+                key={item.key}
                 className={"cat-chip" + (on ? " active" : " off")}
-                style={on ? { borderColor: c.color, background: `${c.color}33` } : null}
+                style={on ? { borderColor: item.color, background: `${item.color}33` } : null}
                 aria-pressed={on}
-                onClick={() => toggleCategory(c.value)}
+                onClick={() => toggleCategory(item.key)}
               >
                 <span
                   className="cat-dot"
-                  style={on ? { background: c.color, borderColor: c.color } : { borderColor: c.color }}
+                  style={on ? { background: item.color, borderColor: item.color } : { borderColor: item.color }}
                 />
-                {t.calendar.categories[c.value]}
+                {item.label}
               </button>
             );
           })}
