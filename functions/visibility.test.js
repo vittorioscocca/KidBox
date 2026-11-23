@@ -1,6 +1,6 @@
 const test = require("node:test");
 const assert = require("node:assert/strict");
-const {membersWhoCanSee} = require("./visibility");
+const {membersWhoCanSee, canSee} = require("./visibility");
 
 const others = ["anna", "luca", "marco"];
 const scoped = (visibilityScope, visibilityMemberIds) =>
@@ -43,4 +43,22 @@ test("«Membri selezionati» senza lista valida: nessuno", () => {
   assert.deepEqual(membersWhoCanSee(scoped("members"), others), []);
   assert.deepEqual(membersWhoCanSee(scoped("members", []), others), []);
   assert.deepEqual(membersWhoCanSee(scoped("members", "luca"), others), []);
+});
+
+test("canSee: il creatore vede sempre, gli altri secondo la visibilità", () => {
+  const todo = (visibilityScope, visibilityMemberIds) =>
+    ({createdBy: "anna", visibilityScope, visibilityMemberIds});
+  // Famiglia, assente o sconosciuto: vede chiunque.
+  assert.equal(canSee(todo("family"), "luca"), true);
+  assert.equal(canSee({createdBy: "anna"}, "luca"), true);
+  // «Solo io»: solo chi l'ha creato.
+  assert.equal(canSee(todo("private"), "anna"), true);
+  assert.equal(canSee(todo("private"), "luca"), false);
+  // «Membri selezionati»: i selezionati e il creatore.
+  assert.equal(canSee(todo("members", ["luca"]), "luca"), true);
+  assert.equal(canSee(todo("members", ["luca"]), "marco"), false);
+  assert.equal(canSee(todo("members", []), "anna"), true);
+  // Senza utente: no. Senza documento vale il ripiego (famiglia).
+  assert.equal(canSee(todo("family"), ""), false);
+  assert.equal(canSee(null, "luca"), true);
 });

@@ -37,4 +37,21 @@ function membersWhoCanSee(data, memberUids, fallbackScope = "family") {
   return memberUids;
 }
 
-module.exports = {membersWhoCanSee};
+/**
+ * Se un singolo utente può vedere l'elemento: chi l'ha creato sempre, gli
+ * altri secondo la visibilità. Serve dove il destinatario è uno solo e già
+ * scelto (l'assegnatario di un to-do): la push «Nuovo To-Do» non deve
+ * arrivare per qualcosa che l'app poi gli nasconde.
+ *
+ * @param {object} data documento (`createdBy`, `visibilityScope`, ...)
+ * @param {string} uid utente da verificare
+ * @param {string} [fallbackScope] vedi `membersWhoCanSee`
+ * @return {boolean}
+ */
+function canSee(data, uid, fallbackScope = "family") {
+  if (!uid) return false;
+  if (data && data.createdBy === uid) return true;
+  return membersWhoCanSee(data, [uid], fallbackScope).length > 0;
+}
+
+module.exports = {membersWhoCanSee, canSee};

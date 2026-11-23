@@ -17,7 +17,7 @@ const plansConfig = require("./plansConfig");
 const proTrial = require("./proTrial");
 const {stripExpiredInviteSecrets} = require("./invitesCleanup");
 const deletedContent = require("./deletedContent");
-const {membersWhoCanSee} = require("./visibility");
+const {membersWhoCanSee, canSee} = require("./visibility");
 // Testi delle notifiche push per lingua: il client scrive la lingua scelta su
 // `users/{uid}.notificationLanguage`, qui si traduce la cornice prima di inviare.
 const {
@@ -2140,6 +2140,16 @@ exports.notifyTodoAssigned = onDocumentWritten(
       }
 
       if (!shouldNotify) return;
+
+      // L'assegnatario deve poter vedere il to-do: un «Solo io» assegnato a
+      // un altro (il web lo permetteva) o un «Membri selezionati» con
+      // l'assegnatario fuori elenco gli porterebbe il titolo di qualcosa che
+      // l'app poi nasconde. Si salta prima di token e contatori.
+      if (!canSee(after, newAssignee)) {
+        logger.info("notifyTodoAssigned: assignee cannot see the todo, skip",
+            {familyId, todoId, scope: after.visibilityScope || "family"});
+        return;
+      }
 
       logger.info("notifyTodoAssigned triggered", {familyId, todoId, newAssignee});
 
