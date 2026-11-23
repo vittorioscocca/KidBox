@@ -62,18 +62,17 @@ struct CalendarView: View {
         }
     }
 
-    /// Gli eventi che passano il filtro per categoria (vuoto = tutti). È quello
-    /// che si disegna e si cerca; `events` resta intero per i link e le
-    /// notifiche, che devono trovare l'evento anche a filtro acceso.
+    /// Gli eventi delle categorie accese (di default tutte). È quello che si
+    /// disegna e si cerca; `events` resta intero per i link e le notifiche, che
+    /// devono trovare l'evento anche con la sua categoria spenta.
     private var visibleEvents: [KBCalendarEvent] {
-        categoryFilter.isEmpty ? events : events.filter { categoryFilter.contains($0.category) }
+        hiddenCategories.isEmpty ? events : events.filter { !hiddenCategories.contains($0.category) }
     }
 
     /// Solo i to-do con una scadenza: gli altri vivono nel backlog «Da fare»
-    /// e non hanno un giorno in cui disegnarli. Con un filtro per categoria
-    /// acceso spariscono: i promemoria non hanno una categoria.
+    /// e non hanno un giorno in cui disegnarli. Non hanno una categoria, quindi
+    /// il filtro non li tocca.
     private var reminders: [KBTodoItem] {
-        guard categoryFilter.isEmpty else { return [] }
         let uid = KBUid.current
         return allTodos.filter {
             $0.familyId == familyId && !$0.isDeleted && $0.dueAt != nil && $0.isVisible(to: uid)
@@ -98,9 +97,6 @@ struct CalendarView: View {
     /// copiati in KidBox non si disegnano due volte: vince la copia, che è
     /// quella che vede la famiglia.
     private var deviceEvents: [DeviceCalendarEvent] {
-        // Con un filtro per categoria acceso non si disegnano: gli eventi del
-        // telefono e dei calendari iscritti non hanno una categoria KidBox.
-        guard categoryFilter.isEmpty else { return [] }
         // Telefono (solo se acceso) e calendari iscritti da link (sempre: sono
         // della famiglia). Stesso trattamento a schermo, sola lettura.
         let external = (deviceCalendars.isShowing ? deviceCalendars.events : []) + feedStore.events
@@ -131,6 +127,30 @@ struct CalendarView: View {
         return comps
     }
     
+    /// I pallini del Mese: per ogni giorno le categorie che hanno eventi (già
+    /// filtrate dalle capsule) e se c'è altro (promemoria, calendari esterni).
+    private var dayMarkers: [DateComponents: KBDayMarkers] {
+        var map: [DateComponents: KBDayMarkers] = [:]
+        for occ in occurrences {
+            for comps in calendarDayComponentsCovered(start: occ.startDate, end: occ.endDate) {
+                map[comps, default: KBDayMarkers()].categories.insert(occ.event.category)
+            }
+        }
+        for event in deviceEvents {
+            // Fine esclusa, come in `deviceEventOccursOnDay`.
+            let end = event.endDate > event.startDate ? event.endDate.addingTimeInterval(-1) : event.endDate
+            for comps in calendarDayComponentsCovered(start: event.startDate, end: end) {
+                map[comps, default: KBDayMarkers()].hasOther = true
+            }
+        }
+        for reminder in reminders {
+            guard let due = reminder.dueAt else { continue }
+            let comps = Calendar.current.dateComponents([.year, .month, .day], from: due)
+            map[comps, default: KBDayMarkers()].hasOther = true
+        }
+        return map
+    }
+
     /// I pallini di un anno qualsiasi della vista Anno. Quello che è già
     /// calcolato (finestra attorno al giorno guardato, telefono, promemoria)
     /// più le ripetizioni delle serie in quell'anno: la vista scorre su
@@ -154,11 +174,13 @@ struct CalendarView: View {
 
     @State private var selectedDate = Date()
     @State private var searchText = ""
-    /// Le categorie scelte nelle capsule (le stesse del form dell'evento).
-    /// Vuoto = tutte. Filtrano le viste Giorno, Settimana, Mese e Anno e i
-    /// risultati della ricerca. La riga delle capsule resta visibile finché c'è
-    /// un filtro acceso: un calendario che nasconde eventi senza dirlo mente.
-    @State private var categoryFilter: Set<KBEventCategory> = []
+    /// Le categorie **spente** nelle capsule (le stesse del form dell'evento):
+    /// di default nessuna, cioè tutte accese. Quelle spente non si disegnano né
+    /// si cercano nelle viste Giorno, Settimana, Mese e Anno. I promemoria e i
+    /// calendari del telefono non hanno una categoria: il filtro non li tocca.
+    /// La riga delle capsule resta visibile finché ce n'è una spenta: un
+    /// calendario che nasconde eventi senza dirlo mente.
+    @State private var hiddenCategories: Set<KBEventCategory> = []
     /// Riga delle capsule aperta dal pulsante accanto al selettore di vista.
     @State private var isFilterOpen = false
     /// La ricerca si apre dalla lente in alto a destra, come in Calendario di
@@ -220,7 +242,7 @@ struct CalendarView: View {
             .pickerStyle(.segmented)
 
             Button { toggleCategoryFilter() } label: {
-                Image(systemName: categoryFilter.isEmpty
+                Image(systemName: hiddenCategories.isEmpty
                       ? "line.3.horizontal.decrease.circle"
                       : "line.3.horizontal.decrease.circle.fill")
                     .font(.title3)
@@ -232,18 +254,18 @@ struct CalendarView: View {
     }
 
     /// La riga delle capsule c'è se la si è aperta, se la ricerca è aperta
-    /// (la condivide) o se un filtro è acceso: non si può nascondere un filtro
-    /// vivo.
+    /// (la condivide) o se una categoria è spenta: non si può nascondere un
+    /// filtro vivo.
     private var showsCategoryFilter: Bool {
-        isSearchActive || isFilterOpen || !categoryFilter.isEmpty
+        isSearchActive || isFilterOpen || !hiddenCategories.isEmpty
     }
 
-    /// Aprire la riga la mostra; chiuderla spegne il filtro.
+    /// Aprire la riga la mostra; chiuderla riaccende tutte le categorie.
     private func toggleCategoryFilter() {
         withAnimation(.easeInOut(duration: 0.2)) {
             if showsCategoryFilter {
                 isFilterOpen = false
-                categoryFilter = []
+                hiddenCategories = []
             } else {
                 isFilterOpen = true
             }
@@ -281,7 +303,7 @@ struct CalendarView: View {
         case .month:
             MonthDetailView(
                 selectedDate:    $selectedDate,
-                datesWithEvents: datesWithEvents,
+                dayMarkers:      dayMarkers,
                 events:          occurrences,
                 deviceEvents:    deviceEvents,
                 reminders:       reminders,
@@ -403,36 +425,42 @@ struct CalendarView: View {
         isSearchFocused = true
     }
     
-    /// Le stesse capsule del form dell'evento (icona e colore della categoria),
-    /// a selezione multipla: toccarne una accende o spegne quella categoria.
+    /// Una capsula per categoria, col suo pallino colorato: **tutte accese** di
+    /// default, si spengono e si riaccendono a piacere. La riga è ferma (niente
+    /// scorrimento): le sei capsule vanno a capo e stanno tutte in vista.
     private var categoryFilterChips: some View {
-        ScrollView(.horizontal, showsIndicators: false) {
-            HStack(spacing: 8) {
-                ForEach(KBEventCategory.allCases) { cat in
-                    categoryFilterChip(cat)
-                }
+        KBFlowLayout(spacing: 8, lineSpacing: 8) {
+            ForEach(KBEventCategory.allCases) { cat in
+                categoryFilterChip(cat)
             }
-            .padding(.horizontal)
         }
-        .padding(.bottom, 6)
+        .padding(.horizontal)
+        .padding(.bottom, 8)
         .transition(.move(edge: .top).combined(with: .opacity))
     }
 
     private func categoryFilterChip(_ cat: KBEventCategory) -> some View {
-        let isOn = categoryFilter.contains(cat)
+        let isOn = !hiddenCategories.contains(cat)
         let tint = Color(hex: cat.color) ?? .accentColor
         return Button {
-            if isOn { categoryFilter.remove(cat) } else { categoryFilter.insert(cat) }
+            if isOn { hiddenCategories.insert(cat) } else { hiddenCategories.remove(cat) }
         } label: {
-            Label(cat.label, systemImage: cat.systemImage)
-                .font(.system(size: 13, weight: .medium))
-                .foregroundStyle(isOn ? .white : primaryText)
-                .padding(.horizontal, 12)
-                .padding(.vertical, 7)
-                .background(Capsule().fill(isOn ? tint : cardBackground))
-                .overlay(
-                    Capsule().strokeBorder(isOn ? Color.clear : primaryText.opacity(0.12), lineWidth: 1)
-                )
+            HStack(spacing: 6) {
+                // Acceso: pallino pieno. Spento: solo il contorno, per ritrovare il colore.
+                Circle()
+                    .fill(isOn ? tint : Color.clear)
+                    .overlay(Circle().strokeBorder(tint, lineWidth: 1.5))
+                    .frame(width: 10, height: 10)
+                Text(cat.label)
+                    .font(.system(size: 13, weight: .medium))
+                    .lineLimit(1)
+                    .strikethrough(!isOn, color: .secondary)
+            }
+            .foregroundStyle(isOn ? primaryText : .secondary)
+            .padding(.horizontal, 12)
+            .padding(.vertical, 7)
+            .background(Capsule().fill(isOn ? tint.opacity(0.20) : Color.clear))
+            .overlay(Capsule().strokeBorder(isOn ? tint : primaryText.opacity(0.18), lineWidth: 1))
         }
         .buttonStyle(.plain)
         .animation(.spring(duration: 0.2), value: isOn)
@@ -1055,7 +1083,7 @@ private struct MiniMonthView: View {
 private struct MonthDetailView: View {
     
     @Binding var selectedDate:   Date
-    let datesWithEvents:         Set<DateComponents>
+    let dayMarkers:              [DateComponents: KBDayMarkers]
     let events:                  [KBEventOccurrence]
     let deviceEvents:            [DeviceCalendarEvent]
     let reminders:               [KBTodoItem]
@@ -1098,7 +1126,7 @@ private struct MonthDetailView: View {
     
     init(
         selectedDate: Binding<Date>,
-        datesWithEvents: Set<DateComponents>,
+        dayMarkers: [DateComponents: KBDayMarkers],
         events: [KBEventOccurrence],
         deviceEvents: [DeviceCalendarEvent],
         reminders: [KBTodoItem],
@@ -1114,7 +1142,7 @@ private struct MonthDetailView: View {
         onAddEvent: @escaping (Date) -> Void
     ) {
         self._selectedDate = selectedDate
-        self.datesWithEvents = datesWithEvents
+        self.dayMarkers = dayMarkers
         self.events = events
         self.deviceEvents = deviceEvents
         self.reminders = reminders
@@ -1288,7 +1316,7 @@ private struct MonthDetailView: View {
         let isSelected = Calendar.current.isDate(date, inSameDayAs: selectedDate)
         let isToday    = Calendar.current.isDateInToday(date)
         let comps      = Calendar.current.dateComponents([.year, .month, .day], from: date)
-        let hasEvent   = datesWithEvents.contains(comps)
+        let markers    = dayMarkers[comps]
         
         VStack(spacing: 2) {
             Text(date, format: .dateTime.day())
@@ -1297,9 +1325,22 @@ private struct MonthDetailView: View {
                 .background(Circle().fill(isSelected ? Color.accentColor : Color.clear))
                 .foregroundStyle(isSelected ? .white : isToday ? .accentColor : .primary)
             
-            Circle()
-                .fill(hasEvent ? Color.accentColor.opacity(0.7) : Color.clear)
-                .frame(width: 5, height: 5)
+            // Un pallino per categoria, col suo colore: anche senza aprire il
+            // giorno si vede di che tipo sono gli impegni.
+            HStack(spacing: 2) {
+                ForEach(KBEventCategory.allCases) { cat in
+                    if markers?.categories.contains(cat) == true {
+                        Circle().fill(Color(hex: cat.color) ?? .accentColor)
+                            .frame(width: 5, height: 5)
+                    }
+                }
+                if markers?.hasOther == true {
+                    // Grigio: il blu è già la categoria «Scuola».
+                    Circle().fill(Color.secondary.opacity(0.8))
+                        .frame(width: 5, height: 5)
+                }
+            }
+            .frame(height: 5)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .contentShape(Rectangle())
@@ -1876,6 +1917,68 @@ private struct TimeGridView: View {
         f.setLocalizedDateFormatFromTemplate("EEE")
         return f.string(from: date).capitalized(with: locale)
     }
+}
+
+// MARK: - Capsule a capo e pallini del Mese
+
+/// Dispone i figli in righe che vanno a capo, senza scorrimento: le capsule dei
+/// filtri stanno tutte in vista e la riga non si muove.
+fileprivate struct KBFlowLayout: Layout {
+    var spacing: CGFloat = 8
+    var lineSpacing: CGFloat = 8
+
+    private struct Row {
+        var items: [(index: Int, size: CGSize)] = []
+        var width: CGFloat = 0
+        var height: CGFloat = 0
+    }
+
+    private func rows(_ subviews: Subviews, maxWidth: CGFloat) -> [Row] {
+        var result: [Row] = []
+        var current = Row()
+        for (index, subview) in subviews.enumerated() {
+            let size = subview.sizeThatFits(.unspecified)
+            let needed = current.items.isEmpty ? size.width : current.width + spacing + size.width
+            if needed > maxWidth, !current.items.isEmpty {
+                result.append(current)
+                current = Row()
+            }
+            current.width = current.items.isEmpty ? size.width : current.width + spacing + size.width
+            current.height = max(current.height, size.height)
+            current.items.append((index, size))
+        }
+        if !current.items.isEmpty { result.append(current) }
+        return result
+    }
+
+    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+        let laidOut = rows(subviews, maxWidth: proposal.width ?? .infinity)
+        let height = laidOut.reduce(0) { $0 + $1.height } + lineSpacing * CGFloat(max(laidOut.count - 1, 0))
+        let width = laidOut.map(\.width).max() ?? 0
+        return CGSize(width: proposal.width ?? width, height: height)
+    }
+
+    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+        var y = bounds.minY
+        for row in rows(subviews, maxWidth: bounds.width) {
+            var x = bounds.minX
+            for item in row.items {
+                subviews[item.index].place(
+                    at: CGPoint(x: x, y: y), anchor: .topLeading, proposal: ProposedViewSize(item.size)
+                )
+                x += item.size.width + spacing
+            }
+            y += row.height + lineSpacing
+        }
+    }
+}
+
+/// Cosa segna un giorno nella vista Mese: un pallino per ogni categoria che ha
+/// eventi quel giorno (col suo colore) e uno neutro per promemoria e calendari
+/// del telefono, che una categoria non ce l'hanno.
+fileprivate struct KBDayMarkers {
+    var categories: Set<KBEventCategory> = []
+    var hasOther = false
 }
 
 // MARK: - Time grid layout
