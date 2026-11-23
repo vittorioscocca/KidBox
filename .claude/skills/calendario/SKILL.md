@@ -124,11 +124,18 @@ sui tre client e valore zero finché nessuno li compila.
   Settimana, uguale sui tre client.
 - **Testo `.primary`, non il colore della categoria**: il giallo di «Bambini»
   su fondo giallo non si leggeva. Il colore sta nella barra e nel fondo tenue.
-- **Il filtro per categoria nasconde anche** promemoria e calendari del
-  telefono/iscritti (non hanno una categoria KidBox). La riga delle capsule non
-  si può nascondere finché c'è un filtro acceso. Le liste per link e notifiche
-  (`events`) restano intere: un evento aperto da una notifica deve comparire
-  anche a filtro acceso.
+- **Il filtro per categoria parte con tutte le categorie accese** e si salvano
+  le **spente** (`hiddenCategories`), non le scelte: vuoto = tutto. Promemoria e
+  calendari del telefono/iscritti non hanno una categoria e il filtro non li
+  tocca (nel Mese hanno un pallino grigio: il blu è già «Scuola»). La riga delle
+  capsule è **ferma**, le sei capsule vanno a capo (iOS `KBFlowLayout`, Android
+  `FlowRow`, web `flex-wrap`): una riga che scorre nascondeva «Amministrazione»
+  e «Tempo libero». Non si può chiudere finché una categoria è spenta. Le liste
+  per link e notifiche (`events`) restano intere: un evento aperto da una
+  notifica deve comparire anche con la sua categoria spenta.
+- **Pallini del Mese**: un pallino per categoria presente quel giorno, col suo
+  colore, più uno grigio per promemoria e calendari esterni (iOS
+  `KBDayMarkers`, Android in `CalendarMonthView`).
 - **Verifica sul simulatore** (demo `-KBDemoSeed`): `-kb.calendar.viewMode
   day|week` sceglie la vista. Firmare ad-hoc **solo con l'App Group**: le
   entitlements complete sono ristrette e la firma fallisce («Code has restricted

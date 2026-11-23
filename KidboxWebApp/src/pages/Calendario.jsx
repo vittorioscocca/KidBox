@@ -573,22 +573,24 @@ export default function Calendario() {
   // La ricerca si apre dalla lente in alto a destra, come in Calendario di
   // Apple, invece di occupare sempre una riga sotto la barra.
   const [searchOpen, setSearchOpen] = useState(false);
-  // Le categorie scelte nelle capsule (le stesse del form dell'evento). Vuoto =
-  // tutte. Filtrano le viste Giorno, Settimana, Mese e Anno e i risultati della
-  // ricerca. La riga delle capsule resta visibile finché c'è un filtro acceso:
-  // un calendario che nasconde eventi senza dirlo mente.
-  const [categoryFilter, setCategoryFilter] = useState([]);
+  // Le categorie **spente** nelle capsule (le stesse del form dell'evento): di
+  // default nessuna, cioè tutte accese. Quelle spente non si disegnano né si
+  // cercano nelle viste Giorno, Settimana, Mese e Anno. I promemoria e i
+  // calendari iscritti non hanno una categoria: il filtro non li tocca. La riga
+  // delle capsule resta visibile finché ce n'è una spenta: un calendario che
+  // nasconde eventi senza dirlo mente.
+  const [hiddenCategories, setHiddenCategories] = useState([]);
   // Riga delle capsule aperta dal pulsante accanto alla lente.
   const [filterOpen, setFilterOpen] = useState(false);
-  const filterActive = categoryFilter.length > 0;
+  const filterActive = hiddenCategories.length > 0;
   const showsCategoryFilter = searchOpen || filterOpen || filterActive;
   const toggleCategory = (value) =>
-    setCategoryFilter((cur) => (cur.includes(value) ? cur.filter((v) => v !== value) : [...cur, value]));
-  // Aprire la riga la mostra; chiuderla spegne il filtro.
+    setHiddenCategories((cur) => (cur.includes(value) ? cur.filter((v) => v !== value) : [...cur, value]));
+  // Aprire la riga la mostra; chiuderla riaccende tutte le categorie.
   const toggleCategoryFilter = () => {
     if (showsCategoryFilter) {
       setFilterOpen(false);
-      setCategoryFilter([]);
+      setHiddenCategories([]);
     } else {
       setFilterOpen(true);
     }
@@ -622,14 +624,9 @@ export default function Calendario() {
     () => todos.filter((todo) => Boolean(todo.dueAt)),
     [todos]
   );
-  // Con un filtro per categoria acceso i promemoria spariscono: non hanno una categoria.
-  const visibleReminders = useMemo(
-    () => (filterActive ? [] : reminders),
-    [filterActive, reminders]
-  );
   const remindersByDay = useMemo(() => {
     const map = new Map();
-    visibleReminders.forEach((todo) => {
+    reminders.forEach((todo) => {
       const due = todo.dueAt?.toDate?.();
       if (!due) return;
       const key = dayKey(due);
@@ -637,7 +634,7 @@ export default function Calendario() {
       map.get(key).push(todo);
     });
     return map;
-  }, [visibleReminders]);
+  }, [reminders]);
   const remindersOn = (day) =>
     (remindersByDay.get(dayKey(day)) ?? []).sort(
       (a, b) => (a.dueAt?.toMillis?.() ?? 0) - (b.dueAt?.toMillis?.() ?? 0)
@@ -672,19 +669,15 @@ export default function Calendario() {
   // Le serie si espandono nelle ripetizioni attorno alle date guardate: una
   // serie senza fine non si può espandere tutta. Si disegnano le copie, si
   // modifica la serie (`_series`).
-  // Quello che si disegna e si cerca passa dal filtro per categoria; `events`
-  // resta intero per i link dell'assistente, che devono trovare l'evento anche a
-  // filtro acceso. Quelli dei calendari iscritti non hanno una categoria KidBox.
+  // Quello che si disegna e si cerca passa dalle categorie accese; `events`
+  // resta intero per i link dell'assistente, che devono trovare l'evento anche
+  // con la sua categoria spenta.
   const visibleEvents = useMemo(
     () =>
       filterActive
-        ? events.filter((e) => categoryFilter.includes(categoryInfo(e.categoryRaw).value))
+        ? events.filter((e) => !hiddenCategories.includes(categoryInfo(e.categoryRaw).value))
         : events,
-    [events, categoryFilter, filterActive]
-  );
-  const visibleFeedEvents = useMemo(
-    () => (filterActive ? [] : feedEvents),
-    [filterActive, feedEvents]
+    [events, hiddenCategories, filterActive]
   );
   const displayEvents = useMemo(() => {
     const [from, to] = occurrenceWindow(anchor, selectedDate);
@@ -693,16 +686,16 @@ export default function Calendario() {
     const key = (e) =>
       `${(e.title || "").trim().toLowerCase()}|${Math.round((e.startDate?.toMillis?.() ?? 0) / 60000)}|${Boolean(e.isAllDay)}`;
     const copied = new Set(own.map(key));
-    return [...own, ...visibleFeedEvents.filter((e) => !copied.has(key(e)))];
-  }, [visibleEvents, visibleFeedEvents, anchor, selectedDate]);
+    return [...own, ...feedEvents.filter((e) => !copied.has(key(e)))];
+  }, [visibleEvents, feedEvents, anchor, selectedDate]);
   const anchorYear = anchor.getFullYear();
   const marked = useMemo(
     () =>
       daysWithEvents([
         ...expandEvents(visibleEvents, new Date(anchorYear, 0, 1), new Date(anchorYear + 1, 0, 1)),
-        ...visibleFeedEvents,
+        ...feedEvents,
       ]),
-    [visibleEvents, visibleFeedEvents, anchorYear]
+    [visibleEvents, feedEvents, anchorYear]
   );
   // Titolo, note e luogo degli eventi; titolo e note dei promemoria. Le serie
   // compaiono una volta sola, alla prossima data. Eventi e promemoria arrivano
@@ -723,9 +716,9 @@ export default function Calendario() {
     return {
       upcoming: foundEvents.filter((x) => x.millis >= now).sort((a, b) => a.millis - b.millis),
       past: foundEvents.filter((x) => x.millis < now).sort((a, b) => b.millis - a.millis),
-      reminders: visibleReminders.filter((todo) => [todo.title, todo.notes].some((f) => fold(f).includes(q))),
+      reminders: reminders.filter((todo) => [todo.title, todo.notes].some((f) => fold(f).includes(q))),
     };
-  }, [calQuery, visibleEvents, visibleReminders]);
+  }, [calQuery, visibleEvents, reminders]);
 
   const fmtResultDate = (millis) =>
     new Intl.DateTimeFormat(locale === "en" ? "en-US" : "it-IT", {
@@ -887,21 +880,27 @@ export default function Calendario() {
         </div>
       )}
 
-      {/* Le stesse capsule del form dell'evento, a selezione multipla. Le
-          condividono ricerca e viste: finché c'è un filtro acceso restano qui. */}
+      {/* Una capsula per categoria, col suo pallino colorato: tutte accese di
+          default, un click la spegne o la riaccende. La riga è ferma e le sei
+          capsule vanno a capo. La condividono ricerca e viste: finché una
+          categoria è spenta resta qui. */}
       {showsCategoryFilter && (
         <div className="cal-search-cats">
           {CATEGORIES.map((c) => {
-            const on = categoryFilter.includes(c.value);
+            const on = !hiddenCategories.includes(c.value);
             return (
               <button
                 key={c.value}
-                className={"cat-chip" + (on ? " active" : "")}
-                style={on ? { borderColor: c.color, background: `${c.color}22` } : null}
+                className={"cat-chip" + (on ? " active" : " off")}
+                style={on ? { borderColor: c.color, background: `${c.color}33` } : null}
                 aria-pressed={on}
                 onClick={() => toggleCategory(c.value)}
               >
-                <span>{c.icon}</span> {t.calendar.categories[c.value]}
+                <span
+                  className="cat-dot"
+                  style={on ? { background: c.color, borderColor: c.color } : { borderColor: c.color }}
+                />
+                {t.calendar.categories[c.value]}
               </button>
             );
           })}
