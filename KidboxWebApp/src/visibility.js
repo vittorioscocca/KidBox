@@ -27,3 +27,32 @@ export function isVisibleTo({ visibilityScope, visibilityMemberIds, createdBy },
       return createdBy === uid;
   }
 }
+
+/**
+ * Assegnatario e visibilità di un to-do devono andare d'accordo: chi è
+ * assegnato deve poter vedere il to-do, altrimenti la push «Nuovo To-Do» gli
+ * porta il titolo di qualcosa che l'app poi nasconde.
+ *
+ * - «Solo io»: l'unico assegnatario sensato è chi l'ha creato (iOS e Android
+ *   lo forzano già; il web no, fino al 23/11/2026).
+ * - «Membri selezionati»: l'assegnatario entra fra i selezionati.
+ * - «Tutta la famiglia»: niente da fare.
+ *
+ * @param {{scope: string, assignedTo: ?string, memberIds: string[], ownerUid: string}} args
+ *   `ownerUid` è chi ha creato il to-do (chi lo sta scrivendo, se è nuovo).
+ * @returns {{assignedTo: ?string, memberIds: string[]}}
+ */
+export function reconcileAssignee({ scope, assignedTo, memberIds, ownerUid }) {
+  const ids = Array.isArray(memberIds) ? memberIds : [];
+  switch (normalizedVisibilityScope(scope)) {
+    case VISIBILITY_PRIVATE:
+      return { assignedTo: ownerUid, memberIds: [] };
+    case VISIBILITY_MEMBERS:
+      if (assignedTo && assignedTo !== ownerUid && !ids.includes(assignedTo)) {
+        return { assignedTo, memberIds: [...ids, assignedTo].sort() };
+      }
+      return { assignedTo, memberIds: ids };
+    default:
+      return { assignedTo, memberIds: [] };
+  }
+}

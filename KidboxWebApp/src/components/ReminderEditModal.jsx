@@ -6,6 +6,7 @@ import { todoListsCol } from "../hooks/useTodoLists";
 import { useAuth } from "../AuthContext";
 import { useFamilyMembers } from "../hooks/useFamilyMembers";
 import { useTranslation } from "../i18n/LocaleContext";
+import { reconcileAssignee } from "../visibility";
 import Modal from "./Modal";
 
 /** `YYYY-MM-DD` per un <input type="date">, nel fuso locale. */
@@ -97,6 +98,14 @@ export default function ReminderEditModal({
       }
 
       const id = isEdit ? todo.id : crypto.randomUUID();
+      // Il promemoria tiene la visibilità del to-do che modifica: chi è
+      // assegnato deve poterlo vedere (vedi `reconcileAssignee`).
+      const { assignedTo: finalAssignedTo, memberIds: finalMemberIds } = reconcileAssignee({
+        scope: todo?.visibilityScope ?? "family",
+        assignedTo,
+        memberIds: todo?.visibilityMemberIds ?? [],
+        ownerUid: todo?.createdBy || user.uid,
+      });
       const payload = {
         childId: isEdit ? todo.childId ?? "" : childId || "",
         title: trimmed,
@@ -106,10 +115,10 @@ export default function ReminderEditModal({
         notes: notes.trim() || null,
         dueAt: due,
         dueHasTime: hasTime,
-        assignedTo,
+        assignedTo: finalAssignedTo,
         priority: isUrgent ? 1 : 0,
         visibilityScope: todo?.visibilityScope ?? "family",
-        visibilityMemberIds: todo?.visibilityMemberIds ?? [],
+        visibilityMemberIds: finalMemberIds,
         updatedBy: user.uid,
         updatedAt: serverTimestamp(),
       };

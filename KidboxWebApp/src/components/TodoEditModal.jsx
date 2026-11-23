@@ -5,7 +5,12 @@ import { todosCol } from "../hooks/useTodos";
 import { useAuth } from "../AuthContext";
 import { useFamilyMembers } from "../hooks/useFamilyMembers";
 import { useTranslation } from "../i18n/LocaleContext";
-import { VISIBILITY_FAMILY, VISIBILITY_MEMBERS, normalizedVisibilityScope } from "../visibility";
+import {
+  VISIBILITY_FAMILY,
+  VISIBILITY_PRIVATE,
+  normalizedVisibilityScope,
+  reconcileAssignee,
+} from "../visibility";
 import { useFamily } from "../FamilyContext";
 import { createRequest, requestAvailability } from "../services/requests";
 import { useTodos } from "../hooks/useTodos";
@@ -113,7 +118,14 @@ export default function TodoEditModal({ familyId, childId, listId, listName, tod
       return;
     }
     const id = isEdit ? todo.id : crypto.randomUUID();
-    const finalMemberIds = visibilityScope === VISIBILITY_MEMBERS ? visibilityMemberIds : [];
+    // Chi è assegnato deve poter vedere il to-do: «Solo io» → assegnato a chi
+    // l'ha creato, «Membri selezionati» → l'assegnatario entra nell'elenco.
+    const { assignedTo: finalAssignedTo, memberIds: finalMemberIds } = reconcileAssignee({
+      scope: visibilityScope,
+      assignedTo,
+      memberIds: visibilityMemberIds,
+      ownerUid: todo?.createdBy || user.uid,
+    });
     try {
       const payload = {
         childId: isEdit ? todo.childId : childId,
@@ -123,7 +135,7 @@ export default function TodoEditModal({ familyId, childId, listId, listName, tod
         isDeleted: false,
         notes: notes.trim() || null,
         dueAt: hasDate ? new Date(dueDate) : null,
-        assignedTo,
+        assignedTo: finalAssignedTo,
         priority: isUrgent ? 1 : 0,
         visibilityScope,
         visibilityMemberIds: finalMemberIds,
@@ -238,6 +250,8 @@ export default function TodoEditModal({ familyId, childId, listId, listName, tod
         onConfirm={(scope, ids) => {
           setVisibilityScope(scope);
           setVisibilityMemberIds(ids);
+          // «Solo io»: l'assegnatario torna a chi l'ha creato, come su iOS e Android.
+          if (scope === VISIBILITY_PRIVATE) setAssignedTo(todo?.createdBy || user.uid);
           if (scope !== VISIBILITY_FAMILY) setAskDraft(null);
           setView("main");
         }}
