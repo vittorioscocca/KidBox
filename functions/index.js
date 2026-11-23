@@ -3272,6 +3272,7 @@ async function incrementAIUsageTx(db, {ref, userRef, monthlyRef, familyId, uid, 
 }
 
 const {assertAIEnabled} = require("./aiSwitch");
+const {assertAppCheck} = require("./appCheckGate");
 
 exports.askAI = onCall(
     {
@@ -3363,6 +3364,11 @@ exports.askAI = onCall(
       const isLargeContext = fitnessAssist ? payloadUnits > 1 : messageUnits > 1;
 
       await assertFamilyMember(uid, familyId);
+      // Dopo la verifica del membro (così familyId è attendibile) e prima
+      // della quota: una chiamata negata non deve scalare messaggi.
+      // Applica solo alle famiglie elencate in config/appCheck, le altre
+      // passano e vengono solo loggate. Vedi appCheckGate.js.
+      await assertAppCheck(request, familyId, "askAI");
 
       const quota = await resolveAIQuota(uid, familyId);
       // Buste paga e contratti: solo Pro e Max, mai il bonus Free (period
