@@ -62,9 +62,18 @@ struct CalendarView: View {
         }
     }
 
+    /// Gli eventi che passano il filtro per categoria (vuoto = tutti). È quello
+    /// che si disegna e si cerca; `events` resta intero per i link e le
+    /// notifiche, che devono trovare l'evento anche a filtro acceso.
+    private var visibleEvents: [KBCalendarEvent] {
+        categoryFilter.isEmpty ? events : events.filter { categoryFilter.contains($0.category) }
+    }
+
     /// Solo i to-do con una scadenza: gli altri vivono nel backlog «Da fare»
-    /// e non hanno un giorno in cui disegnarli.
+    /// e non hanno un giorno in cui disegnarli. Con un filtro per categoria
+    /// acceso spariscono: i promemoria non hanno una categoria.
     private var reminders: [KBTodoItem] {
+        guard categoryFilter.isEmpty else { return [] }
         let uid = KBUid.current
         return allTodos.filter {
             $0.familyId == familyId && !$0.isDeleted && $0.dueAt != nil && $0.isVisible(to: uid)
@@ -80,7 +89,7 @@ struct CalendarView: View {
     /// l'anno del giorno guardato con un margine, come per il telefono.
     private var occurrences: [KBEventOccurrence] {
         let window = occurrenceWindow(around: occurrenceAnchor)
-        return events
+        return visibleEvents
             .flatMap { $0.occurrences(in: window) }
             .sorted { $0.startDate < $1.startDate }
     }
@@ -89,6 +98,9 @@ struct CalendarView: View {
     /// copiati in KidBox non si disegnano due volte: vince la copia, che è
     /// quella che vede la famiglia.
     private var deviceEvents: [DeviceCalendarEvent] {
+        // Con un filtro per categoria acceso non si disegnano: gli eventi del
+        // telefono e dei calendari iscritti non hanno una categoria KidBox.
+        guard categoryFilter.isEmpty else { return [] }
         // Telefono (solo se acceso) e calendari iscritti da link (sempre: sono
         // della famiglia). Stesso trattamento a schermo, sola lettura.
         let external = (deviceCalendars.isShowing ? deviceCalendars.events : []) + feedStore.events
@@ -126,7 +138,7 @@ struct CalendarView: View {
     /// volta. Ogni anno si calcola solo quando la sua sezione compare.
     private func yearDatesProvider() -> (Int) -> Set<DateComponents> {
         let base = datesWithEvents
-        let series = events.filter { $0.recurrence != .none }
+        let series = visibleEvents.filter { $0.recurrence != .none }
         return { year in
             let cal = Calendar.current
             guard !series.isEmpty,
@@ -142,10 +154,13 @@ struct CalendarView: View {
 
     @State private var selectedDate = Date()
     @State private var searchText = ""
-    /// Le categorie scelte nelle capsule sotto il campo di ricerca (le stesse
-    /// del form dell'evento). Vuoto = tutte. Si combinano col testo e, da sole,
-    /// elencano gli eventi di quelle categorie.
-    @State private var searchCategories: Set<KBEventCategory> = []
+    /// Le categorie scelte nelle capsule (le stesse del form dell'evento).
+    /// Vuoto = tutte. Filtrano le viste Giorno, Settimana, Mese e Anno e i
+    /// risultati della ricerca. La riga delle capsule resta visibile finché c'è
+    /// un filtro acceso: un calendario che nasconde eventi senza dirlo mente.
+    @State private var categoryFilter: Set<KBEventCategory> = []
+    /// Riga delle capsule aperta dal pulsante accanto al selettore di vista.
+    @State private var isFilterOpen = false
     /// La ricerca si apre dalla lente in alto a destra, come in Calendario di
     /// Apple, invece di occupare sempre una riga sotto il titolo.
     @State private var isSearchActive = false
@@ -196,14 +211,43 @@ struct CalendarView: View {
     }
 
     private var modePicker: some View {
-        Picker("Vista", selection: viewModeBinding) {
-            ForEach(CalendarViewMode.allCases) { mode in
-                Text(mode.label).tag(mode)
+        HStack(spacing: 10) {
+            Picker("Vista", selection: viewModeBinding) {
+                ForEach(CalendarViewMode.allCases) { mode in
+                    Text(mode.label).tag(mode)
+                }
             }
+            .pickerStyle(.segmented)
+
+            Button { toggleCategoryFilter() } label: {
+                Image(systemName: categoryFilter.isEmpty
+                      ? "line.3.horizontal.decrease.circle"
+                      : "line.3.horizontal.decrease.circle.fill")
+                    .font(.title3)
+            }
+            .accessibilityLabel("Filtra per categoria")
         }
-        .pickerStyle(.segmented)
         .padding(.horizontal)
         .padding(.vertical, 8)
+    }
+
+    /// La riga delle capsule c'è se la si è aperta, se la ricerca è aperta
+    /// (la condivide) o se un filtro è acceso: non si può nascondere un filtro
+    /// vivo.
+    private var showsCategoryFilter: Bool {
+        isSearchActive || isFilterOpen || !categoryFilter.isEmpty
+    }
+
+    /// Aprire la riga la mostra; chiuderla spegne il filtro.
+    private func toggleCategoryFilter() {
+        withAnimation(.easeInOut(duration: 0.2)) {
+            if showsCategoryFilter {
+                isFilterOpen = false
+                categoryFilter = []
+            } else {
+                isFilterOpen = true
+            }
+        }
     }
 
     /// Le tre viste stanno qui e non nel `body`: insieme al resto della
@@ -270,25 +314,21 @@ struct CalendarView: View {
 
     private var isSearching: Bool {
         !searchText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
-            || !searchCategories.isEmpty
     }
 
-    /// Con il campo vuoto (solo capsule) ogni voce passa il testo.
     private func matchesSearch(_ fields: [String?]) -> Bool {
         let q = searchText.trimmingCharacters(in: .whitespacesAndNewlines)
-        if q.isEmpty { return true }
         return fields.contains { ($0 ?? "").range(of: q, options: [.caseInsensitive, .diacriticInsensitive]) != nil }
     }
 
     /// Titolo, note e luogo degli eventi; titolo e note dei promemoria. Le
-    /// ricorrenze compaiono una volta sola, alla prossima data. Con delle
-    /// categorie scelte restano solo gli eventi di quelle categorie; i
-    /// promemoria non ne hanno e spariscono (le capsule lo dicono: sono accese).
+    /// ricorrenze compaiono una volta sola, alla prossima data. Con un filtro
+    /// per categoria acceso restano solo gli eventi di quelle categorie
+    /// (`visibleEvents`) e nessun promemoria (`reminders` è vuoto).
     private var searchResults: some View {
         let now = Date()
         let window = DateInterval(start: now, end: now.addingTimeInterval(400 * 86_400))
-        let foundEvents: [(date: Date, event: KBCalendarEvent)] = events
-            .filter { searchCategories.isEmpty || searchCategories.contains($0.category) }
+        let foundEvents: [(date: Date, event: KBCalendarEvent)] = visibleEvents
             .filter { matchesSearch([$0.title, $0.notes, $0.location]) }
             .map { event in
                 let next = event.recurrence != .none
@@ -296,9 +336,7 @@ struct CalendarView: View {
                     : nil
                 return (next ?? event.startDate, event)
             }
-        let foundReminders = searchCategories.isEmpty
-            ? reminders.filter { matchesSearch([$0.title, $0.notes]) }
-            : []
+        let foundReminders = reminders.filter { matchesSearch([$0.title, $0.notes]) }
         let upcoming = foundEvents.filter { $0.date >= now }.sorted { $0.date < $1.date }
         let past = foundEvents.filter { $0.date < now }.sorted { $0.date > $1.date }
         return List {
@@ -367,23 +405,24 @@ struct CalendarView: View {
     
     /// Le stesse capsule del form dell'evento (icona e colore della categoria),
     /// a selezione multipla: toccarne una accende o spegne quella categoria.
-    private var searchCategoryChips: some View {
+    private var categoryFilterChips: some View {
         ScrollView(.horizontal, showsIndicators: false) {
             HStack(spacing: 8) {
                 ForEach(KBEventCategory.allCases) { cat in
-                    searchCategoryChip(cat)
+                    categoryFilterChip(cat)
                 }
             }
             .padding(.horizontal)
         }
         .padding(.bottom, 6)
+        .transition(.move(edge: .top).combined(with: .opacity))
     }
 
-    private func searchCategoryChip(_ cat: KBEventCategory) -> some View {
-        let isOn = searchCategories.contains(cat)
+    private func categoryFilterChip(_ cat: KBEventCategory) -> some View {
+        let isOn = categoryFilter.contains(cat)
         let tint = Color(hex: cat.color) ?? .accentColor
         return Button {
-            if isOn { searchCategories.remove(cat) } else { searchCategories.insert(cat) }
+            if isOn { categoryFilter.remove(cat) } else { categoryFilter.insert(cat) }
         } label: {
             Label(cat.label, systemImage: cat.systemImage)
                 .font(.system(size: 13, weight: .medium))
@@ -403,7 +442,6 @@ struct CalendarView: View {
     private func closeSearch() {
         isSearchFocused = false
         searchText = ""
-        searchCategories = []
         withAnimation(.easeInOut(duration: 0.2)) { isSearchActive = false }
     }
 
@@ -442,7 +480,7 @@ struct CalendarView: View {
             if isSearchActive {
                 VStack(spacing: 0) {
                     searchBar
-                    searchCategoryChips
+                    categoryFilterChips
                 }
                 .transition(.move(edge: .top).combined(with: .opacity))
             }
@@ -450,7 +488,10 @@ struct CalendarView: View {
                 searchResults
             } else {
             VStack(spacing: 0) {
-                if !isSearchActive { modePicker }
+                if !isSearchActive {
+                    modePicker
+                    if showsCategoryFilter { categoryFilterChips }
+                }
                 if showsDevicePrompt {
                     DeviceCalendarPromptCard(
                         onConnect: {
@@ -1371,6 +1412,7 @@ private struct DayWeekView: View {
 
             TimeGridView(
                 days:          days,
+                focusDay:      selectedDate,
                 entries:       events.map(CalendarGridEntry.kidbox) + deviceEvents.map(CalendarGridEntry.device),
                 reminders:     reminders,
                 showsDayHeader: isWeek,
@@ -1453,9 +1495,19 @@ private struct DayWeekView: View {
 
 /// Griglia oraria condivisa da Giorno e Settimana. Gli eventi che si
 /// sovrappongono vengono affiancati in colonne, come sulla web app.
+///
+/// Leggibilità: il Giorno è una colonna sola, larga, con blocchi alti. La
+/// Settimana, quando sette colonne verrebbero più strette di
+/// `minReadableColumn` (iPhone in verticale), mostra circa tre giorni e mezzo
+/// e scorre in orizzontale, con intestazione, «tutto il giorno» e promemoria
+/// che seguono la griglia: a 45 punti per colonna ogni titolo finiva tagliato
+/// dopo cinque lettere. Su iPad, Mac e iPhone in orizzontale restano sette
+/// colonne piene.
 private struct TimeGridView: View {
 
     let days:           [Date]
+    /// Il giorno selezionato: la Settimana scorre fino a lui.
+    let focusDay:       Date
     let entries:        [CalendarGridEntry]
     let reminders:      [KBTodoItem]
     let showsDayHeader: Bool
@@ -1465,57 +1517,111 @@ private struct TimeGridView: View {
 
     /// Ora di apertura della griglia: a mezzanotte non c'è niente da vedere.
     private static let initialHour = 7
+    private static let columnSpacing: CGFloat = 1
+    /// Sotto questa larghezza per colonna la Settimana smette di stringere e scorre.
+    private static let minReadableColumn: CGFloat = 96
+    /// Quante colonne si vedono quando scorre: la mezza colonna fa capire che c'è altro.
+    private static let scrollingVisibleColumns: CGFloat = 3.5
+
+    /// La griglia è l'unica a ricevere il dito; le intestazioni la seguono.
+    @State private var gridPosition   = ScrollPosition(edge: .leading)
+    @State private var headerPosition = ScrollPosition(edge: .leading)
+
+    private var isCompact: Bool { days.count > 1 }
+    private var hourHeight: CGFloat { isCompact ? kbWeekHourHeight : kbDayHourHeight }
+    /// Lo spazio a sinistra delle colonne: etichetta dell'ora + margine.
+    private var gutterTotal: CGFloat { kbHourGutterWidth + 4 }
+
+    private func columnWidth(in total: CGFloat) -> CGFloat {
+        let avail = max(total - gutterTotal - 4, 0)
+        guard days.count > 1 else { return avail }
+        let fit = (avail - Self.columnSpacing * CGFloat(days.count - 1)) / CGFloat(days.count)
+        return fit >= Self.minReadableColumn ? fit : avail / Self.scrollingVisibleColumns
+    }
 
     var body: some View {
-        VStack(spacing: 0) {
-            if showsDayHeader {
-                dayHeader
-                Divider()
-            }
+        GeometryReader { geo in
+            let colW = columnWidth(in: geo.size.width)
+            VStack(spacing: 0) {
+                if showsDayHeader {
+                    dayHeader(colW)
+                    Divider()
+                }
 
-            allDayRow
-            remindersRow
+                allDayRow(colW)
+                remindersRow(colW)
 
-            ScrollViewReader { proxy in
-                ScrollView {
-                    HStack(alignment: .top, spacing: 0) {
-                        hourGutter
-                        HStack(spacing: 1) {
-                            ForEach(days, id: \.self) { day in
-                                dayColumn(day)
+                ScrollViewReader { proxy in
+                    ScrollView {
+                        HStack(alignment: .top, spacing: 0) {
+                            hourGutter
+                            ScrollView(.horizontal, showsIndicators: false) {
+                                HStack(spacing: Self.columnSpacing) {
+                                    ForEach(days, id: \.self) { day in
+                                        dayColumn(day, width: colW)
+                                    }
+                                }
+                                .scrollTargetLayout()
+                            }
+                            .scrollPosition($gridPosition)
+                            .scrollTargetBehavior(.viewAligned)
+                            .scrollBounceBehavior(.basedOnSize, axes: .horizontal)
+                            .onScrollGeometryChange(for: CGFloat.self) { $0.contentOffset.x } action: { _, x in
+                                headerPosition.scrollTo(x: x)
                             }
                         }
+                        .padding(.trailing, 4)
                     }
-                    .padding(.trailing, 4)
-                }
-                .onAppear {
-                    DispatchQueue.main.asyncAfter(deadline: .now() + 0.05) {
-                        proxy.scrollTo(hourAnchor(Self.initialHour), anchor: .top)
+                    .onAppear {
+                        DispatchQueue.main.asyncAfter(deadline: .now() + 0.05) {
+                            proxy.scrollTo(hourAnchor(Self.initialHour), anchor: .top)
+                        }
                     }
                 }
             }
+            .onAppear { scrollToFocusDay(colW) }
+            .onChange(of: days) { _, _ in scrollToFocusDay(colW) }
         }
+    }
+
+    /// La Settimana che scorre parte dal giorno selezionato (e dal precedente,
+    /// per dare contesto); se le colonne stanno tutte in vista non si muove.
+    private func scrollToFocusDay(_ colW: CGFloat) {
+        guard days.count > 1 else { return }
+        let cal = localizedCalendar()
+        guard let idx = days.firstIndex(where: { cal.isDate($0, inSameDayAs: focusDay) }) else { return }
+        gridPosition.scrollTo(x: CGFloat(max(idx - 1, 0)) * (colW + Self.columnSpacing))
+    }
+
+    /// Una riga sopra la griglia che segue lo scorrimento orizzontale di
+    /// quest'ultima senza riceverne i gesti.
+    private func headerScroll<Content: View>(@ViewBuilder _ content: () -> Content) -> some View {
+        ScrollView(.horizontal, showsIndicators: false) { content() }
+            .scrollDisabled(true)
+            .scrollPosition($headerPosition)
     }
 
     private func hourAnchor(_ hour: Int) -> String { "hour-\(hour)" }
 
-    private var dayHeader: some View {
+    private func dayHeader(_ colW: CGFloat) -> some View {
         HStack(spacing: 0) {
             // Altezza esplicita: un `Color` senza altezza si prende tutto lo
             // spazio verticale offerto e stacca l'intestazione dalla griglia.
-            Color.clear.frame(width: kbHourGutterWidth, height: 1)
-            HStack(spacing: 1) {
-                ForEach(days, id: \.self) { day in
-                    let isToday = Calendar.current.isDateInToday(day)
-                    VStack(spacing: 2) {
-                        Text(shortWeekdayLabel(day))
-                            .font(.caption2)
-                            .foregroundStyle(.secondary)
-                        Text(day, format: .dateTime.day())
-                            .font(.footnote.weight(isToday ? .bold : .regular))
-                            .foregroundStyle(isToday ? Color.accentColor : .primary)
+            Color.clear.frame(width: gutterTotal, height: 1)
+            headerScroll {
+                HStack(spacing: Self.columnSpacing) {
+                    ForEach(days, id: \.self) { day in
+                        let isToday = Calendar.current.isDateInToday(day)
+                        VStack(spacing: 2) {
+                            Text(shortWeekdayLabel(day))
+                                .font(.caption)
+                                .foregroundStyle(.secondary)
+                            Text(day, format: .dateTime.day())
+                                .font(.callout.weight(isToday ? .bold : .medium))
+                                .foregroundStyle(isToday ? Color.accentColor : .primary)
+                        }
+                        .frame(width: colW)
                     }
-                    .frame(maxWidth: .infinity)
                 }
             }
         }
@@ -1530,38 +1636,40 @@ private struct TimeGridView: View {
     }
 
     @ViewBuilder
-    private var allDayRow: some View {
+    private func allDayRow(_ colW: CGFloat) -> some View {
         if hasAllDayEvents {
             HStack(alignment: .top, spacing: 0) {
                 Text("tutto il g.")
-                    .font(.system(size: 9))
+                    .font(.system(size: 10))
                     .foregroundStyle(.secondary)
                     .lineLimit(1)
                     .minimumScaleFactor(0.7)
                     .frame(width: kbHourGutterWidth, alignment: .trailing)
                     .padding(.trailing, 4)
 
-                HStack(alignment: .top, spacing: 1) {
-                    ForEach(days, id: \.self) { day in
-                        VStack(spacing: 2) {
-                            ForEach(allDayEvents(on: day)) { entry in
-                                // Quelli del telefono sono pieni solo a metà:
-                                // si distinguono senza leggere l'etichetta.
-                                Text(entry.title)
-                                    .font(.caption2)
-                                    .lineLimit(1)
-                                    .foregroundStyle(entry.isDevice ? entry.color : .white)
-                                    .padding(.horizontal, 6)
-                                    .padding(.vertical, 3)
-                                    .frame(maxWidth: .infinity, alignment: .leading)
-                                    .background(
-                                        entry.color.opacity(entry.isDevice ? 0.18 : 1),
-                                        in: RoundedRectangle(cornerRadius: 6, style: .continuous)
-                                    )
-                                    .onTapGesture { onSelectEvent(entry) }
+                headerScroll {
+                    HStack(alignment: .top, spacing: Self.columnSpacing) {
+                        ForEach(days, id: \.self) { day in
+                            VStack(spacing: 2) {
+                                ForEach(allDayEvents(on: day)) { entry in
+                                    // Quelli del telefono sono pieni solo a metà:
+                                    // si distinguono senza leggere l'etichetta.
+                                    Text(entry.title)
+                                        .font(.caption.weight(.medium))
+                                        .lineLimit(isCompact ? 2 : 1)
+                                        .foregroundStyle(entry.isDevice ? entry.color : .white)
+                                        .padding(.horizontal, 6)
+                                        .padding(.vertical, 3)
+                                        .frame(maxWidth: .infinity, alignment: .leading)
+                                        .background(
+                                            entry.color.opacity(entry.isDevice ? 0.18 : 1),
+                                            in: RoundedRectangle(cornerRadius: 6, style: .continuous)
+                                        )
+                                        .onTapGesture { onSelectEvent(entry) }
+                                }
                             }
+                            .frame(width: colW, alignment: .top)
                         }
-                        .frame(maxWidth: .infinity, alignment: .top)
                     }
                 }
             }
@@ -1577,41 +1685,43 @@ private struct TimeGridView: View {
     /// Calendario di Apple: hanno un istante, non una durata, e disegnarli
     /// come blocchi li farebbe sembrare appuntamenti di un'ora.
     @ViewBuilder
-    private var remindersRow: some View {
+    private func remindersRow(_ colW: CGFloat) -> some View {
         if days.contains(where: { !remindersOn($0).isEmpty }) {
             HStack(alignment: .top, spacing: 0) {
                 Image(systemName: "checklist")
-                    .font(.system(size: 10))
+                    .font(.system(size: 11))
                     .foregroundStyle(.secondary)
                     .frame(width: kbHourGutterWidth, alignment: .trailing)
                     .padding(.trailing, 4)
 
-                HStack(alignment: .top, spacing: 1) {
-                    ForEach(days, id: \.self) { day in
-                        VStack(spacing: 2) {
-                            ForEach(remindersOn(day)) { todo in
-                                HStack(spacing: 4) {
-                                    Image(systemName: todo.isDone ? "checkmark.circle.fill" : (todo.isUrgent ? "alarm.fill" : "circle"))
-                                        .font(.system(size: 9))
-                                    Text(todo.title)
-                                        .font(.caption2)
-                                        .lineLimit(1)
-                                        .strikethrough(todo.isDone)
-                                    Spacer(minLength: 0)
+                headerScroll {
+                    HStack(alignment: .top, spacing: Self.columnSpacing) {
+                        ForEach(days, id: \.self) { day in
+                            VStack(spacing: 2) {
+                                ForEach(remindersOn(day)) { todo in
+                                    HStack(spacing: 4) {
+                                        Image(systemName: todo.isDone ? "checkmark.circle.fill" : (todo.isUrgent ? "alarm.fill" : "circle"))
+                                            .font(.system(size: 10))
+                                        Text(todo.title)
+                                            .font(.caption)
+                                            .lineLimit(isCompact ? 2 : 1)
+                                            .strikethrough(todo.isDone)
+                                        Spacer(minLength: 0)
+                                    }
+                                    .foregroundStyle(todo.isDone ? Color.secondary : Color.accentColor)
+                                    .padding(.horizontal, 6)
+                                    .padding(.vertical, 3)
+                                    .frame(maxWidth: .infinity, alignment: .leading)
+                                    .background(
+                                        Color.accentColor.opacity(todo.isDone ? 0.08 : 0.16),
+                                        in: RoundedRectangle(cornerRadius: 6, style: .continuous)
+                                    )
+                                    .contentShape(Rectangle())
+                                    .onTapGesture { onSelectReminder(todo) }
                                 }
-                                .foregroundStyle(todo.isDone ? Color.secondary : Color.accentColor)
-                                .padding(.horizontal, 6)
-                                .padding(.vertical, 3)
-                                .frame(maxWidth: .infinity, alignment: .leading)
-                                .background(
-                                    Color.accentColor.opacity(todo.isDone ? 0.08 : 0.16),
-                                    in: RoundedRectangle(cornerRadius: 6, style: .continuous)
-                                )
-                                .contentShape(Rectangle())
-                                .onTapGesture { onSelectReminder(todo) }
                             }
+                            .frame(width: colW, alignment: .top)
                         }
-                        .frame(maxWidth: .infinity, alignment: .top)
                     }
                 }
             }
@@ -1633,9 +1743,9 @@ private struct TimeGridView: View {
         VStack(spacing: 0) {
             ForEach(0..<24, id: \.self) { hour in
                 Text(String(format: "%02d:00", hour))
-                    .font(.system(size: 10))
+                    .font(.system(size: 11))
                     .foregroundStyle(.secondary)
-                    .frame(width: kbHourGutterWidth, height: kbHourHeight, alignment: .topTrailing)
+                    .frame(width: kbHourGutterWidth, height: hourHeight, alignment: .topTrailing)
                     .padding(.trailing, 4)
                     .id(hourAnchor(hour))
             }
@@ -1643,14 +1753,21 @@ private struct TimeGridView: View {
     }
 
     @ViewBuilder
-    private func dayColumn(_ day: Date) -> some View {
-        let laid = layoutTimedEvents(timedEvents(on: day), day: day)
+    private func dayColumn(_ day: Date, width: CGFloat) -> some View {
+        let laid = layoutTimedEvents(timedEvents(on: day), day: day, hourHeight: hourHeight)
+        let isToday = isCompact && Calendar.current.isDateInToday(day)
 
         ZStack(alignment: .topLeading) {
+            if isToday {
+                // Un velo sulla colonna di oggi: scorrendo la Settimana si
+                // ritrova subito.
+                Color.accentColor.opacity(0.06)
+            }
+
             VStack(spacing: 0) {
                 ForEach(0..<24, id: \.self) { _ in
                     Color.clear
-                        .frame(height: kbHourHeight)
+                        .frame(height: hourHeight)
                         .overlay(alignment: .top) {
                             Rectangle()
                                 .fill(Color.secondary.opacity(0.18))
@@ -1668,51 +1785,80 @@ private struct TimeGridView: View {
                 }
             }
         }
-        .frame(maxWidth: .infinity)
-        .frame(height: kbHourHeight * 24)
+        .frame(width: width, height: hourHeight * 24)
         .contentShape(Rectangle())
         // Doppio tocco su uno spazio vuoto: nuovo evento a quell'ora, come il
         // doppio click della web app.
         .onTapGesture(count: 2) { location in
-            let hour = min(max(Int(location.y / kbHourHeight), 0), 23)
+            let hour = min(max(Int(location.y / hourHeight), 0), 23)
             let cal  = localizedCalendar()
             let base = cal.startOfDay(for: day)
             onCreateAt(cal.date(byAdding: .hour, value: hour, to: base) ?? base)
         }
     }
 
+    /// Il blocco di un evento. Testo a contrasto pieno (`.primary`, non il
+    /// colore della categoria: il giallo di «Bambini» su fondo giallo non si
+    /// leggeva), colore in una barra a sinistra e in un fondo tenue. Il Giorno
+    /// ha caratteri più grandi e, se c'è altezza, orario completo e luogo; la
+    /// Settimana mette l'ora d'inizio e lascia il resto del posto al titolo.
     @ViewBuilder
     private func eventBlock(_ item: TimedEventLayout) -> some View {
-        let color = item.event.color
-        VStack(alignment: .leading, spacing: 1) {
-            HStack(spacing: 3) {
-                if item.event.isDevice {
+        let entry   = item.event
+        let color   = entry.color
+        let tall    = item.height >= 44
+        let start   = entry.startDate.formatted(date: .omitted, time: .shortened)
+        let end     = entry.endDate.formatted(date: .omitted, time: .shortened)
+        VStack(alignment: .leading, spacing: 2) {
+            HStack(alignment: .firstTextBaseline, spacing: 4) {
+                if entry.isDevice {
                     Image(systemName: "iphone")
-                        .font(.system(size: 8))
+                        .font(.system(size: isCompact ? 9 : 11))
                 }
-                Text(item.event.title)
-                    .font(.caption2.weight(.semibold))
-                    .lineLimit(item.height > 32 ? 2 : 1)
+                Text(entry.title)
+                    .font(isCompact ? .caption.weight(.semibold) : .subheadline.weight(.semibold))
+                    .lineLimit(tall ? (isCompact ? 4 : 3) : 1)
+                if !tall && !isCompact {
+                    // Blocco basso del Giorno: l'ora sta sulla stessa riga.
+                    Spacer(minLength: 6)
+                    Text(start)
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                        .lineLimit(1)
+                }
             }
-            .foregroundStyle(color)
-            if item.height > 32 {
-                Text("\(item.event.startDate.formatted(date: .omitted, time: .shortened)) - \(item.event.endDate.formatted(date: .omitted, time: .shortened))")
-                    .font(.system(size: 9))
+            .foregroundStyle(.primary)
+
+            if tall {
+                Text(isCompact ? start : "\(start) – \(end)")
+                    .font(isCompact ? .caption2 : .caption)
                     .foregroundStyle(.secondary)
                     .lineLimit(1)
+                if !isCompact, item.height >= 84, let loc = entry.location, !loc.isEmpty {
+                    Label(loc, systemImage: "mappin.and.ellipse")
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                        .lineLimit(1)
+                }
             }
             Spacer(minLength: 0)
         }
-        .padding(.horizontal, 4)
-        .padding(.vertical, 2)
+        .padding(.leading, 8)
+        .padding(.trailing, 4)
+        .padding(.vertical, 3)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(color.opacity(item.event.isDevice ? 0.12 : 0.26))
+        .background(color.opacity(entry.isDevice ? 0.14 : 0.28))
         .overlay(alignment: .leading) {
-            Rectangle().fill(color.opacity(item.event.isDevice ? 0.6 : 1)).frame(width: 3)
+            Rectangle().fill(color.opacity(entry.isDevice ? 0.6 : 1)).frame(width: 4)
         }
-        .clipShape(RoundedRectangle(cornerRadius: 5, style: .continuous))
+        .clipShape(RoundedRectangle(cornerRadius: 6, style: .continuous))
+        // Un filo del colore dello sfondo separa i blocchi affiancati.
+        .overlay(
+            RoundedRectangle(cornerRadius: 6, style: .continuous)
+                .strokeBorder(Color(.systemBackground), lineWidth: 1)
+        )
         .contentShape(Rectangle())
-        .onTapGesture { onSelectEvent(item.event) }
+        .onTapGesture { onSelectEvent(entry) }
     }
 
     private func timedEvents(on day: Date) -> [CalendarGridEntry] {
@@ -1734,8 +1880,13 @@ private struct TimeGridView: View {
 
 // MARK: - Time grid layout
 
-/// Altezza di un'ora nella griglia: gemella di `HOUR_HEIGHT` in calendarUtils.js.
-fileprivate let kbHourHeight: CGFloat = 52
+/// Altezza di un'ora nella griglia: gemelle di `HOUR_HEIGHT_DAY` / `HOUR_HEIGHT_WEEK`
+/// in calendarUtils.js. Erano 52 per entrambe: troppo poco perché un evento di
+/// un'ora contenesse titolo e orario su righe separate.
+fileprivate let kbDayHourHeight: CGFloat = 64
+fileprivate let kbWeekHourHeight: CGFloat = 60
+/// Un evento breve (15 minuti) si disegna comunque alto quanto basta per una riga leggibile.
+fileprivate let kbMinBlockHeight: CGFloat = 34
 fileprivate let kbHourGutterWidth: CGFloat = 42
 
 /// Un blocco della griglia oraria: un evento KidBox o uno del telefono.
@@ -1775,6 +1926,12 @@ fileprivate enum CalendarGridEntry: Identifiable {
         case .device(let e): return e.isAllDay
         }
     }
+    var location: String? {
+        switch self {
+        case .kidbox(let e): return e.event.location
+        case .device(let e): return e.location
+        }
+    }
     var isDevice: Bool {
         if case .device = self { return true }
         return false
@@ -1805,7 +1962,7 @@ fileprivate struct TimedEventLayout: Identifiable {
 /// Posizione, altezza e colonna di ogni evento a orario dentro un giorno.
 /// Porting di `layoutOverlaps` (calendarUtils.js): gli eventi che si
 /// sovrappongono si dividono la larghezza invece di coprirsi.
-fileprivate func layoutTimedEvents(_ events: [CalendarGridEntry], day: Date) -> [TimedEventLayout] {
+fileprivate func layoutTimedEvents(_ events: [CalendarGridEntry], day: Date, hourHeight: CGFloat) -> [TimedEventLayout] {
     struct Box {
         let event:  CalendarGridEntry
         let top:    CGFloat
@@ -1822,8 +1979,8 @@ fileprivate func layoutTimedEvents(_ events: [CalendarGridEntry], day: Date) -> 
         let to   = min(max(end.timeIntervalSince(dayStart) / 60, from + 15), 1440)
         return Box(
             event:  event,
-            top:    CGFloat(from / 60) * kbHourHeight,
-            height: max(CGFloat((to - from) / 60) * kbHourHeight, 18)
+            top:    CGFloat(from / 60) * hourHeight,
+            height: max(CGFloat((to - from) / 60) * hourHeight, kbMinBlockHeight)
         )
     }
     .sorted { $0.top < $1.top }
