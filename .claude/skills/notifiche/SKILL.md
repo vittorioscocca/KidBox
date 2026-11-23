@@ -318,16 +318,23 @@ voce, ma la push parte comunque.
   `remindAt` solo da Alexa, che crea sempre «famiglia»: niente perdite sui dati
   (342 to-do: nessun «Solo io» assegnato ad altri, nessun «Membri selezionati»
   con l'assegnatario fuori elenco, i 7 con `remindAt` tutti di famiglia o senza
-  campo). Restano **due strade aperte** nei client, non in produzione: la
-  **web** non forza l'assegnatario sul creatore quando si sceglie «Solo io»
-  (iOS e Android sì: `TodoEditView`, `TodoListScreen`), e **iOS e Android**
-  lasciano assegnare a un membro fuori dai «Membri selezionati». In entrambi i
-  casi l'assegnatario riceve «Nuovo To-Do» con il titolo di un to-do che l'app
-  poi gli nasconde. Se si chiude: o si allinea il web e si restringe la scelta
-  dell'assegnatario, o `notifyTodoAssigned` salta chi non passa
-  `membersWhoCanSee`. Le carte di pagamento (`paymentCards`) non hanno un
-  trigger «nuova carta»; le spese (`notifyNewExpense`) non hanno una
-  visibilità.
+  campo). C'erano **due strade aperte** nei client, **chiuse il 23/11/2026**:
+  la **web** non forzava l'assegnatario sul creatore con «Solo io» (iOS e
+  Android sì), e **tutti e tre** lasciavano assegnare a un membro fuori dai
+  «Membri selezionati». L'assegnatario avrebbe ricevuto «Nuovo To-Do» con il
+  titolo di un to-do che l'app poi gli nasconde. Ora, a tre livelli:
+  - **server**: `notifyTodoAssigned` salta l'assegnatario che non passa
+    `canSee` (creatore sempre, gli altri per visibilità); vale anche per le
+    build vecchie;
+  - **web**: `reconcileAssignee` (`visibility.js`) in `TodoEditModal` e
+    `ReminderEditModal`; «Solo io» riporta l'assegnatario a chi crea;
+  - **iOS e Android**: `memberIdsIncludingAssignee` nel punto in cui il to-do
+    parte per Firestore (`TodoRemoteStore`), non nei cinque editor: con «Membri
+    selezionati» l'assegnatario **entra nell'elenco** (scelta: assegnare
+    equivale a condividere; la lista allargata si vede riaprendo il selettore
+    di visibilità). Il locale lo riceve col giro di ritorno del listener.
+  Le carte di pagamento (`paymentCards`) non hanno un trigger «nuova carta»;
+  le spese (`notifyNewExpense`) non hanno una visibilità.
 - Il filtro riguarda **chi viene avvisato alla creazione**. Se la visibilità
   cambia dopo (da «Solo io» a famiglia) nessuno viene avvisato: scelta, non
   dimenticanza.
