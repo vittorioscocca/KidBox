@@ -614,3 +614,64 @@ giorno): una manciata di richieste muove la percentuale di dieci punti, ed è
 per di più una media su una finestra che contiene ancora i giorni sporchi.
 Il cancello si legge su Firestore, che ne fa ~50.000 al giorno. Vale il
 corollario sui volumi già scritto sopra.
+
+## ⭐️ 23/11/2026 — il fondo era il TTL di un'ora, non gli utenti e non noi
+
+**Il 12% che non si chiudeva era il parametro più banale: `tokenTtl = 3600s`,
+il default di Firebase, mai toccato su nessuna delle quattro app.**
+
+Come ci si è arrivati, nell'ordine:
+
+1. **Il cancello non si muoveva**: 88% di media, giorni fra 85% e 91%, mai 7 di
+   fila. Non è mai stato raggiunto.
+2. **Gli scambi rifiutati erano solo 51 in 7 giorni** (38 dei quali in una sola
+   sessione di sviluppo, il 19/11 fra le 9 e le 14), contro **33.940** richieste
+   Firestore INVALID. I conti non tornavano: non possono venire da lì.
+3. **Un fallimento di RETE non compare fra gli scambi.** Il client non contatta
+   il server, usa il segnaposto e la richiesta risulta INVALID: invisibile in
+   `request_count`, visibile solo in `verification_count`. È la differenza fra
+   «attestazione rifiutata» e «attestazione non tentata».
+4. **Il pattern orario ha smentito i simulatori** (ipotesi dell'utente, e
+   ragionevole): ore 09-19 **14.619** INVALID, ore 20-08 **19.342**. Le ore
+   peggiori sono **23:00 (81%), 02:00 (81%), 01:00 (83%)**; le migliori
+   **11:00 (95%), 15:00 (94%)**. È l'esatto contrario del profilo di sviluppo.
+5. **I volumi di scambio dicevano che i device non rinnovano di continuo**:
+   ~377 `ExchangePlayIntegrityToken` al giorno. Con TTL di un'ora un device
+   attivo ne vorrebbe ~24: stanno rinnovando **su richiesta**, e ogni rinnovo è
+   un'occasione di fallire — di notte, con la rete addormentata, la peggiore.
+
+**Modifica applicata: `tokenTtl` da 3600s a 43200s (12 ore) su tutte e quattro
+le configurazioni** (`appAttestConfig`, `deviceCheckConfig`,
+`playIntegrityConfig`, `recaptchaEnterpriseConfig`), verificate rileggendole.
+I rinnovi per device passano da ~24 a 2 al giorno: crollano le occasioni di
+fallire. **Nessun deploy, nessuna release, reversibile all'istante.**
+
+    curl -sS -X PATCH -H "Authorization: Bearer $(gcloud auth print-access-token)" \
+      -H "x-goog-user-project: kidbox-42cd7" -H "Content-Type: application/json" \
+      -d '{"tokenTtl":"43200s"}' \
+      ".../projects/kidbox-42cd7/apps/<APP_ID>/<config>?updateMask=tokenTtl"
+
+**Il compromesso, detto chiaro:** un token estratto da un dispositivo resta
+spendibile 12 ore invece di una, e la revoca di un device ha effetto solo allo
+scadere. Per il rischio che ci interessa — abuso scriptato di `askAI` — pesa
+poco: serve comunque ri-attestare da un dispositivo vero due volte al giorno.
+
+**Previsione falsificabile:** se la diagnosi è giusta, entro 24-48 ore le ore
+notturne devono salire dal ~81-84% verso il 95% delle ore diurne, e la media
+giornaliera sopra il 90%. **Se non succede, la causa è un'altra** e il passo
+successivo è il client: rinnovo del token al ritorno in primo piano e al
+ritorno della rete, su iOS e Android — che però costa una release su entrambe
+e settimane di adozione, ed è giusto averlo tenuto come seconda mossa.
+
+### Enforcement per famiglia su `askAI` (stesso giorno)
+
+Deployato `functions/appCheckGate.js`: `askAI` nega la chiamata **solo** alle
+famiglie elencate in `config/appCheck.enforcedFamilyIds`, le altre passano e
+vengono soltanto loggate. Funziona con `enforceAppCheck: false` perché
+`request.app` è già valorizzato solo quando l'attestazione è valida. Sta dopo
+`assertFamilyMember` (familyId attendibile) e prima della quota (una chiamata
+negata non scala messaggi). **Fail-open** se `config` non si legge.
+
+Acceso su **Scocca Limato** (`7747FF89-BD7D-4474-8E9E-827C1F97ECE1`). Gli
+interruttori di prodotto restano **spenti**: su Firestore negherebbero il sync
+notturno alle famiglie vere.
