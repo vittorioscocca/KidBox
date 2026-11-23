@@ -17,6 +17,7 @@ const plansConfig = require("./plansConfig");
 const proTrial = require("./proTrial");
 const {stripExpiredInviteSecrets} = require("./invitesCleanup");
 const deletedContent = require("./deletedContent");
+const {membersWhoCanSee} = require("./visibility");
 // Testi delle notifiche push per lingua: il client scrive la lingua scelta su
 // `users/{uid}.notificationLanguage`, qui si traduce la cornice prima di inviare.
 const {
@@ -2378,9 +2379,15 @@ exports.notifyNewNote = onDocumentCreated(
         logger.warn("notifyNewNote: members subcollection is empty"); return;
       }
 
-      const memberUids = membersSnap.docs.map((d) => d.id).filter((uid) => uid && uid !== creatorUid);
+      // Solo chi vede la nota: «Solo io» non avvisa nessuno, «Membri selezionati»
+      // solo i selezionati (prima partiva a tutti).
+      const memberUids = membersWhoCanSee(
+          noteData,
+          membersSnap.docs.map((d) => d.id).filter((uid) => uid && uid !== creatorUid));
       if (memberUids.length === 0) {
-        logger.info("notifyNewNote: no targets"); return;
+        logger.info("notifyNewNote: no targets (only creator or restricted visibility)",
+            {scope: noteData.visibilityScope || "family"});
+        return;
       }
 
       const messagesToSend = [];
@@ -5231,9 +5238,15 @@ exports.notifyNewCalendarEvent = onDocumentCreated(
         logger.warn("notifyNewCalendarEvent: members subcollection is empty"); return;
       }
 
-      const memberUids = membersSnap.docs.map((d) => d.id).filter((uid) => uid && uid !== creatorUid);
+      // Solo chi vede l'evento: «Solo io» non avvisa nessuno, «Membri selezionati»
+      // solo i selezionati (prima partiva a tutti, titolo compreso).
+      const memberUids = membersWhoCanSee(
+          eventData,
+          membersSnap.docs.map((d) => d.id).filter((uid) => uid && uid !== creatorUid));
       if (memberUids.length === 0) {
-        logger.info("notifyNewCalendarEvent: no targets (only creator)"); return;
+        logger.info("notifyNewCalendarEvent: no targets (only creator or restricted visibility)",
+            {scope: eventData.visibilityScope || "family"});
+        return;
       }
 
       const eventTitle = eventData.title || null;

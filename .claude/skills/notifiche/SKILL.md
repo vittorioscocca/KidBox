@@ -278,8 +278,39 @@ automatico non è iniziato, e la decisione architetturale è già presa:
   cadenza si cambia senza release;
 - la consegna è una **notifica locale pre-schedulata**, non una push.
 
+## Visibilità: la push non deve superarla (dal 23/11/2026)
+
+Gli elementi con una scelta di condivisione («Tutta la famiglia», «Membri
+selezionati», «Solo io»: campi `visibilityScope` e `visibilityMemberIds`) hanno
+un trigger che parte dal **documento**, e il trigger non sapeva niente della
+visibilità: `notifyNewCalendarEvent` e `notifyNewNote` mandavano la push a tutti
+gli altri membri, con nome di chi scrive, data e titolo. Sui log di produzione
+sette eventi «Solo io» hanno avvisato l'altro genitore (verificato il
+23/11/2026). Il filtro **sta nel server**, non nei client: l'app nasconde la
+voce, ma la push parte comunque.
+
+- La regola è in `functions/visibility.js` (`membersWhoCanSee`, test
+  `visibility.test.js`, si lancia con `node --test functions/visibility.test.js`):
+  `private` → nessuno, `members` → solo i selezionati, tutto il resto
+  (anche campo assente) → tutti. Si applica **dopo** aver escluso il creatore e
+  **prima** di leggere token e contatori, così neanche il badge del calendario
+  sale a chi non vede l'elemento.
+- **Ancora senza filtro** (stessa struttura, non verificati sui dati):
+  `notifyNewDocument`, `notifyNewLoyaltyCard`, `notifyNewWalletTicket`. Chi
+  scrive un trigger nuovo «avvisa la famiglia» su una collezione che ha la
+  visibilità deve usare lo stesso helper.
+- Il filtro riguarda **chi viene avvisato alla creazione**. Se la visibilità
+  cambia dopo (da «Solo io» a famiglia) nessuno viene avvisato: scelta, non
+  dimenticanza.
+- Prova dal vivo senza avvisare nessuno: nei log, un evento «Solo io» chiude con
+  «no targets (only creator or restricted visibility)»; uno di famiglia arriva
+  fino a «send result» o «no per-user notifications to send». Evitare di
+  scrivere elementi di prova in produzione: `analytics.js` conta ogni scrittura
+  come attività di `createdBy`/`updatedBy` e un uid finto sporca i rollup.
+
 ## Prima di dire «fatto»
 
+- Se l'elemento ha una visibilità, i destinatari passano da `membersWhoCanSee`?
 - Il testo è tradotto in tutte e quattro le lingue? (`/localizzazione`)
 - Se è locale: quale device la arma, e sopravvive a un reboot?
 - Se è push: il destinatario ha un token? il payload è ibrido? il tap dove porta?
