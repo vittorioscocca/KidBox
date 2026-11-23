@@ -142,6 +142,10 @@ struct CalendarView: View {
 
     @State private var selectedDate = Date()
     @State private var searchText = ""
+    /// Le categorie scelte nelle capsule sotto il campo di ricerca (le stesse
+    /// del form dell'evento). Vuoto = tutte. Si combinano col testo e, da sole,
+    /// elencano gli eventi di quelle categorie.
+    @State private var searchCategories: Set<KBEventCategory> = []
     /// La ricerca si apre dalla lente in alto a destra, come in Calendario di
     /// Apple, invece di occupare sempre una riga sotto il titolo.
     @State private var isSearchActive = false
@@ -266,19 +270,25 @@ struct CalendarView: View {
 
     private var isSearching: Bool {
         !searchText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+            || !searchCategories.isEmpty
     }
 
+    /// Con il campo vuoto (solo capsule) ogni voce passa il testo.
     private func matchesSearch(_ fields: [String?]) -> Bool {
         let q = searchText.trimmingCharacters(in: .whitespacesAndNewlines)
+        if q.isEmpty { return true }
         return fields.contains { ($0 ?? "").range(of: q, options: [.caseInsensitive, .diacriticInsensitive]) != nil }
     }
 
     /// Titolo, note e luogo degli eventi; titolo e note dei promemoria. Le
-    /// ricorrenze compaiono una volta sola, alla prossima data.
+    /// ricorrenze compaiono una volta sola, alla prossima data. Con delle
+    /// categorie scelte restano solo gli eventi di quelle categorie; i
+    /// promemoria non ne hanno e spariscono (le capsule lo dicono: sono accese).
     private var searchResults: some View {
         let now = Date()
         let window = DateInterval(start: now, end: now.addingTimeInterval(400 * 86_400))
         let foundEvents: [(date: Date, event: KBCalendarEvent)] = events
+            .filter { searchCategories.isEmpty || searchCategories.contains($0.category) }
             .filter { matchesSearch([$0.title, $0.notes, $0.location]) }
             .map { event in
                 let next = event.recurrence != .none
@@ -286,7 +296,9 @@ struct CalendarView: View {
                     : nil
                 return (next ?? event.startDate, event)
             }
-        let foundReminders = reminders.filter { matchesSearch([$0.title, $0.notes]) }
+        let foundReminders = searchCategories.isEmpty
+            ? reminders.filter { matchesSearch([$0.title, $0.notes]) }
+            : []
         let upcoming = foundEvents.filter { $0.date >= now }.sorted { $0.date < $1.date }
         let past = foundEvents.filter { $0.date < now }.sorted { $0.date > $1.date }
         return List {
@@ -353,9 +365,45 @@ struct CalendarView: View {
         isSearchFocused = true
     }
     
+    /// Le stesse capsule del form dell'evento (icona e colore della categoria),
+    /// a selezione multipla: toccarne una accende o spegne quella categoria.
+    private var searchCategoryChips: some View {
+        ScrollView(.horizontal, showsIndicators: false) {
+            HStack(spacing: 8) {
+                ForEach(KBEventCategory.allCases) { cat in
+                    searchCategoryChip(cat)
+                }
+            }
+            .padding(.horizontal)
+        }
+        .padding(.bottom, 6)
+    }
+
+    private func searchCategoryChip(_ cat: KBEventCategory) -> some View {
+        let isOn = searchCategories.contains(cat)
+        let tint = Color(hex: cat.color) ?? .accentColor
+        return Button {
+            if isOn { searchCategories.remove(cat) } else { searchCategories.insert(cat) }
+        } label: {
+            Label(cat.label, systemImage: cat.systemImage)
+                .font(.system(size: 13, weight: .medium))
+                .foregroundStyle(isOn ? .white : primaryText)
+                .padding(.horizontal, 12)
+                .padding(.vertical, 7)
+                .background(Capsule().fill(isOn ? tint : cardBackground))
+                .overlay(
+                    Capsule().strokeBorder(isOn ? Color.clear : primaryText.opacity(0.12), lineWidth: 1)
+                )
+        }
+        .buttonStyle(.plain)
+        .animation(.spring(duration: 0.2), value: isOn)
+        .accessibilityAddTraits(isOn ? .isSelected : [])
+    }
+
     private func closeSearch() {
         isSearchFocused = false
         searchText = ""
+        searchCategories = []
         withAnimation(.easeInOut(duration: 0.2)) { isSearchActive = false }
     }
 
@@ -392,8 +440,11 @@ struct CalendarView: View {
             
             VStack(spacing: 0) {
             if isSearchActive {
-                searchBar
-                    .transition(.move(edge: .top).combined(with: .opacity))
+                VStack(spacing: 0) {
+                    searchBar
+                    searchCategoryChips
+                }
+                .transition(.move(edge: .top).combined(with: .opacity))
             }
             if isSearching {
                 searchResults
