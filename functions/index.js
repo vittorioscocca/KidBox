@@ -798,12 +798,18 @@ exports.notifyNewDocument = onDocumentCreated(
         return;
       }
 
-      const memberUids = membersSnap.docs
-          .map((d) => d.id)
-          .filter((uid) => uid && uid !== uploaderUid);
+      // Solo chi vede il documento: «Solo io» non avvisa nessuno, «Membri
+      // selezionati» solo i selezionati.
+      const memberUids = membersWhoCanSee(
+          docData,
+          membersSnap.docs
+              .map((d) => d.id)
+              .filter((uid) => uid && uid !== uploaderUid));
 
       if (memberUids.length === 0) {
-        logger.info("notifyNewDocument: no targets (only uploader?)");
+        logger.info(
+            "notifyNewDocument: no targets (only uploader or restricted visibility)",
+            {scope: docData.visibilityScope || "family"});
         return;
       }
 
@@ -7509,9 +7515,17 @@ exports.notifyNewWalletTicket = onDocumentCreated(
         logger.warn("notifyNewWalletTicket: members subcollection is empty", {familyId}); return;
       }
 
-      const memberUids = membersSnap.docs.map((d) => d.id).filter((uid) => uid && uid !== creatorUid);
+      // Solo chi vede il biglietto. Il ripiego è «Solo io» (non la famiglia):
+      // è come lo leggono i client quando il campo manca.
+      const memberUids = membersWhoCanSee(
+          ticketData,
+          membersSnap.docs.map((d) => d.id).filter((uid) => uid && uid !== creatorUid),
+          "private");
       if (memberUids.length === 0) {
-        logger.info("notifyNewWalletTicket: no targets (only creator)", {familyId}); return;
+        logger.info(
+            "notifyNewWalletTicket: no targets (only creator or restricted visibility)",
+            {familyId, scope: ticketData.visibilityScope || "private"});
+        return;
       }
 
       const creatorName = (ticketData.createdByName || "").trim();
@@ -7608,9 +7622,16 @@ exports.notifyNewLoyaltyCard = onDocumentCreated(
         logger.warn("notifyNewLoyaltyCard: members subcollection is empty", {familyId}); return;
       }
 
-      const memberUids = membersSnap.docs.map((d) => d.id).filter((uid) => uid && uid !== creatorUid);
+      // Solo chi vede la tessera: «Solo io» non avvisa nessuno, «Membri
+      // selezionati» solo i selezionati.
+      const memberUids = membersWhoCanSee(
+          cardData,
+          membersSnap.docs.map((d) => d.id).filter((uid) => uid && uid !== creatorUid));
       if (memberUids.length === 0) {
-        logger.info("notifyNewLoyaltyCard: no targets (only creator)", {familyId}); return;
+        logger.info(
+            "notifyNewLoyaltyCard: no targets (only creator or restricted visibility)",
+            {familyId, scope: cardData.visibilityScope || "family"});
+        return;
       }
 
       const brandName = (cardData.brandName || "").toString().trim();
@@ -7791,10 +7812,20 @@ exports.notifyUpcomingWalletTickets = onSchedule(
           return tn(lang, "wallet.reminderInHours", {count: offsetHours});
         };
 
-        const memberUids = await memberUidsOf(familyId);
-        if (memberUids.length === 0) {
+        const allMemberUids = await memberUidsOf(familyId);
+        if (allMemberUids.length === 0) {
           logger.warn("notifyUpcomingWalletTickets: no members", {familyId, ticketId}); continue;
         }
+
+        // Il promemoria va a chi vede il biglietto: chi l'ha creato sempre,
+        // gli altri secondo la visibilità (ripiego «Solo io», come i client).
+        // Senza un creatore noto non si restringe niente: meglio un promemoria
+        // in più che uno perso. Se nessuno resta, si scrive comunque il flag.
+        const ticketOwner = data.createdBy || data.updatedBy || null;
+        const memberUids = ticketOwner ?
+          allMemberUids.filter((uid) => uid === ticketOwner ||
+            membersWhoCanSee(data, [uid], "private").length > 0) :
+          allMemberUids;
 
         // I token dei membri in parallelo: erano N letture in serie, una per
         // membro, ripetute per ogni biglietto della stessa famiglia.

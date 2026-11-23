@@ -13,6 +13,19 @@ test("famiglia, assente o sconosciuto: li avvisa tutti", () => {
   assert.deepEqual(membersWhoCanSee(null, others), others);
 });
 
+test("biglietti del Wallet: assente o sconosciuto vale «Solo io»", () => {
+  assert.deepEqual(membersWhoCanSee({}, others, "private"), []);
+  assert.deepEqual(membersWhoCanSee(null, others, "private"), []);
+  assert.deepEqual(membersWhoCanSee(scoped("boh"), others, "private"), []);
+  assert.deepEqual(membersWhoCanSee(scoped(" "), others, "private"), []);
+  // Una scelta esplicita vince sul ripiego.
+  assert.deepEqual(
+      membersWhoCanSee(scoped("family"), others, "private"), others);
+  assert.deepEqual(
+      membersWhoCanSee(scoped("members", ["luca"]), others, "private"),
+      ["luca"]);
+});
+
 test("«Solo io»: non avvisa nessuno", () => {
   assert.deepEqual(membersWhoCanSee(scoped("private"), others), []);
   // Anche con una lista di membri per errore: private vince.

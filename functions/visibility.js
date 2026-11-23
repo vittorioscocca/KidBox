@@ -1,9 +1,11 @@
 /**
  * Visibilità degli elementi di famiglia che hanno una scelta di condivisione
- * (eventi del calendario, note): «Tutta la famiglia», «Membri selezionati»,
- * «Solo io». Stessi valori di `KBVisibilityScope` su iOS e Android, della web
- * app e di `isVisibleTo` in `calendarExport.js`: `family` (anche assente o
- * sconosciuto), `members`, `private`.
+ * (eventi del calendario, note, documenti, tessere fedeltà, biglietti del
+ * Wallet): «Tutta la famiglia», «Membri selezionati», «Solo io». Stessi valori
+ * di `KBVisibilityScope` su iOS e Android, della web app e di `isVisibleTo` in
+ * `calendarExport.js`: `family`, `members`, `private`. Un valore assente o
+ * sconosciuto vale `family`, tranne per i biglietti del Wallet, dove i client
+ * leggono «Solo io» (`normalizedVisibilityScopeForWallet`, `normalizedWallet`).
  */
 
 /**
@@ -17,10 +19,15 @@
  *
  * @param {object} data documento (`visibilityScope`, `visibilityMemberIds`)
  * @param {string[]} memberUids membri candidati, creatore escluso
+ * @param {string} [fallbackScope] cosa vale un `visibilityScope` assente o
+ *     sconosciuto: `family` salvo i biglietti del Wallet (`private`)
  * @return {string[]} chi può essere avvisato
  */
-function membersWhoCanSee(data, memberUids) {
-  const scope = data && data.visibilityScope;
+function membersWhoCanSee(data, memberUids, fallbackScope = "family") {
+  const raw = data && typeof data.visibilityScope === "string" ?
+    data.visibilityScope.trim() : "";
+  const known = raw === "private" || raw === "members" || raw === "family";
+  const scope = known ? raw : fallbackScope;
   if (scope === "private") return [];
   if (scope === "members") {
     const allowed = new Set(

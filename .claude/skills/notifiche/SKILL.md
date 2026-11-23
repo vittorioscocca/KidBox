@@ -295,10 +295,30 @@ voce, ma la push parte comunque.
   (anche campo assente) → tutti. Si applica **dopo** aver escluso il creatore e
   **prima** di leggere token e contatori, così neanche il badge del calendario
   sale a chi non vede l'elemento.
-- **Ancora senza filtro** (stessa struttura, non verificati sui dati):
-  `notifyNewDocument`, `notifyNewLoyaltyCard`, `notifyNewWalletTicket`. Chi
-  scrive un trigger nuovo «avvisa la famiglia» su una collezione che ha la
+- **Hanno il filtro (dal 23/11/2026):** `notifyNewCalendarEvent`,
+  `notifyNewNote`, `notifyNewDocument`, `notifyNewLoyaltyCard`,
+  `notifyNewWalletTicket` e il promemoria orario `notifyUpcomingWalletTickets`.
+  Chi scrive un trigger nuovo «avvisa la famiglia» su una collezione che ha la
   visibilità deve usare lo stesso helper.
+- **Biglietti del Wallet: il campo assente vale «Solo io»**, non la famiglia.
+  È il default dei client (`normalizedVisibilityScopeForWallet` su iOS,
+  `normalizedWallet` su Android, `WALLET_PRIVATE` sul web), quindi il server
+  passa `"private"` come terzo argomento di `membersWhoCanSee`. Per documenti
+  e tessere fedeltà il campo assente resta «famiglia» (come
+  `KBVisibilityScope.normalized`). Il biglietto nasce «Solo io»: prima della
+  correzione ogni biglietto aggiunto avvisava comunque l'altro membro.
+- **Il promemoria orario dei biglietti non è una creazione**: destinatari =
+  creatore (sempre) + chi vede il biglietto. Senza `createdBy`/`updatedBy` non
+  si restringe niente (meglio un promemoria in più che uno perso), e se nessuno
+  resta il flag `reminded*` si scrive comunque, o il biglietto viene riletto a
+  ogni giro.
+- **Non controllati (23/11/2026):** i to-do hanno una visibilità
+  (`KBTodoItem`) e `notifyTodoAssigned` / `notifyDueTodoReminders` avvisano
+  l'assegnatario o i destinatari senza guardarla; per un to-do assegnato a
+  qualcuno il filtro non è ovvio (l'assegnatario deve saperlo), quindi non
+  l'ho applicato senza una scelta. Le carte di pagamento (`paymentCards`) non
+  hanno un trigger «nuova carta»; le spese (`notifyNewExpense`) non hanno una
+  visibilità.
 - Il filtro riguarda **chi viene avvisato alla creazione**. Se la visibilità
   cambia dopo (da «Solo io» a famiglia) nessuno viene avvisato: scelta, non
   dimenticanza.
