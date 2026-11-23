@@ -17,8 +17,9 @@
  * attestazione, senza che nessuna callable cambi per gli altri.
  *
  * Configurazione, senza deploy: `config/appCheck`
- *   { enforcedFamilyIds: ["<familyId>", …] }
- * Lista vuota o documento assente = nessuno applicato, solo log.
+ *   { enforceAll: true }                     tutte le famiglie
+ *   { enforcedFamilyIds: ["<familyId>", …] } solo quelle elencate
+ * Entrambi assenti = nessuno applicato, solo log. `enforceAll` vince.
  *
  * ⚠️ **Fail-open per costruzione.** Se la lettura di config fallisce si tiene
  * l'ultimo valore noto, e se non ce n'è uno la lista è vuota: un problema di
@@ -30,25 +31,25 @@ const logger = require("firebase-functions/logger");
 const {HttpsError} = require("firebase-functions/v2/https");
 
 const TTL_MS = 30 * 1000;
-let cache = {at: 0, ids: [], loaded: false};
+let cache = {at: 0, ids: [], all: false, loaded: false};
 
-/** @return {Promise<string[]>} famiglie su cui App Check è applicato. */
-async function enforcedFamilyIds() {
+/** @return {Promise<{ids: string[], all: boolean}>} chi è applicato. */
+async function enforcement() {
   const now = Date.now();
-  if (cache.loaded && now - cache.at < TTL_MS) return cache.ids;
+  if (cache.loaded && now - cache.at < TTL_MS) return cache;
   try {
     const snap = await admin.firestore()
         .collection("config").doc("appCheck").get();
     const raw = snap.exists ? snap.get("enforcedFamilyIds") : null;
     const ids = Array.isArray(raw) ?
       raw.filter((x) => typeof x === "string" && x) : [];
-    cache = {at: now, ids, loaded: true};
+    cache = {at: now, ids, all: snap.get("enforceAll") === true, loaded: true};
   } catch (e) {
     logger.warn("appCheckGate: lettura config/appCheck fallita, " +
         "tengo l'ultimo valore", {error: e.message});
     cache = {...cache, at: now};
   }
-  return cache.ids;
+  return cache;
 }
 
 /**
@@ -64,18 +65,23 @@ async function enforcedFamilyIds() {
  */
 async function assertAppCheck(request, familyId, where) {
   if (request.app) return; // attestazione presente e valida
-  const ids = await enforcedFamilyIds();
-  const enforced = ids.includes(familyId);
+  const {ids, all} = await enforcement();
+  const enforced = all || ids.includes(familyId);
   logger[enforced ? "warn" : "info"](
       enforced ?
         "appCheckGate: chiamata NEGATA, nessuna attestazione" :
         "appCheckGate: nessuna attestazione (famiglia non applicata)",
       {where, familyId, uid: request.auth?.uid, enforced});
   if (!enforced) return;
+  // Il messaggio dice per prima la causa più probabile. La diagnosi del
+  // 23/11/2026 dice che quasi sempre è transitoria — il token di attestazione
+  // è scaduto e il rinnovo non è riuscito, tipicamente per rete — non una
+  // build vecchia. Mandare l'utente sullo store come prima cosa sarebbe un
+  // consiglio sbagliato nella maggioranza dei casi.
   throw new HttpsError("permission-denied",
-      "Questa richiesta non supera la verifica di sicurezza dell'app. " +
-      "Aggiorna KidBox all'ultima versione dallo store e riprova.",
+      "Non riesco a verificare l'app in questo momento. Riprova fra " +
+      "qualche istante; se continua, aggiorna KidBox dallo store.",
       {reason: "app-check"});
 }
 
-module.exports = {assertAppCheck, enforcedFamilyIds};
+module.exports = {assertAppCheck, enforcement};

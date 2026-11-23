@@ -179,3 +179,26 @@ apertura), non da un guasto; oltre il free tier il costo è di circa 0,03 $ ogni
 (`duration` 3600s), la mail parte solo all'apertura
 (`alertStrategy.notificationPrompts: [OPENED]`) e l'episodio si chiude da solo
 dopo 24 ore. `notificationRateLimit` non serve qui: vale per le policy sui log.
+
+
+## 23/11/2026 — «App Check — askAI negata per mancata attestazione»
+
+Policy **basata sui log** (`conditionMatchedLog`), id `8928788947394775107`,
+filtro:
+
+    resource.type="cloud_run_revision"
+    resource.labels.service_name="askai"
+    jsonPayload.message:"appCheckGate: chiamata NEGATA"
+
+`notificationRateLimit` 30 minuti, `autoClose` 24 ore, canale email solito.
+
+**Perché serviva una policy a parte:** il gate rifiuta con
+`HttpsError("permission-denied")`, che per la tabella qui sopra esce **403 →
+WARNING**. La policy `kidbox_function_errors` conta `severity>=ERROR`, quindi
+**non avrebbe suonato mai**: l'enforcement avrebbe potuto negare l'assistente
+a utenti veri senza che nessuno lo sapesse.
+
+**Cosa fare se suona:** spegnere subito l'enforcement mettendo
+`enforceAll: false` in `config/appCheck` (Firestore, nessun deploy, effetto in
+30 secondi per via della cache in memoria), poi leggere il log — porta
+`familyId`, `uid` e `where` — e capire perché quel client non attesta.
