@@ -97,6 +97,8 @@ struct CalendarView: View {
     /// copiati in KidBox non si disegnano due volte: vince la copia, che è
     /// quella che vede la famiglia.
     private var deviceEvents: [DeviceCalendarEvent] {
+        // «Importati» spenti: né telefono né calendari iscritti.
+        guard !hidesImported else { return [] }
         // Telefono (solo se acceso) e calendari iscritti da link (sempre: sono
         // della famiglia). Stesso trattamento a schermo, sola lettura.
         let external = (deviceCalendars.isShowing ? deviceCalendars.events : []) + feedStore.events
@@ -140,13 +142,13 @@ struct CalendarView: View {
             // Fine esclusa, come in `deviceEventOccursOnDay`.
             let end = event.endDate > event.startDate ? event.endDate.addingTimeInterval(-1) : event.endDate
             for comps in calendarDayComponentsCovered(start: event.startDate, end: end) {
-                map[comps, default: KBDayMarkers()].hasOther = true
+                map[comps, default: KBDayMarkers()].hasImported = true
             }
         }
         for reminder in reminders {
             guard let due = reminder.dueAt else { continue }
             let comps = Calendar.current.dateComponents([.year, .month, .day], from: due)
-            map[comps, default: KBDayMarkers()].hasOther = true
+            map[comps, default: KBDayMarkers()].hasReminders = true
         }
         return map
     }
@@ -178,11 +180,33 @@ struct CalendarView: View {
     /// di default nessuna, cioè tutte accese. Quelle spente non si disegnano né
     /// si cercano nelle viste Giorno, Settimana, Mese e Anno. I promemoria e i
     /// calendari del telefono non hanno una categoria: il filtro non li tocca.
-    /// La riga delle capsule resta visibile finché ce n'è una spenta: un
-    /// calendario che nasconde eventi senza dirlo mente.
-    @State private var hiddenCategories: Set<KBEventCategory> = []
-    /// Riga delle capsule aperta dal pulsante accanto al selettore di vista.
-    @State private var isFilterOpen = false
+    /// È una preferenza del dispositivo, come la vista scelta: **resta** anche
+    /// chiudendo la riga delle capsule e l'app (valori grezzi separati da
+    /// virgola in `UserDefaults`). Con la riga chiusa il pulsante del filtro
+    /// resta pieno finché c'è una capsula spenta.
+    ///
+    /// Oltre alle sei categorie c'è la capsula «Importati» (chiave `imported`):
+    /// gli eventi dei calendari del telefono e dei calendari iscritti da link.
+    @AppStorage("kb.calendar.hiddenCategories") private var hiddenRaw = ""
+    private static let importedKey = "imported"
+    private var hiddenKeys: Set<String> {
+        get { Set(hiddenRaw.split(separator: ",").map(String.init)) }
+        nonmutating set { hiddenRaw = newValue.sorted().joined(separator: ",") }
+    }
+    private var hiddenCategories: Set<KBEventCategory> {
+        Set(hiddenKeys.compactMap { KBEventCategory(rawValue: $0) })
+    }
+    private var hidesImported: Bool { hiddenKeys.contains(Self.importedKey) }
+    /// C'è almeno una capsula spenta: il pulsante del filtro lo dice anche a riga chiusa.
+    private var isFilterActive: Bool { !hiddenCategories.isEmpty || hidesImported }
+    private func toggleHidden(_ key: String) {
+        var keys = hiddenKeys
+        if keys.contains(key) { keys.remove(key) } else { keys.insert(key) }
+        hiddenKeys = keys
+    }
+    /// Riga delle capsule aperta dal pulsante accanto al selettore di vista;
+    /// anche questa si ricorda fra un'apertura e l'altra.
+    @AppStorage("kb.calendar.filterOpen") private var isFilterOpen = false
     /// La ricerca si apre dalla lente in alto a destra, come in Calendario di
     /// Apple, invece di occupare sempre una riga sotto il titolo.
     @State private var isSearchActive = false
@@ -242,7 +266,7 @@ struct CalendarView: View {
             .pickerStyle(.segmented)
 
             Button { toggleCategoryFilter() } label: {
-                Image(systemName: hiddenCategories.isEmpty
+                Image(systemName: !isFilterActive
                       ? "line.3.horizontal.decrease.circle"
                       : "line.3.horizontal.decrease.circle.fill")
                     .font(.title3)
@@ -253,23 +277,15 @@ struct CalendarView: View {
         .padding(.vertical, 8)
     }
 
-    /// La riga delle capsule c'è se la si è aperta, se la ricerca è aperta
-    /// (la condivide) o se una categoria è spenta: non si può nascondere un
-    /// filtro vivo.
+    /// La riga delle capsule c'è se la si è aperta o se la ricerca è aperta (la
+    /// condivide). Chiuderla **non** tocca le scelte: restano in memoria e il
+    /// pulsante del filtro, pieno, dice che qualcosa è spento.
     private var showsCategoryFilter: Bool {
-        isSearchActive || isFilterOpen || !hiddenCategories.isEmpty
+        isSearchActive || isFilterOpen
     }
 
-    /// Aprire la riga la mostra; chiuderla riaccende tutte le categorie.
     private func toggleCategoryFilter() {
-        withAnimation(.easeInOut(duration: 0.2)) {
-            if showsCategoryFilter {
-                isFilterOpen = false
-                hiddenCategories = []
-            } else {
-                isFilterOpen = true
-            }
-        }
+        withAnimation(.easeInOut(duration: 0.2)) { isFilterOpen.toggle() }
     }
 
     /// Le tre viste stanno qui e non nel `body`: insieme al resto della
@@ -425,25 +441,34 @@ struct CalendarView: View {
         isSearchFocused = true
     }
     
-    /// Una capsula per categoria, col suo pallino colorato: **tutte accese** di
-    /// default, si spengono e si riaccendono a piacere. La riga è ferma (niente
-    /// scorrimento): le sei capsule vanno a capo e stanno tutte in vista.
+    /// Una capsula per categoria più «Importati», ognuna col suo pallino
+    /// colorato: **tutte accese** di default, si spengono e si riaccendono a
+    /// piacere. La riga è ferma (niente scorrimento): le capsule vanno a capo e
+    /// stanno tutte in vista.
     private var categoryFilterChips: some View {
         KBFlowLayout(spacing: 8, lineSpacing: 8) {
             ForEach(KBEventCategory.allCases) { cat in
-                categoryFilterChip(cat)
+                categoryFilterChip(
+                    key: cat.rawValue,
+                    label: cat.label,
+                    tint: Color(hex: cat.color) ?? .accentColor
+                )
             }
+            categoryFilterChip(
+                key: Self.importedKey,
+                label: String(localized: "Importati"),
+                tint: kbImportedColor
+            )
         }
         .padding(.horizontal)
         .padding(.bottom, 8)
         .transition(.move(edge: .top).combined(with: .opacity))
     }
 
-    private func categoryFilterChip(_ cat: KBEventCategory) -> some View {
-        let isOn = !hiddenCategories.contains(cat)
-        let tint = Color(hex: cat.color) ?? .accentColor
+    private func categoryFilterChip(key: String, label: String, tint: Color) -> some View {
+        let isOn = !hiddenKeys.contains(key)
         return Button {
-            if isOn { hiddenCategories.insert(cat) } else { hiddenCategories.remove(cat) }
+            toggleHidden(key)
         } label: {
             HStack(spacing: 6) {
                 // Acceso: pallino pieno. Spento: solo il contorno, per ritrovare il colore.
@@ -451,7 +476,7 @@ struct CalendarView: View {
                     .fill(isOn ? tint : Color.clear)
                     .overlay(Circle().strokeBorder(tint, lineWidth: 1.5))
                     .frame(width: 10, height: 10)
-                Text(cat.label)
+                Text(label)
                     .font(.system(size: 13, weight: .medium))
                     .lineLimit(1)
                     .strikethrough(!isOn, color: .secondary)
@@ -1334,7 +1359,11 @@ private struct MonthDetailView: View {
                             .frame(width: 5, height: 5)
                     }
                 }
-                if markers?.hasOther == true {
+                if markers?.hasImported == true {
+                    Circle().fill(kbImportedColor)
+                        .frame(width: 5, height: 5)
+                }
+                if markers?.hasReminders == true {
                     // Grigio: il blu è già la categoria «Scuola».
                     Circle().fill(Color.secondary.opacity(0.8))
                         .frame(width: 5, height: 5)
@@ -1978,8 +2007,14 @@ fileprivate struct KBFlowLayout: Layout {
 /// del telefono, che una categoria non ce l'hanno.
 fileprivate struct KBDayMarkers {
     var categories: Set<KBEventCategory> = []
-    var hasOther = false
+    /// Eventi dei calendari del telefono o iscritti da link («Importati»).
+    var hasImported = false
+    /// Promemoria: hanno una scadenza, non una categoria.
+    var hasReminders = false
 }
+
+/// Il colore di «Importati»: né una categoria né un promemoria.
+fileprivate let kbImportedColor = Color(red: 0.37, green: 0.36, blue: 0.90)
 
 // MARK: - Time grid layout
 
