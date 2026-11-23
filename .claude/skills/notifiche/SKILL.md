@@ -312,12 +312,21 @@ voce, ma la push parte comunque.
   si restringe niente (meglio un promemoria in più che uno perso), e se nessuno
   resta il flag `reminded*` si scrive comunque, o il biglietto viene riletto a
   ogni giro.
-- **Non controllati (23/11/2026):** i to-do hanno una visibilità
-  (`KBTodoItem`) e `notifyTodoAssigned` / `notifyDueTodoReminders` avvisano
-  l'assegnatario o i destinatari senza guardarla; per un to-do assegnato a
-  qualcuno il filtro non è ovvio (l'assegnatario deve saperlo), quindi non
-  l'ho applicato senza una scelta. Le carte di pagamento (`paymentCards`) non
-  hanno un trigger «nuova carta»; le spese (`notifyNewExpense`) non hanno una
+- **To-do: controllati il 23/11/2026, filtro non applicato.** I to-do hanno
+  una visibilità, ma `notifyTodoAssigned` avvisa solo l'**assegnatario** (una
+  scelta esplicita di chi scrive) e `notifyDueTodoReminders` scrive
+  `remindAt` solo da Alexa, che crea sempre «famiglia»: niente perdite sui dati
+  (342 to-do: nessun «Solo io» assegnato ad altri, nessun «Membri selezionati»
+  con l'assegnatario fuori elenco, i 7 con `remindAt` tutti di famiglia o senza
+  campo). Restano **due strade aperte** nei client, non in produzione: la
+  **web** non forza l'assegnatario sul creatore quando si sceglie «Solo io»
+  (iOS e Android sì: `TodoEditView`, `TodoListScreen`), e **iOS e Android**
+  lasciano assegnare a un membro fuori dai «Membri selezionati». In entrambi i
+  casi l'assegnatario riceve «Nuovo To-Do» con il titolo di un to-do che l'app
+  poi gli nasconde. Se si chiude: o si allinea il web e si restringe la scelta
+  dell'assegnatario, o `notifyTodoAssigned` salta chi non passa
+  `membersWhoCanSee`. Le carte di pagamento (`paymentCards`) non hanno un
+  trigger «nuova carta»; le spese (`notifyNewExpense`) non hanno una
   visibilità.
 - Il filtro riguarda **chi viene avvisato alla creazione**. Se la visibilità
   cambia dopo (da «Solo io» a famiglia) nessuno viene avvisato: scelta, non
