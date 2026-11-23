@@ -131,8 +131,14 @@ final class TodoRemoteStore {
         data["assignedTo"] = todo.assignedTo as Any
         data["priority"] = (todo.priority ?? 0)
         data["visibilityScope"] = KBVisibilityScope.normalized(todo.visibilityScope)
-        data["visibilityMemberIds"] = todo.visibilityMemberIds
-        
+        // Chi è assegnato deve poter vedere il to-do (vedi la funzione).
+        data["visibilityMemberIds"] = KBVisibilityScope.memberIdsIncludingAssignee(
+            scope: todo.visibilityScope,
+            memberIds: todo.visibilityMemberIds,
+            assignedTo: todo.assignedTo,
+            createdBy: todo.createdBy ?? (isNew ? uid : snap.data()?["createdBy"] as? String)
+        )
+
         if isNew { data["createdBy"] = (todo.createdBy ?? uid) }
         
         // Titolo e note in `secure` a interruttore acceso (`SectionCrypto`).

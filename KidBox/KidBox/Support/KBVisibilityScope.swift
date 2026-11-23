@@ -22,6 +22,26 @@ enum KBVisibilityScope {
         }
     }
 
+    /// «Membri selezionati»: chi è assegnato deve poter vedere il to-do, altrimenti
+    /// la push «Nuovo To-Do» gli porta il titolo di qualcosa che l'app poi gli
+    /// nasconde. L'assegnatario entra fra i selezionati. Negli altri casi (e se
+    /// l'assegnatario è il creatore, che vede sempre) l'elenco resta com'è.
+    /// Si applica dove il to-do parte per Firestore, così vale per ogni editor
+    /// (modifica, aggiunta rapida, promemoria del calendario).
+    static func memberIdsIncludingAssignee(
+        scope: String?,
+        memberIds: [String],
+        assignedTo: String?,
+        createdBy: String?
+    ) -> [String] {
+        guard normalized(scope) == members,
+              let assignedTo, !assignedTo.isEmpty,
+              assignedTo != createdBy,
+              !memberIds.contains(assignedTo)
+        else { return memberIds }
+        return (memberIds + [assignedTo]).sorted()
+    }
+
     static func chipLabel(for scope: String) -> String {
         switch scope {
         case members:
