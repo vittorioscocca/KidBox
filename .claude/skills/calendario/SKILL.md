@@ -109,6 +109,32 @@ contesto non attribuito, e accanto ai membri solo i to-do **assegnati** a loro.
 Aggiungere i partecipanti agli eventi è stato scartato il 01/10/2026: lavoro
 sui tre client e valore zero finché nessuno li compila.
 
+## Giorno e Settimana: leggibilità e filtro per categoria (23/11/2026)
+
+- **Sette colonne su un telefono sono illeggibili** (45 punti: ogni titolo
+  tagliato dopo cinque lettere). Sotto ~96 per colonna la Settimana mostra tre
+  giorni e mezzo e scorre; iPad, Mac e web largo restano a sette. iOS: due
+  `ScrollPosition` (la griglia riceve il dito, le righe sopra la seguono da
+  `onScrollGeometryChange`); Android: un solo `ScrollState` condiviso da
+  intestazione, «tutto il giorno», promemoria e griglia; web: un solo scroller
+  con intestazione `sticky top` e colonna delle ore `sticky left`.
+- **Il blocco minimo (34) è più alto di 15 minuti**: i minuti minimi entrano
+  nell'impaginazione degli affiancati, altrimenti due eventi ravvicinati si
+  coprono senza dividersi la larghezza. Altezza dell'ora: 64 Giorno, 60
+  Settimana, uguale sui tre client.
+- **Testo `.primary`, non il colore della categoria**: il giallo di «Bambini»
+  su fondo giallo non si leggeva. Il colore sta nella barra e nel fondo tenue.
+- **Il filtro per categoria nasconde anche** promemoria e calendari del
+  telefono/iscritti (non hanno una categoria KidBox). La riga delle capsule non
+  si può nascondere finché c'è un filtro acceso. Le liste per link e notifiche
+  (`events`) restano intere: un evento aperto da una notifica deve comparire
+  anche a filtro acceso.
+- **Verifica sul simulatore** (demo `-KBDemoSeed`): `-kb.calendar.viewMode
+  day|week` sceglie la vista. Firmare ad-hoc **solo con l'App Group**: le
+  entitlements complete sono ristrette e la firma fallisce («Code has restricted
+  entitlements»). I tocchi sintetici non muovono il segmento Giorno/Settimana/
+  Mese/Anno; capsule, pulsanti e swipe sì.
+
 ## Cosa non fare
 
 - **OAuth con Google Calendar API o Microsoft Graph**: scartato due volte

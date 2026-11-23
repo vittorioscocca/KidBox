@@ -1424,6 +1424,7 @@ export const translations = {
     calendar: {
       searchPlaceholder: "Cerca eventi e promemoria",
       searchOpen: "Cerca",
+      filterByCategory: "Filtra per categoria",
       searchCancel: "Annulla",
       searchNoResults: "Nessun risultato.",
       export: {
@@ -3357,6 +3358,7 @@ export const translations = {
     calendar: {
       searchPlaceholder: "Search events and reminders",
       searchOpen: "Search",
+      filterByCategory: "Filter by category",
       searchCancel: "Cancel",
       searchNoResults: "No results.",
       export: {
@@ -5236,6 +5238,7 @@ export const translations = {
     calendar: {
       searchPlaceholder: "Rechercher événements et rappels",
       searchOpen: "Rechercher",
+      filterByCategory: "Filtrer par catégorie",
       searchCancel: "Annuler",
       searchNoResults: "Aucun résultat.",
       export: {
@@ -7114,6 +7117,7 @@ export const translations = {
     calendar: {
       searchPlaceholder: "Buscar eventos y recordatorios",
       searchOpen: "Buscar",
+      filterByCategory: "Filtrar por categoría",
       searchCancel: "Cancelar",
       searchNoResults: "Sin resultados.",
       export: {

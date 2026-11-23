@@ -135,7 +135,16 @@ export function toLocalInputValue(date) {
 
 /* ── Helper per le viste Giorno / Settimana (griglia oraria) ────────────── */
 
-export const HOUR_HEIGHT = 52; // px per ora nella griglia
+/**
+ * Altezza di un'ora nella griglia, in px: gemelle di `kbDayHourHeight` /
+ * `kbWeekHourHeight` su iOS (64 / 60) e di `HOUR_HEIGHT_DAY` / `HOUR_HEIGHT_WEEK`
+ * su Android. Erano 52 per entrambe: troppo poco perché un evento di un'ora
+ * contenesse titolo e orario su righe separate.
+ */
+export const HOUR_HEIGHT_DAY = 64;
+export const HOUR_HEIGHT_WEEK = 60;
+/** Un evento breve (15 minuti) si disegna comunque alto quanto basta per una riga leggibile. */
+export const MIN_BLOCK_HEIGHT = 34;
 
 export function addDays(date, n) {
   const d = new Date(date);
@@ -165,16 +174,20 @@ function minutesFromMidnight(date, day) {
  * Gli eventi che iniziano prima o finiscono dopo il giorno vengono tagliati ai
  * suoi estremi, così un evento su più giorni si vede su ognuno di essi.
  */
-export function eventLayout(event, day) {
+export function eventLayout(event, day, hourHeight) {
   const start = event.startDate?.toDate?.();
   const end = event.endDate?.toDate?.() ?? start;
   if (!start) return null;
 
+  // Il blocco minimo si disegna più alto di quanto dura l'evento: i minuti
+  // minimi seguono, o due eventi ravvicinati si coprirebbero senza essere
+  // affiancati.
+  const minMinutes = (MIN_BLOCK_HEIGHT / hourHeight) * 60;
   const from = Math.min(minutesFromMidnight(start, day), 1440);
-  const to = Math.min(Math.max(minutesFromMidnight(end, day), from + 15), 1440);
+  const to = Math.min(Math.max(minutesFromMidnight(end, day), from + minMinutes), 1440);
   return {
-    top: (from / 60) * HOUR_HEIGHT,
-    height: Math.max(((to - from) / 60) * HOUR_HEIGHT, 18),
+    top: (from / 60) * hourHeight,
+    height: Math.max(((to - from) / 60) * hourHeight, MIN_BLOCK_HEIGHT),
   };
 }
 
@@ -182,9 +195,9 @@ export function eventLayout(event, day) {
  * Affianca gli eventi che si sovrappongono: ognuno riceve una colonna e il
  * numero totale di colonne del suo gruppo, così nessuno copre gli altri.
  */
-export function layoutOverlaps(events, day) {
+export function layoutOverlaps(events, day, hourHeight) {
   const items = events
-    .map((event) => ({ event, box: eventLayout(event, day) }))
+    .map((event) => ({ event, box: eventLayout(event, day, hourHeight) }))
     .filter((x) => x.box)
     .sort((a, b) => a.box.top - b.box.top);
 

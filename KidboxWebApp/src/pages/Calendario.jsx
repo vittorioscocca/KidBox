@@ -22,7 +22,8 @@ import { useTodoLists } from "../hooks/useTodoLists";
 import { useChildren } from "../hooks/useChildren";
 import {
   CATEGORIES,
-  HOUR_HEIGHT,
+  HOUR_HEIGHT_DAY,
+  HOUR_HEIGHT_WEEK,
   addDays,
   calendarDays,
   categoryInfo,
@@ -57,13 +58,18 @@ const VIEWS = ["day", "week", "month", "year"];
 const VIEW_STORAGE_KEY = "kidbox:calendarView";
 const HOURS = Array.from({ length: 24 }, (_, h) => h);
 
-/* ── Griglia oraria condivisa da Giorno e Settimana ───────────────────── */
+/* ── Griglia oraria condivisa da Giorno e Settimana ─────────────────────
+   Leggibilità: il Giorno è una colonna sola, larga, con blocchi alti. La
+   Settimana scorre in orizzontale quando sette colonne starebbero più strette
+   di `--col-min` (Calendario.css): tutta la griglia è un solo scroller, con
+   intestazione e colonna delle ore appiccicate, così ogni riga si muove
+   insieme. A 80 px per colonna ogni titolo finiva tagliato dopo otto lettere. */
 
-function HourGutter() {
+function HourGutter({ hourHeight }) {
   return (
     <div className="hour-gutter">
       {HOURS.map((h) => (
-        <div key={h} className="hour-label" style={{ height: HOUR_HEIGHT }}>
+        <div key={h} className="hour-label" style={{ height: hourHeight }}>
           <span>{String(h).padStart(2, "0")}:00</span>
         </div>
       ))}
@@ -76,25 +82,34 @@ function eventColor(e) {
   return e._feed?.colorHex ?? categoryInfo(e.categoryRaw).color;
 }
 
-function DayColumn({ day, events, onSelectEvent, onCreateAt }) {
+/** Righe di titolo che entrano in un blocco alto `height`: un blocco non mostra mai mezza riga. */
+function titleLines(height, { compact, tall, showLocation }) {
+  const titlePx = compact ? 12 : 15;
+  const timePx = compact ? 10 : 12;
+  const reserved = 6 + (tall ? timePx * 1.35 + 2 : 0) + (showLocation ? 12 * 1.35 + 2 : 0);
+  return Math.max(1, Math.min(compact ? 4 : 3, Math.floor((height - reserved) / (titlePx * 1.3))));
+}
+
+function DayColumn({ day, events, hourHeight, compact, onSelectEvent, onCreateAt }) {
   const { locale } = useTranslation();
   const timed = events.filter((e) => !e.isAllDay && eventOccursOnDay(e, day));
-  const laid = layoutOverlaps(timed, day);
+  const laid = layoutOverlaps(timed, day, hourHeight);
+  const isToday = compact && isSameDay(day, new Date());
 
   return (
     <div
-      className="day-column"
-      style={{ height: HOUR_HEIGHT * 24 }}
+      className={"day-column" + (isToday ? " today" : "")}
+      style={{ height: hourHeight * 24 }}
       onDoubleClick={(e) => {
         const y = e.clientY - e.currentTarget.getBoundingClientRect().top;
-        const hour = Math.max(0, Math.min(23, Math.floor(y / HOUR_HEIGHT)));
+        const hour = Math.max(0, Math.min(23, Math.floor(y / hourHeight)));
         const at = startOfDay(day);
         at.setHours(hour);
         onCreateAt(at);
       }}
     >
       {HOURS.map((h) => (
-        <div key={h} className="hour-line" style={{ height: HOUR_HEIGHT }} />
+        <div key={h} className="hour-line" style={{ height: hourHeight }} />
       ))}
 
       {laid.map(({ event, box, column, columns }) => {
@@ -102,6 +117,10 @@ function DayColumn({ day, events, onSelectEvent, onCreateAt }) {
         const width = 100 / (columns || 1);
         const start = event.startDate?.toDate?.();
         const end = event.endDate?.toDate?.();
+        const tall = box.height >= 44;
+        const location = event.location?.trim();
+        const showLocation = !compact && tall && box.height >= 84 && Boolean(location);
+        const lines = titleLines(box.height, { compact, tall, showLocation });
         return (
           <button
             key={event.id}
@@ -113,23 +132,30 @@ function DayColumn({ day, events, onSelectEvent, onCreateAt }) {
               width: `calc(${width}% - 4px)`,
               // Quelli dei calendari iscritti sono pieni solo a metà: si
               // distinguono senza leggere l'etichetta.
-              background: `color-mix(in srgb, ${color} ${event._feed ? 12 : 26}%, transparent)`,
+              background: `color-mix(in srgb, ${color} ${event._feed ? 14 : 28}%, transparent)`,
               borderLeftColor: color,
+              "--lines": lines,
             }}
             onClick={(e) => {
               e.stopPropagation();
               onSelectEvent(event);
             }}
           >
-            <span className="timed-title" style={{ color }}>
-              {event.title}
+            <span className="timed-head">
+              <span className="timed-title">{event.title}</span>
+              {/* Blocco basso del Giorno: l'ora sta sulla stessa riga. */}
+              {!tall && !compact && start && (
+                <span className="timed-time inline">{timeLabel(start, locale)}</span>
+              )}
             </span>
-            {box.height > 32 && start && (
+            {tall && start && (
               <span className="timed-time">
-                {timeLabel(start, locale)}
-                {end ? ` - ${timeLabel(end, locale)}` : ""}
+                {compact
+                  ? timeLabel(start, locale)
+                  : `${timeLabel(start, locale)}${end ? ` – ${timeLabel(end, locale)}` : ""}`}
               </span>
             )}
+            {showLocation && <span className="timed-place">{location}</span>}
           </button>
         );
       })}
@@ -172,6 +198,7 @@ function AllDayRow({ days, events, onSelectEvent, label }) {
 
 function TimeGridView({
   days,
+  focusDay,
   events,
   remindersOn,
   onSelectEvent,
@@ -184,73 +211,94 @@ function TimeGridView({
   const { locale } = useTranslation();
   const scrollRef = useRef(null);
   const today = new Date();
+  const compact = days.length > 1;
+  const hourHeight = compact ? HOUR_HEIGHT_WEEK : HOUR_HEIGHT_DAY;
 
-  // Apre la vista sull'orario utile, non a mezzanotte.
+  // Apre la vista sull'orario utile, non a mezzanotte. Otto pixel in meno: l'etichetta
+  // dell'ora sta sopra la sua riga e finirebbe sotto l'intestazione appiccicata.
   useEffect(() => {
-    if (scrollRef.current) scrollRef.current.scrollTop = HOUR_HEIGHT * 7;
-  }, []);
+    if (scrollRef.current) scrollRef.current.scrollTop = hourHeight * 7 - 8;
+  }, [hourHeight]);
+
+  // La Settimana che scorre parte dal giorno scelto (e dal precedente, per dare
+  // contesto); se le colonne stanno tutte in vista non c'è niente da scorrere.
+  const firstDay = days[0]?.getTime();
+  useEffect(() => {
+    const el = scrollRef.current;
+    const col = el?.querySelector(".day-column");
+    if (!el || !col || !compact) return;
+    const idx = Math.max(days.findIndex((d) => isSameDay(d, focusDay)), 0);
+    el.scrollLeft = Math.max(idx - 1, 0) * col.offsetWidth;
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [firstDay, compact]);
 
   return (
-    <div className="timegrid">
-      {showHeader && (
-        <div className="timegrid-head">
-          <div className="head-spacer" />
-          <div className="head-days" style={{ "--cols": days.length }}>
-            {days.map((d) => (
-              <div key={d.toISOString()} className="head-day">
-                <span className="head-dow">{weekdayName(d, locale, "short")}</span>
-                <span className={"head-num" + (isSameDay(d, today) ? " today" : "")}>
-                  {d.getDate()}
-                </span>
-              </div>
-            ))}
-          </div>
-        </div>
-      )}
-
-      <AllDayRow
-        days={days}
-        events={events}
-        onSelectEvent={onSelectEvent}
-        label={allDayLabel}
-      />
-
-      {/* I promemoria stanno in una riga propria sopra la griglia, come in
-          Calendario di Apple: hanno un istante, non una durata, e disegnarli
-          come blocchi li farebbe sembrare appuntamenti di un'ora. */}
-      {days.some((d) => remindersOn(d).length > 0) && (
-        <div className="allday-row">
-          <div className="allday-label">{reminderLabel}</div>
-          <div className="allday-cells" style={{ "--cols": days.length }}>
-            {days.map((day) => (
-              <div key={day.toISOString()} className="allday-cell">
-                {remindersOn(day).map((todo) => (
-                  <button
-                    key={todo.id}
-                    className={"reminder-chip" + (todo.isDone ? " done" : "")}
-                    onClick={() => onSelectReminder(todo)}
-                  >
-                    {todo.title}
-                  </button>
+    <div className={"timegrid " + (compact ? "is-week" : "is-day")} ref={scrollRef}>
+      <div className="timegrid-inner" style={{ "--cols": days.length }}>
+        <div className="timegrid-top">
+          {showHeader && (
+            <div className="timegrid-head">
+              <div className="head-spacer" />
+              <div className="head-days" style={{ "--cols": days.length }}>
+                {days.map((d) => (
+                  <div key={d.toISOString()} className="head-day">
+                    <span className="head-dow">{weekdayName(d, locale, "short")}</span>
+                    <span className={"head-num" + (isSameDay(d, today) ? " today" : "")}>
+                      {d.getDate()}
+                    </span>
+                  </div>
                 ))}
               </div>
+            </div>
+          )}
+
+          <AllDayRow
+            days={days}
+            events={events}
+            onSelectEvent={onSelectEvent}
+            label={allDayLabel}
+          />
+
+          {/* I promemoria stanno in una riga propria sopra la griglia, come in
+              Calendario di Apple: hanno un istante, non una durata, e disegnarli
+              come blocchi li farebbe sembrare appuntamenti di un'ora. */}
+          {days.some((d) => remindersOn(d).length > 0) && (
+            <div className="allday-row">
+              <div className="allday-label">{reminderLabel}</div>
+              <div className="allday-cells" style={{ "--cols": days.length }}>
+                {days.map((day) => (
+                  <div key={day.toISOString()} className="allday-cell">
+                    {remindersOn(day).map((todo) => (
+                      <button
+                        key={todo.id}
+                        className={"reminder-chip" + (todo.isDone ? " done" : "")}
+                        onClick={() => onSelectReminder(todo)}
+                      >
+                        {todo.title}
+                      </button>
+                    ))}
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+        </div>
+
+        <div className="timegrid-body">
+          <HourGutter hourHeight={hourHeight} />
+          <div className="day-columns" style={{ "--cols": days.length }}>
+            {days.map((d) => (
+              <DayColumn
+                key={d.toISOString()}
+                day={d}
+                events={events}
+                hourHeight={hourHeight}
+                compact={compact}
+                onSelectEvent={onSelectEvent}
+                onCreateAt={onCreateAt}
+              />
             ))}
           </div>
-        </div>
-      )}
-
-      <div className="timegrid-body" ref={scrollRef}>
-        <HourGutter />
-        <div className="day-columns" style={{ "--cols": days.length }}>
-          {days.map((d) => (
-            <DayColumn
-              key={d.toISOString()}
-              day={d}
-              events={events}
-              onSelectEvent={onSelectEvent}
-              onCreateAt={onCreateAt}
-            />
-          ))}
         </div>
       </div>
     </div>
@@ -525,14 +573,28 @@ export default function Calendario() {
   // La ricerca si apre dalla lente in alto a destra, come in Calendario di
   // Apple, invece di occupare sempre una riga sotto la barra.
   const [searchOpen, setSearchOpen] = useState(false);
-  // Le categorie scelte nelle capsule sotto il campo (le stesse del form
-  // dell'evento). Vuoto = tutte; da sole elencano gli eventi di quelle categorie.
-  const [searchCats, setSearchCats] = useState([]);
-  const toggleSearchCat = (value) =>
-    setSearchCats((cur) => (cur.includes(value) ? cur.filter((v) => v !== value) : [...cur, value]));
+  // Le categorie scelte nelle capsule (le stesse del form dell'evento). Vuoto =
+  // tutte. Filtrano le viste Giorno, Settimana, Mese e Anno e i risultati della
+  // ricerca. La riga delle capsule resta visibile finché c'è un filtro acceso:
+  // un calendario che nasconde eventi senza dirlo mente.
+  const [categoryFilter, setCategoryFilter] = useState([]);
+  // Riga delle capsule aperta dal pulsante accanto alla lente.
+  const [filterOpen, setFilterOpen] = useState(false);
+  const filterActive = categoryFilter.length > 0;
+  const showsCategoryFilter = searchOpen || filterOpen || filterActive;
+  const toggleCategory = (value) =>
+    setCategoryFilter((cur) => (cur.includes(value) ? cur.filter((v) => v !== value) : [...cur, value]));
+  // Aprire la riga la mostra; chiuderla spegne il filtro.
+  const toggleCategoryFilter = () => {
+    if (showsCategoryFilter) {
+      setFilterOpen(false);
+      setCategoryFilter([]);
+    } else {
+      setFilterOpen(true);
+    }
+  };
   const closeSearch = () => {
     setCalSearch("");
-    setSearchCats([]);
     setSearchOpen(false);
   };
   // Da un link dell'assistente: `/calendario?apri=<id>` porta al giorno e apre l'evento.
@@ -560,9 +622,14 @@ export default function Calendario() {
     () => todos.filter((todo) => Boolean(todo.dueAt)),
     [todos]
   );
+  // Con un filtro per categoria acceso i promemoria spariscono: non hanno una categoria.
+  const visibleReminders = useMemo(
+    () => (filterActive ? [] : reminders),
+    [filterActive, reminders]
+  );
   const remindersByDay = useMemo(() => {
     const map = new Map();
-    reminders.forEach((todo) => {
+    visibleReminders.forEach((todo) => {
       const due = todo.dueAt?.toDate?.();
       if (!due) return;
       const key = dayKey(due);
@@ -570,7 +637,7 @@ export default function Calendario() {
       map.get(key).push(todo);
     });
     return map;
-  }, [reminders]);
+  }, [visibleReminders]);
   const remindersOn = (day) =>
     (remindersByDay.get(dayKey(day)) ?? []).sort(
       (a, b) => (a.dueAt?.toMillis?.() ?? 0) - (b.dueAt?.toMillis?.() ?? 0)
@@ -605,38 +672,50 @@ export default function Calendario() {
   // Le serie si espandono nelle ripetizioni attorno alle date guardate: una
   // serie senza fine non si può espandere tutta. Si disegnano le copie, si
   // modifica la serie (`_series`).
+  // Quello che si disegna e si cerca passa dal filtro per categoria; `events`
+  // resta intero per i link dell'assistente, che devono trovare l'evento anche a
+  // filtro acceso. Quelli dei calendari iscritti non hanno una categoria KidBox.
+  const visibleEvents = useMemo(
+    () =>
+      filterActive
+        ? events.filter((e) => categoryFilter.includes(categoryInfo(e.categoryRaw).value))
+        : events,
+    [events, categoryFilter, filterActive]
+  );
+  const visibleFeedEvents = useMemo(
+    () => (filterActive ? [] : feedEvents),
+    [filterActive, feedEvents]
+  );
   const displayEvents = useMemo(() => {
     const [from, to] = occurrenceWindow(anchor, selectedDate);
-    const own = expandEvents(events, from, to);
+    const own = expandEvents(visibleEvents, from, to);
     // Quelli già copiati in KidBox non si disegnano due volte: vince la copia.
     const key = (e) =>
       `${(e.title || "").trim().toLowerCase()}|${Math.round((e.startDate?.toMillis?.() ?? 0) / 60000)}|${Boolean(e.isAllDay)}`;
     const copied = new Set(own.map(key));
-    return [...own, ...feedEvents.filter((e) => !copied.has(key(e)))];
-  }, [events, feedEvents, anchor, selectedDate]);
+    return [...own, ...visibleFeedEvents.filter((e) => !copied.has(key(e)))];
+  }, [visibleEvents, visibleFeedEvents, anchor, selectedDate]);
   const anchorYear = anchor.getFullYear();
   const marked = useMemo(
     () =>
       daysWithEvents([
-        ...expandEvents(events, new Date(anchorYear, 0, 1), new Date(anchorYear + 1, 0, 1)),
-        ...feedEvents,
+        ...expandEvents(visibleEvents, new Date(anchorYear, 0, 1), new Date(anchorYear + 1, 0, 1)),
+        ...visibleFeedEvents,
       ]),
-    [events, feedEvents, anchorYear]
+    [visibleEvents, visibleFeedEvents, anchorYear]
   );
   // Titolo, note e luogo degli eventi; titolo e note dei promemoria. Le serie
-  // compaiono una volta sola, alla prossima data. Con delle categorie scelte
-  // restano solo gli eventi di quelle categorie; i promemoria non ne hanno e
-  // spariscono.
+  // compaiono una volta sola, alla prossima data. Eventi e promemoria arrivano
+  // già filtrati per categoria (con un filtro acceso non ci sono promemoria).
   const calQuery = calSearch.trim();
   const searchResults = useMemo(() => {
-    if (!calQuery && searchCats.length === 0) return null;
+    if (!calQuery) return null;
     const fold = (x) => String(x ?? "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
     const q = fold(calQuery);
     const now = Date.now();
     const window = [new Date(now), new Date(now + 400 * 86400000)];
-    const foundEvents = events
-      .filter((e) => searchCats.length === 0 || searchCats.includes(categoryInfo(e.categoryRaw).value))
-      .filter((e) => !q || [e.title, e.notes, e.location].some((f) => fold(f).includes(q)))
+    const foundEvents = visibleEvents
+      .filter((e) => [e.title, e.notes, e.location].some((f) => fold(f).includes(q)))
       .map((e) => {
         const next = e.recurrenceRaw && e.recurrenceRaw !== "none" ? expandEvents([e], ...window)[0] : null;
         return { event: e, millis: (next ?? e).startDate?.toMillis?.() ?? 0 };
@@ -644,12 +723,9 @@ export default function Calendario() {
     return {
       upcoming: foundEvents.filter((x) => x.millis >= now).sort((a, b) => a.millis - b.millis),
       past: foundEvents.filter((x) => x.millis < now).sort((a, b) => b.millis - a.millis),
-      reminders:
-        searchCats.length > 0
-          ? []
-          : reminders.filter((todo) => !q || [todo.title, todo.notes].some((f) => fold(f).includes(q))),
+      reminders: visibleReminders.filter((todo) => [todo.title, todo.notes].some((f) => fold(f).includes(q))),
     };
-  }, [calQuery, searchCats, events, reminders]);
+  }, [calQuery, visibleEvents, visibleReminders]);
 
   const fmtResultDate = (millis) =>
     new Intl.DateTimeFormat(locale === "en" ? "en-US" : "it-IT", {
@@ -766,6 +842,23 @@ export default function Calendario() {
           </div>
         )}
         <button
+          className={"cal-add cal-search-btn" + (filterActive ? " active" : "")}
+          onClick={toggleCategoryFilter}
+          title={t.calendar.filterByCategory}
+          aria-label={t.calendar.filterByCategory}
+          aria-pressed={filterActive}
+        >
+          <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true">
+            <path
+              d="M4 6h16M7 12h10M10 18h4"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="2.2"
+              strokeLinecap="round"
+            />
+          </svg>
+        </button>
+        <button
           className={"cal-add cal-search-btn" + (searchOpen ? " active" : "")}
           onClick={() => (searchOpen ? closeSearch() : setSearchOpen(true))}
           title={t.calendar.searchOpen}
@@ -779,37 +872,40 @@ export default function Calendario() {
       </div>
 
       {searchOpen && (
-        <>
-          <div className="cal-search-row">
-            <input
-              className="kb-list-search"
-              placeholder={t.calendar.searchPlaceholder}
-              value={calSearch}
-              autoFocus
-              onChange={(e) => setCalSearch(e.target.value)}
-              onKeyDown={(e) => e.key === "Escape" && closeSearch()}
-            />
-            <button className="cal-search-cancel" onClick={closeSearch}>
-              {t.calendar.searchCancel}
-            </button>
-          </div>
-          <div className="cal-search-cats">
-            {CATEGORIES.map((c) => {
-              const on = searchCats.includes(c.value);
-              return (
-                <button
-                  key={c.value}
-                  className={"cat-chip" + (on ? " active" : "")}
-                  style={on ? { borderColor: c.color, background: `${c.color}22` } : null}
-                  aria-pressed={on}
-                  onClick={() => toggleSearchCat(c.value)}
-                >
-                  <span>{c.icon}</span> {t.calendar.categories[c.value]}
-                </button>
-              );
-            })}
-          </div>
-        </>
+        <div className="cal-search-row">
+          <input
+            className="kb-list-search"
+            placeholder={t.calendar.searchPlaceholder}
+            value={calSearch}
+            autoFocus
+            onChange={(e) => setCalSearch(e.target.value)}
+            onKeyDown={(e) => e.key === "Escape" && closeSearch()}
+          />
+          <button className="cal-search-cancel" onClick={closeSearch}>
+            {t.calendar.searchCancel}
+          </button>
+        </div>
+      )}
+
+      {/* Le stesse capsule del form dell'evento, a selezione multipla. Le
+          condividono ricerca e viste: finché c'è un filtro acceso restano qui. */}
+      {showsCategoryFilter && (
+        <div className="cal-search-cats">
+          {CATEGORIES.map((c) => {
+            const on = categoryFilter.includes(c.value);
+            return (
+              <button
+                key={c.value}
+                className={"cat-chip" + (on ? " active" : "")}
+                style={on ? { borderColor: c.color, background: `${c.color}22` } : null}
+                aria-pressed={on}
+                onClick={() => toggleCategory(c.value)}
+              >
+                <span>{c.icon}</span> {t.calendar.categories[c.value]}
+              </button>
+            );
+          })}
+        </div>
       )}
 
       <div className="cal-heading">
@@ -860,6 +956,7 @@ export default function Calendario() {
       {view === "day" && (
         <TimeGridView
           days={[anchor]}
+          focusDay={anchor}
           events={displayEvents}
           remindersOn={remindersOn}
           onSelectEvent={openEvent}
@@ -874,6 +971,7 @@ export default function Calendario() {
       {view === "week" && (
         <TimeGridView
           days={weekDays(anchor, weekStart)}
+          focusDay={selectedDate}
           events={displayEvents}
           remindersOn={remindersOn}
           onSelectEvent={openEvent}
