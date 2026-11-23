@@ -21,6 +21,7 @@ import { useTodos } from "../hooks/useTodos";
 import { useTodoLists } from "../hooks/useTodoLists";
 import { useChildren } from "../hooks/useChildren";
 import {
+  CATEGORIES,
   HOUR_HEIGHT,
   addDays,
   calendarDays,
@@ -524,8 +525,14 @@ export default function Calendario() {
   // La ricerca si apre dalla lente in alto a destra, come in Calendario di
   // Apple, invece di occupare sempre una riga sotto la barra.
   const [searchOpen, setSearchOpen] = useState(false);
+  // Le categorie scelte nelle capsule sotto il campo (le stesse del form
+  // dell'evento). Vuoto = tutte; da sole elencano gli eventi di quelle categorie.
+  const [searchCats, setSearchCats] = useState([]);
+  const toggleSearchCat = (value) =>
+    setSearchCats((cur) => (cur.includes(value) ? cur.filter((v) => v !== value) : [...cur, value]));
   const closeSearch = () => {
     setCalSearch("");
+    setSearchCats([]);
     setSearchOpen(false);
   };
   // Da un link dell'assistente: `/calendario?apri=<id>` porta al giorno e apre l'evento.
@@ -617,16 +624,19 @@ export default function Calendario() {
     [events, feedEvents, anchorYear]
   );
   // Titolo, note e luogo degli eventi; titolo e note dei promemoria. Le serie
-  // compaiono una volta sola, alla prossima data.
+  // compaiono una volta sola, alla prossima data. Con delle categorie scelte
+  // restano solo gli eventi di quelle categorie; i promemoria non ne hanno e
+  // spariscono.
   const calQuery = calSearch.trim();
   const searchResults = useMemo(() => {
-    if (!calQuery) return null;
+    if (!calQuery && searchCats.length === 0) return null;
     const fold = (x) => String(x ?? "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
     const q = fold(calQuery);
     const now = Date.now();
     const window = [new Date(now), new Date(now + 400 * 86400000)];
     const foundEvents = events
-      .filter((e) => [e.title, e.notes, e.location].some((f) => fold(f).includes(q)))
+      .filter((e) => searchCats.length === 0 || searchCats.includes(categoryInfo(e.categoryRaw).value))
+      .filter((e) => !q || [e.title, e.notes, e.location].some((f) => fold(f).includes(q)))
       .map((e) => {
         const next = e.recurrenceRaw && e.recurrenceRaw !== "none" ? expandEvents([e], ...window)[0] : null;
         return { event: e, millis: (next ?? e).startDate?.toMillis?.() ?? 0 };
@@ -634,9 +644,12 @@ export default function Calendario() {
     return {
       upcoming: foundEvents.filter((x) => x.millis >= now).sort((a, b) => a.millis - b.millis),
       past: foundEvents.filter((x) => x.millis < now).sort((a, b) => b.millis - a.millis),
-      reminders: reminders.filter((todo) => [todo.title, todo.notes].some((f) => fold(f).includes(q))),
+      reminders:
+        searchCats.length > 0
+          ? []
+          : reminders.filter((todo) => !q || [todo.title, todo.notes].some((f) => fold(f).includes(q))),
     };
-  }, [calQuery, events, reminders]);
+  }, [calQuery, searchCats, events, reminders]);
 
   const fmtResultDate = (millis) =>
     new Intl.DateTimeFormat(locale === "en" ? "en-US" : "it-IT", {
@@ -766,19 +779,37 @@ export default function Calendario() {
       </div>
 
       {searchOpen && (
-        <div className="cal-search-row">
-          <input
-            className="kb-list-search"
-            placeholder={t.calendar.searchPlaceholder}
-            value={calSearch}
-            autoFocus
-            onChange={(e) => setCalSearch(e.target.value)}
-            onKeyDown={(e) => e.key === "Escape" && closeSearch()}
-          />
-          <button className="cal-search-cancel" onClick={closeSearch}>
-            {t.calendar.searchCancel}
-          </button>
-        </div>
+        <>
+          <div className="cal-search-row">
+            <input
+              className="kb-list-search"
+              placeholder={t.calendar.searchPlaceholder}
+              value={calSearch}
+              autoFocus
+              onChange={(e) => setCalSearch(e.target.value)}
+              onKeyDown={(e) => e.key === "Escape" && closeSearch()}
+            />
+            <button className="cal-search-cancel" onClick={closeSearch}>
+              {t.calendar.searchCancel}
+            </button>
+          </div>
+          <div className="cal-search-cats">
+            {CATEGORIES.map((c) => {
+              const on = searchCats.includes(c.value);
+              return (
+                <button
+                  key={c.value}
+                  className={"cat-chip" + (on ? " active" : "")}
+                  style={on ? { borderColor: c.color, background: `${c.color}22` } : null}
+                  aria-pressed={on}
+                  onClick={() => toggleSearchCat(c.value)}
+                >
+                  <span>{c.icon}</span> {t.calendar.categories[c.value]}
+                </button>
+              );
+            })}
+          </div>
+        </>
       )}
 
       <div className="cal-heading">

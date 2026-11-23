@@ -732,6 +732,20 @@
   margin: 0;
 }
 
+/* Capsule di categoria sotto il campo di ricerca: una riga che scorre. */
+.cal-search-cats {
+  display: flex;
+  gap: 6px;
+  overflow-x: auto;
+  margin: 0 0 6px;
+  padding-bottom: 2px;
+}
+
+.cal-search-cats .cat-chip {
+  flex-shrink: 0;
+  white-space: nowrap;
+}
+
 .cal-search-cancel {
   border: none;
   background: transparent;
