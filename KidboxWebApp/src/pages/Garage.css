@@ -107,3 +107,22 @@
   color: var(--muted);
   font-weight: 600;
 }
+
+/* Riga di scadenza: è un pulsante che apre il modulo. */
+button.gar-deadline {
+  width: 100%;
+  background: none;
+  border-width: 1px 0 0;
+  border-radius: 0;
+  padding: 10px 0 0;
+  font: inherit;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.gar-repeat {
+  display: block;
+  font-size: 12px;
+  opacity: 0.75;
+}

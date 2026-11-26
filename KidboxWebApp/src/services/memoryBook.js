@@ -22,6 +22,7 @@ import { noteHtmlToText } from "./noteHtml";
 import { buildHealthContext, responseLanguageName } from "./healthContext";
 import { loadFamilyHealth } from "./health";
 import { listenGarage } from "./vehicles";
+import { DEADLINE_LABELS_IT, repeatIt, vehicleDeadlines } from "./vehicleDeadlines";
 import { loadWorkSnapshot, parseDay as parseWorkDay, WORK_KIND } from "./work";
 import { listenPets } from "./pets";
 import { listenHome } from "./homeItems";
@@ -916,10 +917,11 @@ export function buildMemoryBook(s, { allowance = null, appendix = null, locale =
         v.currentKm != null && `${v.currentKm} km`,
       ].filter(Boolean);
       if (facts.length) lines.push(facts.join(" · "));
-      [["Assicurazione", v.insuranceExpiryDate], ["Revisione", v.revisionExpiryDate], ["Bollo", v.taxExpiryDate], ["Tagliando", v.nextServiceDate]]
-        .forEach(([label, date]) => {
-          if (date) lines.push(`- ${label}: ${fmtDate(date)}${date < now ? " ⚠️ PASSATA" : ""}`);
-        });
+      vehicleDeadlines(v, now).forEach((d) => {
+        const label = DEADLINE_LABELS_IT[d.kind] || clip(d.title, 80) || "Scadenza";
+        const repeats = d.repeat ? ` (si ripete ${repeatIt(d.repeat)})` : "";
+        lines.push(`- ${label}: ${fmtDate(d.date)}${d.date < now ? " ⚠️ PASSATA" : ""}${repeats}`);
+      });
       if (v.lastServiceDate) lines.push(`- Ultimo tagliando: ${fmtDate(v.lastServiceDate)}`);
       if (v.notes?.trim()) lines.push(`Note: ${clip(v.notes.trim(), 200)}`);
       lines.push(...attachmentLines(`vehicle:${v.id}`));

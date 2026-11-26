@@ -10,6 +10,7 @@ import {
   garageFolderId,
   listenGarage,
   saveVehicle,
+  saveVehicleDeadline,
   saveVehicleEvent,
   vehicleEventTag,
   vehicleTag,
@@ -18,6 +19,8 @@ import { fetchDocumentBlob, uploadDocument } from "../services/documents";
 import { ensureFolder, listenTaggedDocuments } from "../services/attachments";
 import { formatAmount } from "../expenseCategories";
 import VehicleModal from "../components/VehicleModal";
+import VehicleDeadlineModal from "../components/VehicleDeadlineModal";
+import { isPastDay, vehicleDeadlines } from "../services/vehicleDeadlines";
 import VehicleEventModal from "../components/VehicleEventModal";
 import "./Garage.css";
 import { useOpenParam } from "../hooks/useOpenParam";
@@ -39,6 +42,7 @@ export default function Garage() {
   useOpenParam((id) => vehicles.find((x) => x.id === id), (x) => setSelectedId(x.id));
   const [editingVehicle, setEditingVehicle] = useState(null);
   const [editingEvent, setEditingEvent] = useState(null);
+  const [editingDeadline, setEditingDeadline] = useState(null);
   const [pendingTag, setPendingTag] = useState(null);
   const [eventSearch, setEventSearch] = useState("");
 
@@ -105,23 +109,28 @@ export default function Garage() {
 
   const state = (millis) => {
     if (!millis) return null;
-    if (millis < now) return "expired";
+    // Per giorni: la scadenza di oggi non è ancora scaduta.
+    if (isPastDay(millis, now)) return "expired";
     if (millis - now < 60 * 24 * 60 * 60 * 1000) return "soon";
     return null;
   };
 
-  /** Le tre scadenze del veicolo, per la copertina e il dettaglio. */
-  const deadlines = (v) => [
-    { label: g.insurance, date: v.insuranceExpiryDate },
-    { label: g.revision, date: v.revisionExpiryDate },
-    { label: g.tax, date: v.taxExpiryDate },
-    { label: g.nextService, date: v.nextServiceDate },
-  ];
+  /** Le scadenze del veicolo, fisse e libere, alla prossima data. */
+  const deadlines = (v) =>
+    vehicleDeadlines(v, now).map((d) => ({
+      ...d,
+      label:
+        d.kind === "custom"
+          ? d.title || g.deadlineFallback
+          : g[d.kind === "service" ? "nextService" : d.kind],
+    }));
 
-  const nextDeadline = (v) =>
-    deadlines(v)
-      .filter((d) => d.date)
-      .sort((a, b) => a.date - b.date)[0] || null;
+  const nextDeadline = (v) => deadlines(v)[0] || null;
+
+  const repeatLabel = (rule) =>
+    rule.every === 1
+      ? { day: g.repeatDaily, week: g.repeatWeekly, month: g.repeatMonthly, year: g.repeatYearly }[rule.unit]
+      : g.everyN[rule.unit](rule.every);
 
   const removeVehicle = async (id) => {
     if (!window.confirm(g.confirmDelete)) return;
@@ -271,20 +280,36 @@ export default function Garage() {
             <Row label={g.vin} value={selected.vin} />
             <Row label={g.currentKm} value={selected.currentKm != null ? `${selected.currentKm} km` : null} />
 
-            {deadlines(selected)
-              .filter((d) => d.date)
-              .map((d) => {
-                const st = state(d.date);
-                return (
-                  <div key={d.label} className="pw-detail-row">
-                    <span className="pw-detail-label">{d.label}</span>
-                    <span className={"pw-detail-value gar-due" + (st ? " " + st : "")}>
-                      {fmt(d.date)}
-                      {st === "expired" ? ` · ${g.expiredLabel}` : st === "soon" ? ` · ${g.expiringLabel}` : ""}
-                    </span>
-                  </div>
-                );
-              })}
+            <h3 className="an-section">
+              {g.deadlines}
+              <button
+                className="an-add-event"
+                onClick={() => setEditingDeadline({ vehicleId: selected.id, kind: "custom", customId: null, isEditing: false })}
+              >
+                + {g.newDeadline}
+              </button>
+            </h3>
+            {deadlines(selected).length === 0 && <p className="pw-hint">{g.noDeadlines}</p>}
+            {deadlines(selected).map((d) => {
+              const st = state(d.date);
+              return (
+                <button
+                  key={d.key}
+                  type="button"
+                  className="pw-detail-row gar-deadline"
+                  onClick={() =>
+                    setEditingDeadline({ vehicleId: selected.id, kind: d.kind, customId: d.customId, isEditing: true })
+                  }
+                >
+                  <span className="pw-detail-label">{d.label}</span>
+                  <span className={"pw-detail-value gar-due" + (st ? " " + st : "")}>
+                    {fmt(d.date)}
+                    {st === "expired" ? ` · ${g.expiredLabel}` : st === "soon" ? ` · ${g.expiringLabel}` : ""}
+                    {d.repeat && <span className="gar-repeat">↻ {repeatLabel(d.repeat)}</span>}
+                  </span>
+                </button>
+              );
+            })}
 
             <Row label={g.lastService} value={fmt(selected.lastServiceDate)} />
             <Row label={g.notes} value={selected.notes} />
@@ -368,6 +393,25 @@ export default function Garage() {
           locale={locale}
           onSave={(vehicle) => saveVehicle({ familyId: currentFamilyId, userId: user.uid, vehicle })}
           onClose={() => setEditingVehicle(null)}
+        />
+      )}
+
+      {editingDeadline && vehicles.some((v) => v.id === editingDeadline.vehicleId) && (
+        <VehicleDeadlineModal
+          vehicle={vehicles.find((v) => v.id === editingDeadline.vehicleId)}
+          target={editingDeadline}
+          onSave={(kind, values) =>
+            saveVehicleDeadline({
+              familyId: currentFamilyId,
+              userId: user.uid,
+              // Il veicolo di adesso, non quello di quando si è aperto il modulo.
+              vehicle: vehicles.find((v) => v.id === editingDeadline.vehicleId),
+              kind,
+              customId: editingDeadline.customId,
+              values,
+            })
+          }
+          onClose={() => setEditingDeadline(null)}
         />
       )}
 

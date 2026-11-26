@@ -9,6 +9,9 @@
  * Spese di famiglia nella categoria «automobile», con la regola condivisa in
  * `linkedExpense.js` (la stessa di scontrini e scadenze di casa).
  *
+ * Le scadenze libere stanno in `customDeadlines` (nome cifrato in `titleEnc`),
+ * la ripetizione delle quattro fisse in `deadlineRepeats`.
+ *
  * Gli allegati sono documenti marcati `vehicle:{id}` e `vehicleEvent:{id}`.
  */
 import {
@@ -24,7 +27,9 @@ import {
 import { db } from "../firebase";
 import { deleteLinkedExpense, syncLinkedExpense } from "./linkedExpense";
 import { contentCreated } from "./analytics";
-import { listenSecure, sealForWrite, sectionWriteKey } from "./sectionCrypto";
+import { listenSecure, sealForWrite, sectionKey, sectionWriteKey } from "./sectionCrypto";
+import { openCustomDeadlines, sealCustomDeadlines } from "./vehicleDeadlineCrypto";
+import { encodeRepeat, FIXED_FIELDS, FIXED_KINDS } from "./vehicleDeadlines";
 
 const vehiclesCol = (familyId) => collection(db, "families", familyId, "vehicles");
 const eventsCol = (familyId) => collection(db, "families", familyId, "vehicleEvents");
@@ -96,6 +101,9 @@ function readVehicle(snap) {
     currentKm: typeof d.currentKm === "number" ? d.currentKm : null,
     notes: d.notes || null,
     photoURL: d.photoURL || null,
+    // Null = campo assente: non si riscrive.
+    customDeadlines: Array.isArray(d.customDeadlines) ? d.customDeadlines : null,
+    deadlineRepeats: d.deadlineRepeats || null,
     reminderEnabled: Boolean(d.reminderEnabled),
     reminderOffsets: Object.fromEntries(
       OFFSET_KEYS.map((k) => [k, Array.isArray(offsets[k]) ? offsets[k] : [...DEFAULT_OFFSETS]])
@@ -124,6 +132,8 @@ function readEvent(snap) {
 export function listenGarage({ familyId, onChange, onError }) {
   let vehicles = null;
   let events = null;
+  let vehicleSeq = 0;
+  let stopped = false;
   const emit = () => {
     if (vehicles === null || events === null) return;
     onChange({ vehicles, events });
@@ -133,8 +143,13 @@ export function listenGarage({ familyId, onChange, onError }) {
     query(vehiclesCol(familyId), where("isDeleted", "==", false)),
     "vehicles",
     familyId,
-    (docs) => {
-      vehicles = docs.map(readVehicle).sort((a, b) => a.name.localeCompare(b.name));
+    async (docs) => {
+      const mine = ++vehicleSeq;
+      // I nomi delle scadenze libere si decifrano a parte (non stanno in `secure`).
+      const list = await openCustomDeadlines(docs.map(readVehicle), () => sectionKey(familyId));
+      // Uno snapshot più nuovo, o lo stop, superano questo.
+      if (stopped || mine !== vehicleSeq) return;
+      vehicles = list.sort((a, b) => a.name.localeCompare(b.name));
       emit();
     },
     (err) => onError?.(err)
@@ -152,6 +167,7 @@ export function listenGarage({ familyId, onChange, onError }) {
   );
 
   return () => {
+    stopped = true;
     stopVehicles();
     stopEvents();
   };
@@ -191,6 +207,9 @@ export async function saveVehicle({ familyId, userId, vehicle }) {
     data.createdAt = serverTimestamp();
     data.createdBy = userId;
   }
+  // Solo se il chiamante le passa: assenti = restano come sono sul server.
+  if (vehicle.deadlineRepeats) data.deadlineRepeats = vehicle.deadlineRepeats;
+
   const ref = doc(vehiclesCol(familyId), id);
   const sealed = await sealForWrite("vehicles", data, await sectionWriteKey(familyId), ref);
   await setDoc(ref, sealed, { merge: true });
@@ -199,6 +218,61 @@ export async function saveVehicle({ familyId, userId, vehicle }) {
   if (isNew) contentCreated("home_vehicles");
 
   return id;
+}
+
+/** La mappa con tutte e quattro le chiavi ("" = non si ripete): in merge
+ *  Firestore fonde le mappe, e una chiave tolta resterebbe com'era. */
+export function withRepeat(repeats, kind, rule) {
+  const map = Object.fromEntries(FIXED_KINDS.map((k) => [k, repeats?.[k] || ""]));
+  map[kind] = encodeRepeat(rule);
+  return map;
+}
+
+/**
+ * Crea, modifica o elimina (`values` null) una scadenza. Scrive solo i campi
+ * delle scadenze: nome, targa e il resto, anche cifrato, non si toccano.
+ * `values`: `{ title, date, reminderOffsets, repeat }`.
+ */
+export async function saveVehicleDeadline({ familyId, userId, vehicle, kind, customId, values }) {
+  const patch = {};
+  const after = { ...vehicle };
+
+  if (kind === "custom") {
+    const current = vehicle.customDeadlines || [];
+    const previous = current.find((c) => c.id === customId);
+    const others = current.filter((c) => c.id !== customId);
+    if (values) {
+      const title = values.title.trim();
+      others.push({
+        id: previous?.id || crypto.randomUUID().toUpperCase(),
+        title,
+        // Nome illeggibile lasciato vuoto: si tiene il cifrato di prima.
+        titleEnc: title ? null : previous?.titleEnc || null,
+        date: values.date,
+        reminderOffsets: values.reminderOffsets,
+        repeatUnit: values.repeat?.unit || null,
+        repeatEvery: values.repeat?.every || null,
+      });
+    }
+    after.customDeadlines = others;
+    patch.customDeadlines = await sealCustomDeadlines(others, await sectionKey(familyId));
+  } else {
+    const field = FIXED_FIELDS[kind];
+    after[field] = values ? values.date : null;
+    patch[field] = tsOrNull(after[field]);
+    if (values) {
+      patch.reminderOffsets = { ...vehicle.reminderOffsets, [kind]: values.reminderOffsets };
+    }
+    if (values?.repeat || vehicle.deadlineRepeats) {
+      patch.deadlineRepeats = withRepeat(vehicle.deadlineRepeats, kind, values?.repeat || null);
+    }
+  }
+
+  patch.reminderEnabled =
+    FIXED_KINDS.some((k) => after[FIXED_FIELDS[k]]) || (after.customDeadlines || []).length > 0;
+  patch.updatedBy = userId;
+  patch.updatedAt = serverTimestamp();
+  await setDoc(doc(vehiclesCol(familyId), vehicle.id), patch, { merge: true });
 }
 
 export async function deleteVehicle({ familyId, userId, id }) {

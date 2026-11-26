@@ -21,6 +21,8 @@ import { loadFamilyKey } from "./familyKey";
 import { decryptString } from "./noteCrypto";
 import { openRows } from "./sectionCrypto";
 import { noteHtmlToText } from "./noteHtml";
+import { openCustomDeadlines } from "./vehicleDeadlineCrypto";
+import { DEADLINE_LABELS_IT, FIXED_FIELDS, vehicleDeadlines } from "./vehicleDeadlines";
 
 const DAYS_HORIZON = 14;
 
@@ -87,6 +89,15 @@ export async function buildSystemPrompt({ familyId, userId, familyName, members,
   // La chiave serve solo per note e chat. Se manca su questo dispositivo si
   // prosegue senza quelle due sezioni invece di far fallire tutto il contesto.
   const familyKey = await loadFamilyKey({ familyId, userId }).catch(() => null);
+
+  // Scadenze del garage: date in millisecondi e nomi liberi decifrati.
+  const garage = await openCustomDeadlines(
+    vehicles.map((v) => ({
+      ...v,
+      ...Object.fromEntries(Object.values(FIXED_FIELDS).map((f) => [f, toMillis(v[f])])),
+    })),
+    async () => familyKey
+  );
 
   const memberName = (uid) =>
     members.find((m) => m.id === uid || m.userId === uid)?.displayName || null;
@@ -217,16 +228,15 @@ export async function buildSystemPrompt({ familyId, userId, familyName, members,
   lines.push(
     section(
       "Garage (scadenze veicoli)",
-      vehicles
+      garage
         .flatMap((v) =>
-          [
-            ["assicurazione", v.insuranceExpiryDate],
-            ["revisione", v.revisionExpiryDate],
-            ["bollo", v.taxExpiryDate],
-            ["tagliando", v.nextServiceDate],
-          ]
-            .map(([label, value]) => ({ label, when: toMillis(value), name: v.name }))
-            .filter((d) => d.when && d.when >= now && d.when <= horizon + 180 * 86_400_000)
+          vehicleDeadlines(v, now)
+            .map((d) => ({
+              label: d.kind === "custom" ? d.title || "scadenza" : DEADLINE_LABELS_IT[d.kind].toLowerCase(),
+              when: d.date,
+              name: v.name,
+            }))
+            .filter((d) => d.when >= now && d.when <= horizon + 180 * 86_400_000)
         )
         .sort((a, b) => a.when - b.when)
         .slice(0, 15)

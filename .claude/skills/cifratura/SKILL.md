@@ -31,7 +31,7 @@ documento, e i client nuovi lo ricifrano leggendolo.
 (`title` in chiaro solo senza), indipendentemente dall'interruttore delle
 sezioni. Sta fuori da `secure` apposta: un'app senza il campo, riscrivendo il
 blob, lo perderebbe. Il client non scrive `customDeadlines` se la sua copia
-locale è nulla (mai viste). La web non le legge ancora.
+locale è nulla (mai viste). Sul web: `vehicleDeadlineCrypto.js`.
 
 Non cifrate, per scelta: le **richieste di famiglia** (01/10/2026), perché il
 server le legge per la push e per creare il to-do. (I to-do invece dal

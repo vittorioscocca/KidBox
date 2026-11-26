@@ -1,7 +1,8 @@
 import { useState } from "react";
 import Modal from "./Modal";
 import { useTranslation } from "../i18n/LocaleContext";
-import { ALLOWED_OFFSETS, defaultOffsets, FUELS, OFFSET_KEYS } from "../services/vehicles";
+import { ALLOWED_OFFSETS, defaultOffsets, FUELS, OFFSET_KEYS, withRepeat } from "../services/vehicles";
+import { FIXED_FIELDS, FIXED_KINDS } from "../services/vehicleDeadlines";
 
 const toDateInput = (millis) => (millis ? new Date(millis).toISOString().slice(0, 10) : "");
 const fromDateInput = (v) => (v ? new Date(v).getTime() : null);
@@ -49,10 +50,19 @@ export default function VehicleModal({ vehicle, locale, onSave, onClose }) {
     e.preventDefault();
     if (!form.name.trim()) return;
     setSaving(true);
+    // Scadenza svuotata: se ne va anche la sua ripetizione. La mappa si passa
+    // solo se cambia, altrimenti resta com'è sul server.
+    let repeats = null;
+    for (const kind of FIXED_KINDS) {
+      if (!form[FIXED_FIELDS[kind]] && vehicle?.deadlineRepeats?.[kind]) {
+        repeats = withRepeat(repeats || vehicle.deadlineRepeats, kind, null);
+      }
+    }
     try {
       await onSave({
         ...vehicle,
         ...form,
+        deadlineRepeats: repeats,
         name: form.name.trim(),
         licensePlate: form.licensePlate.trim().toUpperCase() || null,
         brand: form.brand.trim() || null,
