@@ -1,0 +1,24 @@
+<it-IT>
+• Garage: il + del veicolo crea un intervento o una scadenza, anche col nome che vuoi.
+• Le scadenze si ripetono ogni giorno, settimana, mese, anno o ogni N. Se vuoi l'avviso ogni anno, scegli «Ogni anno».
+• Calendario: filtri per categoria in tutte le viste, anche per gli eventi importati; Giorno e Settimana più leggibili.
+• To-do: chi riceve un'attività la vede in lista e ha la notifica.
+</it-IT>
+<en-US>
+• Garage: a vehicle's + now adds a service record or a deadline, with any name you like.
+• Deadlines can repeat daily, weekly, monthly, yearly or every N. For a yearly reminder, choose “Every year”.
+• Calendar: category filters in every view, imported events too; Day and Week are easier to read.
+• To-dos: whoever you assign a task to sees it in the list and gets notified.
+</en-US>
+<fr-FR>
+• Garage : le + du véhicule ajoute une intervention ou une échéance, au nom de votre choix.
+• Répétez les échéances chaque jour, semaine, mois, année ou tous les N. Pour un rappel annuel, choisissez « Tous les ans ».
+• Calendrier : filtres par catégorie dans toutes les vues, événements importés aussi ; Jour et Semaine plus lisibles.
+• Tâches : la personne assignée voit la tâche et reçoit la notification.
+</fr-FR>
+<es-ES>
+• Garaje: el + del vehículo añade una intervención o un vencimiento, con el nombre que quieras.
+• Los vencimientos se repiten cada día, semana, mes, año o cada N. Para un aviso anual, elige «Cada año».
+• Calendario: filtros por categoría en todas las vistas, también para eventos importados; Día y Semana más legibles.
+• Tareas: quien recibe una tarea la ve en la lista y recibe la notificación.
+</es-ES>
