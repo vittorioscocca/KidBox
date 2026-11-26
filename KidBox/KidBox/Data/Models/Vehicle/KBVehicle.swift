@@ -47,6 +47,9 @@ final class KBVehicle {
     var reminderId: String?
     /// JSON con gli offset (in giorni: 7/14/30) di preavviso selezionati per ciascuna scadenza. `nil` = default (7gg).
     var reminderOffsetsJson: String?
+    /// Scadenze libere (`VehicleCustomDeadline`) in JSON. `nil` = questo
+    /// dispositivo non le ha mai viste: non si scrive il campo su Firestore.
+    var customDeadlinesJson: String?
 
     var syncStateRaw: Int
     var lastSyncError: String?
@@ -82,7 +85,8 @@ final class KBVehicle {
         updatedBy: String,
         reminderEnabled: Bool = false,
         reminderId: String? = nil,
-        reminderOffsetsJson: String? = nil
+        reminderOffsetsJson: String? = nil,
+        customDeadlinesJson: String? = nil
     ) {
         self.id = id
         self.familyId = familyId
@@ -110,6 +114,7 @@ final class KBVehicle {
         self.reminderEnabled = reminderEnabled
         self.reminderId = reminderId
         self.reminderOffsetsJson = reminderOffsetsJson
+        self.customDeadlinesJson = customDeadlinesJson
         self.syncStateRaw = KBSyncState.pendingUpsert.rawValue
         self.lastSyncError = nil
     }

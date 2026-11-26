@@ -25,6 +25,7 @@ struct VehicleDetailView: View {
     @State private var showEdit = false
     @State private var showAddEvent = false
     @State private var showDeleteVehicle = false
+    @State private var deadlineTarget: VehicleDeadlineTarget?
 
     private var backgroundColor: Color {
         colorScheme == .dark
@@ -74,10 +75,16 @@ struct VehicleDetailView: View {
                     VStack(alignment: .leading, spacing: 20) {
                         header(v)
                         sectionHeader("Scadenze")
-                        deadline("Assicurazione", v.insuranceExpiryDate)
-                        deadline("Revisione", v.revisionExpiryDate)
-                        deadline("Bollo", v.taxExpiryDate)
-                        deadline("Prossimo tagliando", v.nextServiceDate)
+                        ForEach(VehicleDeadlineKind.fixed) { kind in
+                            deadline(Text(kind.title), kind.date(of: v)) {
+                                deadlineTarget = VehicleDeadlineTarget(kind: kind, isEditing: kind.date(of: v) != nil)
+                            }
+                        }
+                        ForEach(v.customDeadlines) { custom in
+                            deadline(Text(verbatim: custom.displayTitle), custom.date) {
+                                deadlineTarget = VehicleDeadlineTarget(kind: .custom, customId: custom.id, isEditing: true)
+                            }
+                        }
                         HStack(alignment: .center, spacing: 8) {
                             Text("Storico interventi")
                                 .font(.custom("Nunito", size: 13).weight(.semibold))
@@ -123,8 +130,17 @@ struct VehicleDetailView: View {
         .toolbar {
             ToolbarItemGroup(placement: .topBarTrailing) {
                 if vehicle != nil {
-                    Button { showAddEvent = true } label: { Image(systemName: "plus") }
-                        .tint(accentOrange)
+                    Menu {
+                        Button { showAddEvent = true } label: {
+                            Label("Nuovo intervento", systemImage: "wrench.and.screwdriver")
+                        }
+                        Button { deadlineTarget = VehicleDeadlineTarget(kind: .custom) } label: {
+                            Label("Nuova scadenza", systemImage: "calendar.badge.plus")
+                        }
+                    } label: {
+                        Image(systemName: "plus")
+                    }
+                    .tint(accentOrange)
                     Button { showEdit = true } label: { Image(systemName: "pencil") }
                     Button(role: .destructive) { showDeleteVehicle = true } label: {
                         Image(systemName: "trash")
@@ -137,6 +153,9 @@ struct VehicleDetailView: View {
         }
         .sheet(isPresented: $showAddEvent) {
             VehicleEventFormView(familyId: familyId, vehicleId: vehicleId, existing: nil)
+        }
+        .sheet(item: $deadlineTarget) { target in
+            if let v = vehicle { VehicleDeadlineFormView(vehicle: v, target: target) }
         }
         .alert("Eliminare questo veicolo?", isPresented: $showDeleteVehicle) {
             Button("Annulla", role: .cancel) {}
@@ -207,11 +226,18 @@ struct VehicleDetailView: View {
             .textCase(.uppercase)
     }
 
+    private func deadline(_ title: Text, _ date: Date?, onTap: @escaping () -> Void) -> some View {
+        Button(action: onTap) {
+            deadlineCard(title, date)
+        }
+        .buttonStyle(.plain)
+    }
+
     @ViewBuilder
-    private func deadline(_ title: LocalizedStringKey, _ date: Date?) -> some View {
+    private func deadlineCard(_ title: Text, _ date: Date?) -> some View {
         HStack {
             VStack(alignment: .leading, spacing: 4) {
-                Text(title).font(.caption).foregroundStyle(.secondary)
+                title.font(.caption).foregroundStyle(.secondary)
                 if let d = date {
                     Text(VehicleDetailView.df.string(from: d))
                         .font(.custom("Nunito", size: 16).weight(.semibold))
@@ -231,6 +257,7 @@ struct VehicleDetailView: View {
         }
         .padding()
         .background(cardBackground, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+        .contentShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
     }
 
     @ViewBuilder

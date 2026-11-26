@@ -26,6 +26,13 @@ interruttore ma **senza regola** per il testo letto dei documenti
 (`extractedTextEnc`): le build vecchie riscrivono il testo a ogni modifica del
 documento, e i client nuovi lo ricifrano leggendolo.
 
+**Scadenze libere del Garage** (`vehicles/{id}.customDeadlines[]`,
+26/11/2026): il nome è `titleEnc`, cifrato **sempre** quando c'è la chiave
+(`title` in chiaro solo senza), indipendentemente dall'interruttore delle
+sezioni. Sta fuori da `secure` apposta: un'app senza il campo, riscrivendo il
+blob, lo perderebbe. Il client non scrive `customDeadlines` se la sua copia
+locale è nulla (mai viste). La web non le legge ancora.
+
 Non cifrate, per scelta: le **richieste di famiglia** (01/10/2026), perché il
 server le legge per la push e per creare il to-do. (I to-do invece dal
 09/11/2026 sì: vedi «Cifratura delle sezioni» sotto.) Il link pubblico di una richiesta (`/r`) porta il token nel

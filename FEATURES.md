@@ -105,7 +105,7 @@ Legenda piano: **F** = incluso nel Free · **€** = richiede Pro o Max.
 | Funzione | Cosa fa | Piano |
 |---|---|---|
 | Casa | Elettrodomestici e beni (garanzia, manutenzione) + **scadenze e pagamenti** (bollette, tasse, contratti) | F |
-| Veicoli | Schede auto con scadenze **bollo, assicurazione, revisione** e interventi con costo e ricevuta | F |
+| Veicoli | Schede auto con scadenze **bollo, assicurazione, revisione, prossimo tagliando** e interventi con costo e ricevuta. Su **iOS e Android** (dal 26/11/2026) il «+» della scheda chiede **Nuovo intervento | Nuova scadenza**: la scadenza è una delle quattro fisse oppure **Altra**, col nome libero (bombola GPL, permesso ZTL…), con gli stessi preavvisi; le libere non si ripetono. Toccando una scadenza la si modifica o elimina. Le libere stanno in `customDeadlines` sul documento veicolo (nome cifrato in `titleEnc`); **sul web non si vedono ancora** (restano salvate: la web scrive in merge) | F |
 | Animali | Profili, eventi veterinari, allegati | F |
 
 ### Fuori casa

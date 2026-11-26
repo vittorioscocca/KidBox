@@ -287,6 +287,7 @@ extension SyncCenter {
                         existing.isDeleted = false
                         existing.reminderEnabled = dto.reminderEnabled
                         existing.reminderOffsetsJson = dto.reminderOffsetsJson
+                        existing.customDeadlinesJson = dto.customDeadlinesJson
                         existing.updatedAt = remoteTs
                         if let ub = dto.updatedBy, !ub.isEmpty { existing.updatedBy = ub }
                         if let cb = dto.createdBy, !cb.isEmpty { existing.createdBy = cb }
@@ -325,7 +326,8 @@ extension SyncCenter {
                             updatedBy: dto.updatedBy ?? "",
                             reminderEnabled: dto.reminderEnabled,
                             reminderId: nil,
-                            reminderOffsetsJson: dto.reminderOffsetsJson
+                            reminderOffsetsJson: dto.reminderOffsetsJson,
+                            customDeadlinesJson: dto.customDeadlinesJson
                         )
                         row.syncState = .synced
                         modelContext.insert(row)

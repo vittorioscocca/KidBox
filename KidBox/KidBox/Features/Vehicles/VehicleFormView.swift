@@ -169,7 +169,9 @@ struct VehicleFormView: View {
         let n = name.trimmingCharacters(in: .whitespacesAndNewlines)
         let year = Int(yearText.trimmingCharacters(in: .whitespacesAndNewlines))
         let km = Int(kmText.trimmingCharacters(in: .whitespacesAndNewlines))
+        // Le scadenze libere non stanno in questo form, ma tengono acceso il promemoria.
         let reminder = hasIns || hasRev || hasTax || hasService
+            || !(existing?.customDeadlines.isEmpty ?? true)
         let reminderOffsetsJson = VehicleReminderOffsets(
             insurance: Array(insOffsets).sorted(),
             revision: Array(revOffsets).sorted(),

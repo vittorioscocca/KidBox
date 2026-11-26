@@ -1131,6 +1131,10 @@ struct AgentMemoryBookBuilder {
                 guard let date else { continue }
                 lines.append("- \(label): \(fmtDate(date))\(date < now ? " ⚠️ PASSATA" : "")")
             }
+            for d in v.customDeadlines {
+                let name = d.title.isEmpty ? "Scadenza" : clip(d.title, 80)
+                lines.append("- \(name): \(fmtDate(d.date))\(d.date < now ? " ⚠️ PASSATA" : "")")
+            }
             if let last = v.lastServiceDate { lines.append("- Ultimo tagliando: \(fmtDate(last))") }
             if let n = v.notes?.trimmingCharacters(in: .whitespacesAndNewlines), !n.isEmpty { lines.append("Note: \(clip(n, 200))") }
             lines += attachmentLines("vehicle:\(v.id)", allowance: docAllowance)

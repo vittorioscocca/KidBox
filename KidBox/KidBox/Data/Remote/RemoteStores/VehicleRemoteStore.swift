@@ -37,6 +37,7 @@ struct VehicleRemoteDTO {
     let updatedBy: String?
     let reminderEnabled: Bool
     let reminderOffsetsJson: String?
+    let customDeadlinesJson: String?
 }
 
 enum VehicleRemoteChange {
@@ -115,6 +116,11 @@ final class VehicleRemoteStore {
         data["currentKm"] = item.currentKm as Any
         data["notes"] = item.notes as Any
         data["photoURL"] = item.photoURL as Any
+        // `nil` = scadenze libere mai viste qui: scrivere [] cancellerebbe
+        // quelle create da un altro membro.
+        if item.customDeadlinesJson != nil {
+            data["customDeadlines"] = item.customDeadlines.map { $0.firestoreMap(familyId: item.familyId) }
+        }
 
         if isNew { data["createdBy"] = item.createdBy.isEmpty ? uid : item.createdBy }
 
@@ -212,7 +218,10 @@ final class VehicleRemoteStore {
                         reminderEnabled: d["reminderEnabled"] as? Bool ?? false,
                         reminderOffsetsJson: VehicleReminderOffsets(
                             firestoreMap: Self.parseReminderOffsetsMap(d["reminderOffsets"])
-                        ).encoded()
+                        ).encoded(),
+                        customDeadlinesJson: VehicleCustomDeadline
+                            .list(fromFirestore: d["customDeadlines"], familyId: familyId)
+                            .map { VehicleCustomDeadline.encodeList($0) }
                     )
 
                     switch diff.type {

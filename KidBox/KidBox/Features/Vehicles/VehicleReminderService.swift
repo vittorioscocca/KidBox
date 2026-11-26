@@ -75,18 +75,29 @@ final class VehicleReminderService {
         // `titleKey` porta dentro anche il tipo di scadenza: tenendolo come
         // argomento già tradotto resterebbe congelato alla lingua di quando il
         // promemoria è stato armato.
-        let specs: [(key: String, titleKey: String, date: Date?)] = [
+        typealias Spec = (key: String, titleKey: String, titleArgs: [KBNotificationLocalization.Arg],
+                          date: Date?, offsets: [Int])
+        let fixed: [(key: String, titleKey: String, date: Date?)] = [
             ("insurance", "Promemoria: Assicurazione: %@", vehicle.insuranceExpiryDate),
             ("revision", "Promemoria: Revisione: %@", vehicle.revisionExpiryDate),
             ("tax", "Promemoria: Bollo: %@", vehicle.taxExpiryDate),
             ("service", "Promemoria: Prossimo tagliando: %@", vehicle.nextServiceDate),
         ]
+        var specs: [Spec] = fixed.map {
+            ($0.key, $0.titleKey, [.text(label)], $0.date, offsets.offsets(forKind: $0.key))
+        }
+        specs += vehicle.customDeadlines.map { deadline -> Spec in
+            let name: KBNotificationLocalization.Arg =
+                deadline.title.isEmpty ? .localized("Scadenza") : .text(deadline.title)
+            return ("custom_\(deadline.id)", "Promemoria: %@: %@", [name, .text(label)],
+                    deadline.date, deadline.reminderOffsets)
+        }
 
         for spec in specs {
             guard let deadline = spec.date else { continue }
             let startOfDeadline = calendar.startOfDay(for: deadline)
 
-            for days in offsets.offsets(forKind: spec.key) {
+            for days in spec.offsets {
                 guard let fireDay = calendar.date(byAdding: .day, value: -days, to: startOfDeadline) else { continue }
                 var comps = calendar.dateComponents([.year, .month, .day], from: fireDay)
                 comps.hour = 9
@@ -98,7 +109,7 @@ final class VehicleReminderService {
                 await scheduleOne(
                     identifier: "vehicle.\(vehicle.id).\(spec.key).offset\(days)",
                     titleKey: spec.titleKey,
-                    titleArgs: [.text(label)],
+                    titleArgs: spec.titleArgs,
                     bodyKey: Self.offsetBodyKey(days: days),
                     familyId: vehicle.familyId,
                     vehicleId: vehicle.id,
