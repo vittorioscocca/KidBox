@@ -38,6 +38,7 @@ struct VehicleRemoteDTO {
     let reminderEnabled: Bool
     let reminderOffsetsJson: String?
     let customDeadlinesJson: String?
+    let deadlineRepeatsJson: String?
 }
 
 enum VehicleRemoteChange {
@@ -79,6 +80,13 @@ final class VehicleRemoteStore {
         return result
     }
 
+    private static func encodeRepeats(_ raw: Any?) -> String? {
+        guard let map = raw as? [String: Any],
+              let data = try? JSONEncoder().encode(map.compactMapValues { $0 as? String })
+        else { return nil }
+        return String(data: data, encoding: .utf8)
+    }
+
     // MARK: - Upsert
 
     func upsert(item: KBVehicle) async throws {
@@ -116,6 +124,9 @@ final class VehicleRemoteStore {
         data["currentKm"] = item.currentKm as Any
         data["notes"] = item.notes as Any
         data["photoURL"] = item.photoURL as Any
+        if item.deadlineRepeatsJson != nil {
+            data["deadlineRepeats"] = item.deadlineRepeats
+        }
         // `nil` = scadenze libere mai viste qui: scrivere [] cancellerebbe
         // quelle create da un altro membro.
         if item.customDeadlinesJson != nil {
@@ -221,7 +232,8 @@ final class VehicleRemoteStore {
                         ).encoded(),
                         customDeadlinesJson: VehicleCustomDeadline
                             .list(fromFirestore: d["customDeadlines"], familyId: familyId)
-                            .map { VehicleCustomDeadline.encodeList($0) }
+                            .map { VehicleCustomDeadline.encodeList($0) },
+                        deadlineRepeatsJson: Self.encodeRepeats(d["deadlineRepeats"])
                     )
 
                     switch diff.type {

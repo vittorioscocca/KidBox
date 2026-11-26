@@ -47,6 +47,56 @@ enum VehicleDeadlineKind: String, CaseIterable, Identifiable {
     }
 }
 
+/// Le scelte del menu «Ripeti».
+private enum VehicleRepeatChoice: String, CaseIterable, Identifiable {
+    case never, daily, weekly, monthly, yearly, custom
+
+    var id: String { rawValue }
+
+    var title: LocalizedStringKey {
+        switch self {
+        case .never: return "Non si ripete"
+        case .daily: return "Ogni giorno"
+        case .weekly: return "Ogni settimana"
+        case .monthly: return "Ogni mese"
+        case .yearly: return "Ogni anno"
+        case .custom: return "Personalizzata"
+        }
+    }
+
+    var presetUnit: VehicleDeadlineRecurrence.Unit? {
+        switch self {
+        case .daily: return .day
+        case .weekly: return .week
+        case .monthly: return .month
+        case .yearly: return .year
+        case .never, .custom: return nil
+        }
+    }
+
+    init(_ rule: VehicleDeadlineRecurrence?) {
+        guard let rule else { self = .never; return }
+        guard rule.every == 1 else { self = .custom; return }
+        switch rule.unit {
+        case .day: self = .daily
+        case .week: self = .weekly
+        case .month: self = .monthly
+        case .year: self = .yearly
+        }
+    }
+}
+
+private extension VehicleDeadlineRecurrence.Unit {
+    var pickerTitle: LocalizedStringKey {
+        switch self {
+        case .day: return "Giorni"
+        case .week: return "Settimane"
+        case .month: return "Mesi"
+        case .year: return "Anni"
+        }
+    }
+}
+
 /// Cosa apre il form: una scadenza nuova o una già scritta.
 struct VehicleDeadlineTarget: Identifiable {
     let id = UUID()
@@ -68,6 +118,9 @@ struct VehicleDeadlineFormView: View {
     @State private var date: Date
     @State private var offsets: Set<Int>
     @State private var showDelete = false
+    @State private var repeatChoice: VehicleRepeatChoice
+    @State private var everyText: String
+    @State private var unit: VehicleDeadlineRecurrence.Unit
 
     init(vehicle: KBVehicle, target: VehicleDeadlineTarget) {
         self.vehicle = vehicle
@@ -78,6 +131,9 @@ struct VehicleDeadlineFormView: View {
         _name = State(initialValue: custom?.title ?? "")
         _date = State(initialValue: initial.date)
         _offsets = State(initialValue: initial.offsets)
+        _repeatChoice = State(initialValue: VehicleRepeatChoice(initial.recurrence))
+        _everyText = State(initialValue: String(initial.recurrence?.every ?? 2))
+        _unit = State(initialValue: initial.recurrence?.unit ?? .month)
     }
 
     private var backgroundColor: Color {
@@ -92,7 +148,21 @@ struct VehicleDeadlineFormView: View {
         vehicle.customDeadlines.first { $0.id == target.customId }
     }
 
+    /// Intervallo della ripetizione personalizzata, se scritto bene.
+    private var customEvery: Int? {
+        guard let n = Int(everyText.trimmingCharacters(in: .whitespaces)), (1...999).contains(n) else { return nil }
+        return n
+    }
+
+    private var recurrence: VehicleDeadlineRecurrence? {
+        if repeatChoice == .custom {
+            return customEvery.map { VehicleDeadlineRecurrence(unit: unit, every: $0) }
+        }
+        return repeatChoice.presetUnit.map { VehicleDeadlineRecurrence(unit: $0) }
+    }
+
     private var canSave: Bool {
+        if repeatChoice == .custom && customEvery == nil { return false }
         guard kind == .custom else { return true }
         // Nome che non si apre (manca la chiave): la data si può cambiare lo stesso.
         return !name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || existingCustom?.titleEnc != nil
@@ -115,6 +185,25 @@ struct VehicleDeadlineFormView: View {
                         Text(kind.title)
                     }
                     DatePicker("Scadenza", selection: $date, displayedComponents: .date)
+                    Picker("Ripeti", selection: $repeatChoice) {
+                        ForEach(VehicleRepeatChoice.allCases) { choice in
+                            Text(choice.title).tag(choice)
+                        }
+                    }
+                    if repeatChoice == .custom {
+                        HStack {
+                            Text("Ogni")
+                            TextField("2", text: $everyText)
+                                .keyboardType(.numberPad)
+                                .multilineTextAlignment(.trailing)
+                            Picker("Unità", selection: $unit) {
+                                ForEach(VehicleDeadlineRecurrence.Unit.allCases) { u in
+                                    Text(u.pickerTitle).tag(u)
+                                }
+                            }
+                            .labelsHidden()
+                        }
+                    }
                     VehicleReminderOffsetPicker(selected: $offsets, accentColor: accentOrange)
                 } footer: {
                     if !target.isEditing && kind.date(of: vehicle) != nil {
@@ -144,6 +233,9 @@ struct VehicleDeadlineFormView: View {
                 let values = Self.values(of: newKind, vehicle: vehicle, custom: nil)
                 date = values.date
                 offsets = values.offsets
+                repeatChoice = VehicleRepeatChoice(values.recurrence)
+                everyText = String(values.recurrence?.every ?? 2)
+                unit = values.recurrence?.unit ?? .month
             }
             .alert("Eliminare questa scadenza?", isPresented: $showDelete) {
                 Button("Annulla", role: .cancel) {}
@@ -153,13 +245,15 @@ struct VehicleDeadlineFormView: View {
     }
 
     private static func values(of kind: VehicleDeadlineKind, vehicle: KBVehicle,
-                               custom: VehicleCustomDeadline?) -> (date: Date, offsets: Set<Int>) {
-        if let custom { return (custom.date, Set(custom.reminderOffsets)) }
+                               custom: VehicleCustomDeadline?)
+        -> (date: Date, offsets: Set<Int>, recurrence: VehicleDeadlineRecurrence?) {
+        if let custom { return (custom.date, Set(custom.reminderOffsets), custom.recurrence) }
         guard let current = kind.date(of: vehicle) else {
-            return (Date(), Set(VehicleReminderOffsets.defaultOffsets))
+            return (Date(), Set(VehicleReminderOffsets.defaultOffsets), nil)
         }
         let saved = VehicleReminderOffsets.decode(json: vehicle.reminderOffsetsJson)
-        return (current, Set(saved.offsets(forKind: kind.rawValue)))
+        return (current, Set(saved.offsets(forKind: kind.rawValue)),
+                vehicle.recurrence(forKind: kind.rawValue))
     }
 
     private func save() {
@@ -171,13 +265,17 @@ struct VehicleDeadlineFormView: View {
                 list[index].title = title
                 list[index].date = date
                 list[index].reminderOffsets = sorted
+                list[index].recurrence = recurrence
                 if !title.isEmpty { list[index].titleEnc = nil }
             } else {
-                list.append(VehicleCustomDeadline(title: title, date: date, reminderOffsets: sorted))
+                var created = VehicleCustomDeadline(title: title, date: date, reminderOffsets: sorted)
+                created.recurrence = recurrence
+                list.append(created)
             }
             vehicle.customDeadlines = list
         } else {
             kind.setDate(date, on: vehicle)
+            vehicle.setRecurrence(recurrence, forKind: kind.rawValue)
             var saved = VehicleReminderOffsets.decode(json: vehicle.reminderOffsetsJson)
             switch kind {
             case .insurance: saved.insurance = sorted
@@ -196,6 +294,7 @@ struct VehicleDeadlineFormView: View {
             vehicle.customDeadlines = vehicle.customDeadlines.filter { $0.id != target.customId }
         } else {
             kind.setDate(nil, on: vehicle)
+            vehicle.setRecurrence(nil, forKind: kind.rawValue)
         }
         persist()
     }

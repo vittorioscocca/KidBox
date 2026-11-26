@@ -192,6 +192,10 @@ struct VehicleFormView: View {
             ex.revisionExpiryDate = hasRev ? revDate : nil
             ex.taxExpiryDate = hasTax ? taxDate : nil
             ex.nextServiceDate = hasService ? serviceDate : nil
+            // Scadenza spenta: se ne va anche la sua ripetizione.
+            for (kind, on) in [("insurance", hasIns), ("revision", hasRev), ("tax", hasTax), ("service", hasService)] where !on {
+                ex.setRecurrence(nil, forKind: kind)
+            }
             ex.currentKm = km
             ex.notes = notes.trimmedNil
             ex.reminderEnabled = reminder

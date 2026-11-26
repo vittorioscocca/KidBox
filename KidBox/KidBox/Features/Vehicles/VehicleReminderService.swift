@@ -76,7 +76,7 @@ final class VehicleReminderService {
         // argomento già tradotto resterebbe congelato alla lingua di quando il
         // promemoria è stato armato.
         typealias Spec = (key: String, titleKey: String, titleArgs: [KBNotificationLocalization.Arg],
-                          date: Date?, offsets: [Int])
+                          date: Date?, offsets: [Int], recurrence: VehicleDeadlineRecurrence?)
         let fixed: [(key: String, titleKey: String, date: Date?)] = [
             ("insurance", "Promemoria: Assicurazione: %@", vehicle.insuranceExpiryDate),
             ("revision", "Promemoria: Revisione: %@", vehicle.revisionExpiryDate),
@@ -84,39 +84,52 @@ final class VehicleReminderService {
             ("service", "Promemoria: Prossimo tagliando: %@", vehicle.nextServiceDate),
         ]
         var specs: [Spec] = fixed.map {
-            ($0.key, $0.titleKey, [.text(label)], $0.date, offsets.offsets(forKind: $0.key))
+            ($0.key, $0.titleKey, [.text(label)], $0.date, offsets.offsets(forKind: $0.key),
+             vehicle.recurrence(forKind: $0.key))
         }
         specs += vehicle.customDeadlines.map { deadline -> Spec in
             let name: KBNotificationLocalization.Arg =
                 deadline.title.isEmpty ? .localized("Scadenza") : .text(deadline.title)
             return ("custom_\(deadline.id)", "Promemoria: %@: %@", [name, .text(label)],
-                    deadline.date, deadline.reminderOffsets)
+                    deadline.date, deadline.reminderOffsets, deadline.recurrence)
         }
 
+        let now = Date()
         for spec in specs {
-            guard let deadline = spec.date else { continue }
-            let startOfDeadline = calendar.startOfDay(for: deadline)
+            guard let anchor = spec.date else { continue }
+            // Le ripetute: solo le prossime occorrenze, perché iOS tiene poche
+            // notifiche in coda. La finestra si riapre al rientro in app.
+            let window = spec.recurrence == nil ? 1 : (spec.recurrence?.unit == .day ? 7 : 2)
+            // Due in più: l'occorrenza di oggi può avere l'avviso già passato.
+            let deadlines = spec.recurrence?.occurrences(anchor: anchor, from: now, count: window + 2,
+                                                         calendar: calendar) ?? [anchor]
 
-            for days in spec.offsets {
-                guard let fireDay = calendar.date(byAdding: .day, value: -days, to: startOfDeadline) else { continue }
-                var comps = calendar.dateComponents([.year, .month, .day], from: fireDay)
-                comps.hour = 9
-                comps.minute = 0
-                // Scadenza già passata: niente avviso finché l'utente non aggiorna
-                // la data. Stesso comportamento del client Android.
-                guard let fireDate = calendar.date(from: comps), fireDate > Date() else { continue }
+            for days in VehicleDeadlineRecurrence.usableOffsets(spec.offsets, spec.recurrence) {
+                var scheduled = 0
+                for deadline in deadlines where scheduled < window {
+                    let startOfDeadline = calendar.startOfDay(for: deadline)
+                    guard let fireDay = calendar.date(byAdding: .day, value: -days, to: startOfDeadline) else { continue }
+                    var comps = calendar.dateComponents([.year, .month, .day], from: fireDay)
+                    comps.hour = 9
+                    comps.minute = 0
+                    // Avviso già passato: senza ripetizione non c'è altro finché
+                    // l'utente non aggiorna la data.
+                    guard let fireDate = calendar.date(from: comps), fireDate > now else { continue }
+                    let suffix = scheduled == 0 ? "" : ".n\(scheduled)"
+                    scheduled += 1
 
-                await scheduleOne(
-                    identifier: "vehicle.\(vehicle.id).\(spec.key).offset\(days)",
-                    titleKey: spec.titleKey,
-                    titleArgs: spec.titleArgs,
-                    bodyKey: Self.offsetBodyKey(days: days),
-                    familyId: vehicle.familyId,
-                    vehicleId: vehicle.id,
-                    kind: spec.key,
-                    slot: "offset\(days)",
-                    components: comps
-                )
+                    await scheduleOne(
+                        identifier: "vehicle.\(vehicle.id).\(spec.key).offset\(days)\(suffix)",
+                        titleKey: spec.titleKey,
+                        titleArgs: spec.titleArgs,
+                        bodyKey: Self.offsetBodyKey(days: days),
+                        familyId: vehicle.familyId,
+                        vehicleId: vehicle.id,
+                        kind: spec.key,
+                        slot: "offset\(days)",
+                        components: comps
+                    )
+                }
             }
         }
     }

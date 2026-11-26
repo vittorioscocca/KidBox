@@ -50,6 +50,9 @@ final class KBVehicle {
     /// Scadenze libere (`VehicleCustomDeadline`) in JSON. `nil` = questo
     /// dispositivo non le ha mai viste: non si scrive il campo su Firestore.
     var customDeadlinesJson: String?
+    /// Ripetizione delle quattro scadenze fisse: JSON `{"tax": "year:1", …}`.
+    /// `nil` = mai impostata né vista: non si scrive il campo su Firestore.
+    var deadlineRepeatsJson: String?
 
     var syncStateRaw: Int
     var lastSyncError: String?
@@ -86,7 +89,8 @@ final class KBVehicle {
         reminderEnabled: Bool = false,
         reminderId: String? = nil,
         reminderOffsetsJson: String? = nil,
-        customDeadlinesJson: String? = nil
+        customDeadlinesJson: String? = nil,
+        deadlineRepeatsJson: String? = nil
     ) {
         self.id = id
         self.familyId = familyId
@@ -115,6 +119,7 @@ final class KBVehicle {
         self.reminderId = reminderId
         self.reminderOffsetsJson = reminderOffsetsJson
         self.customDeadlinesJson = customDeadlinesJson
+        self.deadlineRepeatsJson = deadlineRepeatsJson
         self.syncStateRaw = KBSyncState.pendingUpsert.rawValue
         self.lastSyncError = nil
     }

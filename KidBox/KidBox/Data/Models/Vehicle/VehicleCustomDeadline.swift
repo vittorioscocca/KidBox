@@ -22,6 +22,18 @@ struct VehicleCustomDeadline: Codable, Identifiable, Equatable {
     var reminderOffsets: [Int]
     /// Valorizzato solo se il nome cifrato non si è aperto: si riscrive com'era.
     var titleEnc: String?
+    var repeatUnit: String? = nil
+    var repeatEvery: Int? = nil
+
+    var recurrence: VehicleDeadlineRecurrence? {
+        get { VehicleDeadlineRecurrence(unit: repeatUnit, every: repeatEvery) }
+        set {
+            repeatUnit = newValue?.unit.rawValue
+            repeatEvery = newValue?.every
+        }
+    }
+
+    var upcomingDate: Date { VehicleDeadlineRecurrence.upcoming(date, recurrence) }
 
     var displayTitle: String { title.isEmpty ? String(localized: "Scadenza") : title }
 
@@ -62,7 +74,9 @@ struct VehicleCustomDeadline: Codable, Identifiable, Equatable {
             let offsets = (map["reminderOffsets"] as? [Any])?.compactMap { ($0 as? NSNumber)?.intValue }
                 ?? VehicleReminderOffsets.defaultOffsets
             return VehicleCustomDeadline(id: id, title: title, date: date,
-                                         reminderOffsets: offsets, titleEnc: unreadable)
+                                         reminderOffsets: offsets, titleEnc: unreadable,
+                                         repeatUnit: map["repeatUnit"] as? String,
+                                         repeatEvery: (map["repeatEvery"] as? NSNumber)?.intValue)
         }
     }
 
@@ -72,6 +86,10 @@ struct VehicleCustomDeadline: Codable, Identifiable, Equatable {
             "date": Timestamp(date: date),
             "reminderOffsets": reminderOffsets,
         ]
+        if let recurrence {
+            map["repeatUnit"] = recurrence.unit.rawValue
+            map["repeatEvery"] = recurrence.every
+        }
         if title.isEmpty {
             if let titleEnc { map["titleEnc"] = titleEnc }
         } else if let uid = Auth.auth().currentUser?.uid,
@@ -87,8 +105,39 @@ struct VehicleCustomDeadline: Codable, Identifiable, Equatable {
 extension KBVehicle {
     /// Scadenze libere, dalla più vicina.
     var customDeadlines: [VehicleCustomDeadline] {
-        get { VehicleCustomDeadline.decodeList(customDeadlinesJson).sorted { $0.date < $1.date } }
+        get { VehicleCustomDeadline.decodeList(customDeadlinesJson).sorted { $0.upcomingDate < $1.upcomingDate } }
         set { customDeadlinesJson = VehicleCustomDeadline.encodeList(newValue) }
+    }
+
+    // MARK: Ripetizione delle scadenze fisse
+
+    static let fixedDeadlineKinds = ["insurance", "revision", "tax", "service"]
+
+    var deadlineRepeats: [String: String] {
+        guard let data = deadlineRepeatsJson?.data(using: .utf8),
+              let map = try? JSONDecoder().decode([String: String].self, from: data)
+        else { return [:] }
+        return map
+    }
+
+    func recurrence(forKind kind: String) -> VehicleDeadlineRecurrence? {
+        VehicleDeadlineRecurrence(encoded: deadlineRepeats[kind])
+    }
+
+    /// Scrive sempre tutte e quattro le chiavi ("" = non si ripete): Firestore
+    /// in merge fonde le mappe, e una chiave tolta resterebbe com'era.
+    func setRecurrence(_ rule: VehicleDeadlineRecurrence?, forKind kind: String) {
+        guard rule != nil || deadlineRepeatsJson != nil else { return }
+        var map = deadlineRepeats
+        for key in Self.fixedDeadlineKinds where map[key] == nil { map[key] = "" }
+        map[kind] = rule?.encoded ?? ""
+        guard let data = try? JSONEncoder().encode(map) else { return }
+        deadlineRepeatsJson = String(data: data, encoding: .utf8)
+    }
+
+    /// La prossima data di una scadenza fissa, tenendo conto della ripetizione.
+    func upcomingDate(_ anchor: Date?, kind: String) -> Date? {
+        anchor.map { VehicleDeadlineRecurrence.upcoming($0, recurrence(forKind: kind)) }
     }
 
     var hasAnyDeadline: Bool {

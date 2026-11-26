@@ -76,12 +76,14 @@ struct VehicleDetailView: View {
                         header(v)
                         sectionHeader("Scadenze")
                         ForEach(VehicleDeadlineKind.fixed) { kind in
-                            deadline(Text(kind.title), kind.date(of: v)) {
+                            deadline(Text(kind.title), v.upcomingDate(kind.date(of: v), kind: kind.rawValue),
+                                     recurrence: v.recurrence(forKind: kind.rawValue)) {
                                 deadlineTarget = VehicleDeadlineTarget(kind: kind, isEditing: kind.date(of: v) != nil)
                             }
                         }
                         ForEach(v.customDeadlines) { custom in
-                            deadline(Text(verbatim: custom.displayTitle), custom.date) {
+                            deadline(Text(verbatim: custom.displayTitle), custom.upcomingDate,
+                                     recurrence: custom.recurrence) {
                                 deadlineTarget = VehicleDeadlineTarget(kind: .custom, customId: custom.id, isEditing: true)
                             }
                         }
@@ -226,15 +228,16 @@ struct VehicleDetailView: View {
             .textCase(.uppercase)
     }
 
-    private func deadline(_ title: Text, _ date: Date?, onTap: @escaping () -> Void) -> some View {
+    private func deadline(_ title: Text, _ date: Date?, recurrence: VehicleDeadlineRecurrence?,
+                          onTap: @escaping () -> Void) -> some View {
         Button(action: onTap) {
-            deadlineCard(title, date)
+            deadlineCard(title, date, recurrence: recurrence)
         }
         .buttonStyle(.plain)
     }
 
     @ViewBuilder
-    private func deadlineCard(_ title: Text, _ date: Date?) -> some View {
+    private func deadlineCard(_ title: Text, _ date: Date?, recurrence: VehicleDeadlineRecurrence?) -> some View {
         HStack {
             VStack(alignment: .leading, spacing: 4) {
                 title.font(.caption).foregroundStyle(.secondary)
@@ -244,6 +247,11 @@ struct VehicleDetailView: View {
                     Text(KidBoxUrgency.label(days: KidBoxUrgency.daysRemaining(to: d)))
                         .font(.caption.weight(.medium))
                         .foregroundStyle(KidBoxUrgency.color(days: KidBoxUrgency.daysRemaining(to: d)))
+                    if let recurrence {
+                        Label(recurrence.localizedSummary, systemImage: "repeat")
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
+                    }
                 } else {
                     Text("—").foregroundStyle(.tertiary)
                 }

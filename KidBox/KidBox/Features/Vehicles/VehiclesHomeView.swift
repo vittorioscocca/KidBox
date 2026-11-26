@@ -152,11 +152,11 @@ struct VehiclesHomeView: View {
 
     private func nextExpiryBadge(_ v: KBVehicle) -> (text: String, color: Color)? {
         var pairs: [(Date, String)] = []
-        if let d = v.insuranceExpiryDate { pairs.append((d, String(localized: "Assicurazione"))) }
-        if let d = v.revisionExpiryDate { pairs.append((d, String(localized: "Revisione"))) }
-        if let d = v.taxExpiryDate { pairs.append((d, String(localized: "Bollo"))) }
-        if let d = v.nextServiceDate { pairs.append((d, String(localized: "Prossimo tagliando"))) }
-        pairs += v.customDeadlines.map { ($0.date, $0.displayTitle) }
+        if let d = v.upcomingDate(v.insuranceExpiryDate, kind: "insurance") { pairs.append((d, String(localized: "Assicurazione"))) }
+        if let d = v.upcomingDate(v.revisionExpiryDate, kind: "revision") { pairs.append((d, String(localized: "Revisione"))) }
+        if let d = v.upcomingDate(v.taxExpiryDate, kind: "tax") { pairs.append((d, String(localized: "Bollo"))) }
+        if let d = v.upcomingDate(v.nextServiceDate, kind: "service") { pairs.append((d, String(localized: "Prossimo tagliando"))) }
+        pairs += v.customDeadlines.map { ($0.upcomingDate, $0.displayTitle) }
         guard let first = pairs.min(by: { $0.0 < $1.0 }) else { return nil }
         let days = KidBoxUrgency.daysRemaining(to: first.0)
         let color = KidBoxUrgency.color(days: days)

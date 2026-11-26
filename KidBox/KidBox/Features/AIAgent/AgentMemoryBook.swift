@@ -1127,13 +1127,16 @@ struct AgentMemoryBookBuilder {
             if let y = v.year { facts.append("anno \(y)") }
             if let km = v.currentKm { facts.append("\(km) km") }
             if !facts.isEmpty { lines.append(facts.joined(separator: " · ")) }
-            for (label, date) in [("Assicurazione", v.insuranceExpiryDate), ("Revisione", v.revisionExpiryDate), ("Bollo", v.taxExpiryDate), ("Tagliando", v.nextServiceDate)] {
-                guard let date else { continue }
-                lines.append("- \(label): \(fmtDate(date))\(date < now ? " ⚠️ PASSATA" : "")")
+            for (label, kind, anchor) in [("Assicurazione", "insurance", v.insuranceExpiryDate), ("Revisione", "revision", v.revisionExpiryDate), ("Bollo", "tax", v.taxExpiryDate), ("Tagliando", "service", v.nextServiceDate)] {
+                guard let date = v.upcomingDate(anchor, kind: kind) else { continue }
+                let repeats = v.recurrence(forKind: kind).map { " (si ripete \($0.italianSummary))" } ?? ""
+                lines.append("- \(label): \(fmtDate(date))\(date < now ? " ⚠️ PASSATA" : "")\(repeats)")
             }
             for d in v.customDeadlines {
                 let name = d.title.isEmpty ? "Scadenza" : clip(d.title, 80)
-                lines.append("- \(name): \(fmtDate(d.date))\(d.date < now ? " ⚠️ PASSATA" : "")")
+                let date = d.upcomingDate
+                let repeats = d.recurrence.map { " (si ripete \($0.italianSummary))" } ?? ""
+                lines.append("- \(name): \(fmtDate(date))\(date < now ? " ⚠️ PASSATA" : "")\(repeats)")
             }
             if let last = v.lastServiceDate { lines.append("- Ultimo tagliando: \(fmtDate(last))") }
             if let n = v.notes?.trimmingCharacters(in: .whitespacesAndNewlines), !n.isEmpty { lines.append("Note: \(clip(n, 200))") }
