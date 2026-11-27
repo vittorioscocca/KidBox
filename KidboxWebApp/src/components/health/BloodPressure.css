@@ -340,8 +340,85 @@
   padding: 0 16px;
 }
 
-.modal-panel .bp-history {
+.modal-panel .bp-history,
+.bp-collapsible .bp-history {
   padding: 0;
+  margin: 0;
+}
+
+.bp-collapsible {
+  padding-top: 0;
+  padding-bottom: 0;
+}
+
+.bp-collapsible .bp-history {
+  border-top: 1px solid var(--border);
+}
+
+.bp-history-toggle {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  padding: 15px 0;
+  border: none;
+  background: none;
+  color: var(--accent);
+  font-family: inherit;
+  font-size: 0.9rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.bp-chevron {
+  font-size: 1.2rem;
+  line-height: 1;
+  transition: transform 0.2s ease;
+}
+
+.bp-chevron.open {
+  transform: rotate(180deg);
+}
+
+/* ── Condivisione del rapporto ──────────────────────────────────────────── */
+
+.bp-share {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: 100%;
+  padding: 18px 0 0;
+  color: var(--text);
+  font-family: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.bp-share svg {
+  max-width: 100%;
+}
+
+.bp-thumb-sheet {
+  filter: drop-shadow(0 4px 7px rgba(0, 0, 0, 0.2));
+}
+
+.bp-share-text {
+  align-self: stretch;
+  padding: 14px 16px;
+  font-size: 0.88rem;
+  line-height: 1.45;
+  color: var(--muted);
+}
+
+.bp-share-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  align-self: stretch;
+  padding: 15px 16px;
+  border-top: 1px solid var(--border);
+  font-size: 0.95rem;
 }
 
 .bp-history li + li {

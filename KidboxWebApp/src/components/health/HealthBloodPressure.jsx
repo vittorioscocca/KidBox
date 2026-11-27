@@ -12,6 +12,7 @@ import BloodPressureEntryModal from "./BloodPressureEntryModal";
 import BloodPressureSession from "./BloodPressureSession";
 import BloodPressurePlanModal from "./BloodPressurePlanModal";
 import BloodPressureReportModal from "./BloodPressureReportModal";
+import BloodPressureShareCard from "./BloodPressureShareCard";
 import {
   createBloodPressurePlan, deleteBloodPressureEntry, endBloodPressurePlan,
   saveBloodPressureEntry, updateBloodPressurePlan,
@@ -32,6 +33,8 @@ export default function HealthBloodPressure({
   const [selectedBucket, setSelectedBucket] = useState(null);
   const [bucketList, setBucketList] = useState(null); // { title, start, end }
   const [sheet, setSheet] = useState(null); // { type, entry?, plan? }
+  // L'elenco parte chiuso: la scheda mostra grafico e medie, le misurazioni si aprono a richiesta.
+  const [historyOpen, setHistoryOpen] = useState(false);
 
   /** Le fasce di colore sono quelle degli adulti: sui figli il grafico resta neutro. */
   const colorsByCategory = subject.kind !== "child";
@@ -107,12 +110,6 @@ export default function HealthBloodPressure({
   return (
     <div className="sa-page bp-page">
       <ModuleHeader title={w.title} onBack={onBack} backLabel={h.back}>
-        <button
-          className="sa-back" disabled={bpEntries.length === 0}
-          onClick={() => setSheet({ type: "report" })}
-        >
-          {w.exportReport}
-        </button>
         <button className="pw-btn-primary" onClick={() => setSheet({ type: "entry", entry: null })}>
           + {w.insert}
         </button>
@@ -244,8 +241,23 @@ export default function HealthBloodPressure({
       {periodEntries.length > 0 && (
         <>
           <h3 className="bp-heading">{w.readingsTitle}</h3>
-          <ul className="bp-card bp-history">{periodEntries.map(renderRow)}</ul>
+          <div className="bp-card bp-collapsible">
+            <button
+              type="button" className="bp-history-toggle" aria-expanded={historyOpen}
+              onClick={() => setHistoryOpen((open) => !open)}
+            >
+              {historyOpen ? w.hideReadings : w.showReadings(periodEntries.length)}
+              <span className={"bp-chevron" + (historyOpen ? " open" : "")} aria-hidden="true">⌄</span>
+            </button>
+            {historyOpen && <ul className="bp-history">{periodEntries.map(renderRow)}</ul>}
+          </div>
         </>
+      )}
+
+      {/* Vale per tutte le misurazioni, non solo per il periodo a schermo: il
+          rapporto chiede il suo. */}
+      {bpEntries.length > 0 && (
+        <BloodPressureShareCard w={w} onShare={() => setSheet({ type: "report" })} />
       )}
 
       <p className="bp-note bp-disclaimer">{w.disclaimer}</p>

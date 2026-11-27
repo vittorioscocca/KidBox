@@ -16,7 +16,14 @@ const it = {
   insert: "Inserisci misurazione",
   createProgram: "Crea programma",
   program: "Programma",
-  exportReport: "Esporta rapporto",
+  showReadings: (n) => `Mostra le misurazioni (${n})`,
+  hideReadings: "Nascondi le misurazioni",
+  share: {
+    title: "Condividi rapporto sulla pressione",
+    text:
+      "Il PDF si crea sul tuo dispositivo, con medie, valori più alti e tutte le misurazioni. Sei tu a mandarlo al medico, all'allenatore o a un familiare.",
+    row: "Condividi il rapporto completo",
+  },
   periodAria: "Periodo del grafico",
   periods: { week: "Settimana", month: "Mese", year: "Anno" },
   prevPeriod: "Periodo precedente",
@@ -198,7 +205,14 @@ const en = {
   insert: "Enter reading",
   createProgram: "Create program",
   program: "Program",
-  exportReport: "Export report",
+  showReadings: (n) => `Show readings (${n})`,
+  hideReadings: "Hide readings",
+  share: {
+    title: "Share your blood pressure report",
+    text:
+      "The PDF is created on your device, with averages, highest values and every reading. You decide whether to send it to your doctor, your trainer or a family member.",
+    row: "Share the full report",
+  },
   periodAria: "Chart period",
   periods: { week: "Week", month: "Month", year: "Year" },
   prevPeriod: "Previous period",
@@ -378,7 +392,14 @@ const fr = {
   insert: "Saisir une mesure",
   createProgram: "Créer un programme",
   program: "Programme",
-  exportReport: "Exporter le rapport",
+  showReadings: (n) => `Afficher les mesures (${n})`,
+  hideReadings: "Masquer les mesures",
+  share: {
+    title: "Partager le rapport de tension",
+    text:
+      "Le PDF est créé sur votre appareil, avec les moyennes, les valeurs les plus élevées et toutes les mesures. C'est vous qui l'envoyez à votre médecin, à votre coach ou à un proche.",
+    row: "Partager le rapport complet",
+  },
   periodAria: "Période du graphique",
   periods: { week: "Semaine", month: "Mois", year: "Année" },
   prevPeriod: "Période précédente",
@@ -560,7 +581,14 @@ const es = {
   insert: "Introducir medición",
   createProgram: "Crear programa",
   program: "Programa",
-  exportReport: "Exportar informe",
+  showReadings: (n) => `Mostrar las mediciones (${n})`,
+  hideReadings: "Ocultar las mediciones",
+  share: {
+    title: "Compartir el informe de tensión",
+    text:
+      "El PDF se crea en tu dispositivo, con promedios, valores más altos y todas las mediciones. Tú decides si enviarlo a tu médico, a tu entrenador o a un familiar.",
+    row: "Compartir el informe completo",
+  },
   periodAria: "Periodo del gráfico",
   periods: { week: "Semana", month: "Mes", year: "Año" },
   prevPeriod: "Periodo anterior",
