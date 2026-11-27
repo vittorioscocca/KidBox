@@ -74,6 +74,50 @@
         }
       }
     },
+    "Condividi il rapporto completo" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Share the full report"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Compartir el informe completo"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Partager le rapport complet"
+          }
+        }
+      }
+    },
+    "Condividi rapporto sulla pressione" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Share your blood pressure report"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Compartir el informe de tensión"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Partager le rapport de tension"
+          }
+        }
+      }
+    },
     "Elimina scadenza" : {
       "localizations" : {
         "en" : {
@@ -136,6 +180,28 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Facultatif. Ex. : café il y a 30 minutes, vélo il y a une heure"
+          }
+        }
+      }
+    },
+    "Il PDF si crea sul tuo dispositivo, con medie, valori più alti e tutte le misurazioni. Sei tu a mandarlo al medico, all'allenatore o a un familiare." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The PDF is created on your device, with averages, highest values and every reading. You decide whether to send it to your doctor, your trainer or a family member."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El PDF se crea en tu dispositivo, con promedios, valores más altos y todas las mediciones. Tú decides si enviarlo a tu médico, a tu entrenador o a un familiar."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le PDF est créé sur votre appareil, avec les moyennes, les valeurs les plus élevées et toutes les mesures. C'est vous qui l'envoyez à votre médecin, à votre coach ou à un proche."
           }
         }
       }
@@ -334,6 +400,50 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Modifier l'échéance"
+          }
+        }
+      }
+    },
+    "Mostra le misurazioni (%lld)" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Show readings (%lld)"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mostrar las mediciones (%lld)"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Afficher les mesures (%lld)"
+          }
+        }
+      }
+    },
+    "Nascondi le misurazioni" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hide readings"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ocultar las mediciones"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Masquer les mesures"
           }
         }
       }

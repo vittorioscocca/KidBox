@@ -29,6 +29,8 @@ struct BloodPressureView: View {
     @State private var offset = 0
     @State private var sheet: Sheet?
     @State private var didAutoStart = false
+    /// L'elenco parte chiuso: la scheda mostra grafico e medie, le misurazioni si aprono a richiesta.
+    @State private var historyExpanded = false
     @State private var selectedBucketId: Int?
     @State private var listRoute: BPBucketListRoute?
     @State private var healthAuto = true
@@ -115,6 +117,12 @@ struct BloodPressureView: View {
                     historyBlock
                 }
 
+                // Vale per tutte le misurazioni, non solo per il periodo a schermo:
+                // il rapporto chiede il suo.
+                if !entries.isEmpty {
+                    BloodPressureReportShareCard { sheet = .report }
+                }
+
                 Text("I valori servono a tenere traccia, non sono una diagnosi. Per qualunque dubbio parla con il medico.")
                     .font(.caption)
                     .foregroundStyle(.secondary)
@@ -136,13 +144,6 @@ struct BloodPressureView: View {
         .navigationTitle("Pressione")
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
-            ToolbarItem(placement: .topBarTrailing) {
-                Button { sheet = .report } label: {
-                    Image(systemName: "square.and.arrow.up")
-                }
-                .disabled(entries.isEmpty)
-                .accessibilityLabel(Text("Esporta rapporto"))
-            }
             ToolbarItem(placement: .topBarTrailing) {
                 Menu {
                     Button { sheet = .session } label: {
@@ -512,16 +513,44 @@ struct BloodPressureView: View {
             Text("Misurazioni")
                 .font(.title3.bold())
                 .padding(.top, 6)
-            VStack(spacing: 0) {
-                ForEach(Array(periodEntries.enumerated()), id: \.element.id) { index, entry in
-                    historyRow(entry)
-                    if index < periodEntries.count - 1 { Divider() }
+            LazyVStack(spacing: 0) {
+                historyToggle
+                if historyExpanded {
+                    ForEach(periodEntries) { entry in
+                        Divider()
+                        historyRow(entry)
+                    }
                 }
             }
             .padding(.horizontal, 16)
             .background(RoundedRectangle(cornerRadius: 16).fill(KBTheme.cardBackground(colorScheme)))
         }
         .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
+    private var historyToggle: some View {
+        Button {
+            withAnimation(.snappy) { historyExpanded.toggle() }
+        } label: {
+            HStack {
+                Group {
+                    if historyExpanded {
+                        Text("Nascondi le misurazioni")
+                    } else {
+                        Text("Mostra le misurazioni (\(periodEntries.count))")
+                    }
+                }
+                .font(.subheadline.weight(.semibold))
+                Spacer()
+                Image(systemName: "chevron.down")
+                    .font(.caption.weight(.semibold))
+                    .rotationEffect(.degrees(historyExpanded ? 180 : 0))
+            }
+            .foregroundStyle(KBTheme.tint)
+            .padding(.vertical, 15)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
     }
 
     private func historyRow(_ entry: KBBloodPressureEntry) -> some View {
