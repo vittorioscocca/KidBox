@@ -17,8 +17,11 @@ enum BloodPressureRepository {
 
     // MARK: Misurazioni
 
+    /// `id` si passa solo per le misurazioni importate da Apple Salute, che lo
+    /// derivano dalla misura (`BloodPressureHealthImport.idPrefix`).
     @discardableResult
     static func createEntry(
+        id: String = UUID().uuidString,
         familyId: String,
         childId: String,
         measuredAt: Date,
@@ -28,6 +31,7 @@ enum BloodPressureRepository {
         context: ModelContext
     ) -> KBBloodPressureEntry {
         let entry = KBBloodPressureEntry(
+            id: id,
             familyId: familyId,
             childId: childId,
             measuredAt: measuredAt,

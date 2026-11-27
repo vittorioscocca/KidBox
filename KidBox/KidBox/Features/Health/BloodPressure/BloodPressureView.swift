@@ -13,6 +13,7 @@ struct BloodPressureView: View {
 
     @Environment(\.modelContext) private var modelContext
     @Environment(\.colorScheme) private var colorScheme
+    @Environment(\.scenePhase) private var scenePhase
 
     let familyId: String
     let childId: String
@@ -30,6 +31,9 @@ struct BloodPressureView: View {
     @State private var didAutoStart = false
     @State private var selectedBucketId: Int?
     @State private var listRoute: BPBucketListRoute?
+    @State private var healthAuto = true
+    @State private var healthImporting = false
+    @State private var healthOutcome: BloodPressureHealthSync.Outcome?
 
     private enum Sheet: Identifiable {
         case newEntry
@@ -98,6 +102,10 @@ struct BloodPressureView: View {
 
                 planCard
 
+                if BloodPressureHealthSync.isAvailable(childId: childId) {
+                    healthCard
+                }
+
                 if let summary {
                     averagesCard(summary)
                     highestCard(summary)
@@ -122,6 +130,7 @@ struct BloodPressureView: View {
             await SyncCenter.shared.forceRefreshHealth(
                 .bloodPressure, familyId: familyId, childId: childId, modelContext: modelContext
             )
+            await importFromHealth()
         }
         .background(KBTheme.background(colorScheme).ignoresSafeArea())
         .navigationTitle("Pressione")
@@ -193,6 +202,17 @@ struct BloodPressureView: View {
                 didAutoStart = true
                 sheet = .session
             }
+            healthAuto = BloodPressureHealthSync.isEnabled
+            // Con un foglio aperto non fa niente: riparte quando si chiude.
+            Task { await importFromHealth() }
+        }
+        // Dopo una misurazione (guidata o a mano) e al ritorno dall'app del
+        // misuratore le misure nuove arrivano senza riaprire la scheda.
+        .onChange(of: sheet?.id) { _, id in
+            if id == nil { Task { await importFromHealth() } }
+        }
+        .onChange(of: scenePhase) { _, phase in
+            if phase == .active { Task { await importFromHealth() } }
         }
         .onDisappear { SyncCenter.shared.stopBloodPressureRealtime() }
     }
@@ -260,6 +280,67 @@ struct BloodPressureView: View {
                     .background(Capsule().fill(KBTheme.cardBackground(colorScheme)))
             }
         }
+    }
+
+    // MARK: Apple Salute
+
+    private var healthCard: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Toggle(isOn: Binding(
+                get: { healthAuto },
+                set: { value in
+                    healthAuto = value
+                    BloodPressureHealthSync.isEnabled = value
+                    healthOutcome = nil
+                    if value { Task { await importFromHealth() } }
+                }
+            )) {
+                Label("Importa da Apple Salute", systemImage: "heart.circle")
+                    .font(.subheadline.weight(.semibold))
+            }
+            .tint(KBTheme.tint)
+
+            Group {
+                if healthImporting {
+                    HStack(spacing: 8) {
+                        ProgressView()
+                        Text("Importo le misure…")
+                    }
+                } else {
+                    switch healthOutcome {
+                    case .imported(let count):
+                        Text("Misurazioni importate: \(count)")
+                    case .upToDate(found: true):
+                        Text("Nessuna nuova misura da importare.")
+                    case .upToDate(found: false):
+                        Text("Non trovo misure in Apple Salute. Se ce ne sono, controlla che KidBox possa leggerle: in Salute tocca la tua foto, poi App e KidBox.")
+                    case .offline:
+                        Text("Senza connessione non importo: riprovo alla prossima apertura della scheda.")
+                    case nil:
+                        Text("Quando apri questa scheda porto qui le misure degli ultimi 30 giorni. Entrano nel diario della pressione, che vede anche la tua famiglia.")
+                    }
+                }
+            }
+            .font(.caption)
+            .foregroundStyle(.secondary)
+        }
+        .padding(16)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(RoundedRectangle(cornerRadius: 16).fill(KBTheme.cardBackground(colorScheme)))
+    }
+
+    private func importFromHealth() async {
+        guard sheet == nil, !healthImporting,
+              BloodPressureHealthSync.isAvailable(childId: childId),
+              BloodPressureHealthSync.isEnabled else { return }
+        healthImporting = true
+        let outcome = await BloodPressureHealthSync.run(
+            familyId: familyId, childId: childId, modelContext: modelContext)
+        healthImporting = false
+        guard let outcome else { return }
+        // «Importate 3» non deve sparire al giro subito dopo che non trova niente di nuovo.
+        if case .upToDate(found: true) = outcome, case .imported = healthOutcome { return }
+        healthOutcome = outcome
     }
 
     // MARK: Programma

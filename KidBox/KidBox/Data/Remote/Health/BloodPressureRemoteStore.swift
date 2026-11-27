@@ -162,6 +162,43 @@ final class BloodPressureRemoteStore {
 
     // MARK: Inbound
 
+    private static func entryDTO(
+        _ doc: QueryDocumentSnapshot, familyId: String, childId: String
+    ) -> RemoteBPEntryDTO {
+        let d = doc.data()
+        return RemoteBPEntryDTO(
+            id:           doc.documentID,
+            familyId:     d["familyId"] as? String ?? familyId,
+            childId:      d["childId"] as? String ?? childId,
+            measuredAt:   (d["measuredAt"] as? Timestamp)?.dateValue() ?? Date(),
+            readingsJSON: d["readingsJSON"] as? String ?? "[]",
+            avgSystolic:  d["avgSystolic"] as? Int ?? 0,
+            avgDiastolic: d["avgDiastolic"] as? Int ?? 0,
+            avgPulse:     d["avgPulse"] as? Int,
+            notes:        d["notes"] as? String,
+            planId:       d["planId"] as? String,
+            isDeleted:    d["isDeleted"] as? Bool ?? false,
+            createdAt:    (d["createdAt"] as? Timestamp)?.dateValue(),
+            updatedAt:    (d["updatedAt"] as? Timestamp)?.dateValue(),
+            updatedBy:    d["updatedBy"] as? String,
+            createdBy:    d["createdBy"] as? String
+        )
+    }
+
+    /// Le misurazioni della persona dopo `since`, **comprese le cancellate**,
+    /// lette dal server: l'importazione da Apple Salute non deve né duplicare né
+    /// far ricomparire niente, e la copia locale al primo avvio è vuota. Senza
+    /// rete lancia. Il filtro sulla persona è locale: con quello sulla data
+    /// servirebbe un indice composto.
+    func fetchEntries(familyId: String, childId: String, since: Date) async throws -> [RemoteBPEntryDTO] {
+        let snap = try await entries(familyId)
+            .whereField("measuredAt", isGreaterThanOrEqualTo: Timestamp(date: since))
+            .getDocuments(source: .server)
+        return snap.documents
+            .filter { $0.data()["childId"] as? String == childId }
+            .map { Self.entryDTO($0, familyId: familyId, childId: childId) }
+    }
+
     func listenEntries(
         familyId: String,
         childId: String,
@@ -181,28 +218,11 @@ final class BloodPressureRemoteStore {
 
                 let changes: [BPEntryRemoteChange] = snap.documentChanges.map { diff in
                     let doc = diff.document
-                    let d = doc.data()
                     switch diff.type {
                     case .removed:
                         return .remove(doc.documentID)
                     case .added, .modified:
-                        return .upsert(RemoteBPEntryDTO(
-                            id:           doc.documentID,
-                            familyId:     d["familyId"] as? String ?? familyId,
-                            childId:      d["childId"] as? String ?? childId,
-                            measuredAt:   (d["measuredAt"] as? Timestamp)?.dateValue() ?? Date(),
-                            readingsJSON: d["readingsJSON"] as? String ?? "[]",
-                            avgSystolic:  d["avgSystolic"] as? Int ?? 0,
-                            avgDiastolic: d["avgDiastolic"] as? Int ?? 0,
-                            avgPulse:     d["avgPulse"] as? Int,
-                            notes:        d["notes"] as? String,
-                            planId:       d["planId"] as? String,
-                            isDeleted:    d["isDeleted"] as? Bool ?? false,
-                            createdAt:    (d["createdAt"] as? Timestamp)?.dateValue(),
-                            updatedAt:    (d["updatedAt"] as? Timestamp)?.dateValue(),
-                            updatedBy:    d["updatedBy"] as? String,
-                            createdBy:    d["createdBy"] as? String
-                        ))
+                        return .upsert(Self.entryDTO(doc, familyId: familyId, childId: childId))
                     }
                 }
                 if !changes.isEmpty { onChange(changes) }

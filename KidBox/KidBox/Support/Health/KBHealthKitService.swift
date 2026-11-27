@@ -760,6 +760,59 @@ extension KBHealthKitService {
         }
     }
 
+    /// Tutte le misure di pressione dopo `since`, per l'importazione automatica:
+    /// senza limite di numero e senza battito, che si cerca solo per quelle da
+    /// scrivere (`heartRate(near:)`): con un orologio al polso i campioni di un
+    /// mese sono decine di migliaia.
+    func bloodPressureHistory(since: Date) async -> [KBHealthBloodPressureSample] {
+        guard isAvailable,
+              let corrType = HKCorrelationType.correlationType(forIdentifier: .bloodPressure),
+              let sysType = HKQuantityType.quantityType(forIdentifier: .bloodPressureSystolic),
+              let diaType = HKQuantityType.quantityType(forIdentifier: .bloodPressureDiastolic)
+        else { return [] }
+
+        let predicate = HKQuery.predicateForSamples(withStart: since, end: nil, options: .strictStartDate)
+        let correlations: [HKCorrelation] = await withCheckedContinuation { continuation in
+            let query = HKSampleQuery(sampleType: corrType, predicate: predicate,
+                                      limit: HKObjectQueryNoLimit, sortDescriptors: nil) { _, samples, _ in
+                continuation.resume(returning: samples as? [HKCorrelation] ?? [])
+            }
+            store.execute(query)
+        }
+        let mmHg = HKUnit.millimeterOfMercury()
+        return correlations.compactMap { corr in
+            guard let s = corr.objects(for: sysType).first as? HKQuantitySample,
+                  let d = corr.objects(for: diaType).first as? HKQuantitySample else { return nil }
+            return KBHealthBloodPressureSample(
+                id: corr.uuid,
+                systolic: Int(s.quantity.doubleValue(for: mmHg).rounded()),
+                diastolic: Int(d.quantity.doubleValue(for: mmHg).rounded()),
+                pulse: nil,
+                measuredAt: corr.startDate,
+                sourceName: corr.sourceRevision.source.name
+            )
+        }
+    }
+
+    /// Il battito più vicino a `date`, entro un minuto.
+    func heartRate(near date: Date) async -> Int? {
+        guard let type = HKQuantityType.quantityType(forIdentifier: .heartRate) else { return nil }
+        let unit = HKUnit.count().unitDivided(by: .minute())
+        let predicate = HKQuery.predicateForSamples(
+            withStart: date.addingTimeInterval(-60), end: date.addingTimeInterval(61), options: [])
+        let samples: [HKQuantitySample] = await withCheckedContinuation { continuation in
+            let query = HKSampleQuery(sampleType: type, predicate: predicate,
+                                      limit: HKObjectQueryNoLimit, sortDescriptors: nil) { _, samples, _ in
+                continuation.resume(returning: samples as? [HKQuantitySample] ?? [])
+            }
+            store.execute(query)
+        }
+        return samples
+            .filter { abs($0.startDate.timeIntervalSince(date)) <= 60 }
+            .min { abs($0.startDate.timeIntervalSince(date)) < abs($1.startDate.timeIntervalSince(date)) }
+            .map { Int($0.quantity.doubleValue(for: unit).rounded()) }
+    }
+
     private func heartRates(from start: Date) async -> [QuantityPoint] {
         guard let type = HKQuantityType.quantityType(forIdentifier: .heartRate) else { return [] }
         let unit = HKUnit.count().unitDivided(by: .minute())

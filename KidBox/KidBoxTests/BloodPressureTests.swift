@@ -243,4 +243,66 @@ final class BloodPressureTests: XCTestCase {
         XCTAssertTrue(june.interval.contains(e.measuredAt))
         XCTAssertFalse(yb[6].interval.contains(e.measuredAt))
     }
+
+    // MARK: Importazione da Apple Salute
+
+    private typealias Import = BloodPressureHealthImport
+
+    private func sample(_ id: String, _ minutes: Double, _ sys: Int = 120, _ dia: Int = 80) -> Import.Sample {
+        .init(id: id, systolic: sys, diastolic: dia, pulse: 60,
+              measuredAt: date(2026, 11, 27, 8).addingTimeInterval(minutes * 60))
+    }
+
+    private func logged(_ id: String, _ minutes: Double, _ sys: Int = 140, _ dia: Int = 90,
+                        deleted: Bool = false) -> Import.Existing {
+        .init(id: id, measuredAt: date(2026, 11, 27, 8).addingTimeInterval(minutes * 60),
+              readings: [BPReading(systolic: sys, diastolic: dia)], isDeleted: deleted)
+    }
+
+    func testImportGroupsCloseSamplesAndIsIdempotent() {
+        let samples = [sample("c", 200), sample("a", 0), sample("b", 3)]
+        let plan = Import.plan(samples: samples, ledger: [:], existing: [])
+        XCTAssertEqual(plan.creates.map { $0.samples.map(\.id) }, [["a", "b"], ["c"]])
+        XCTAssertEqual(plan.creates.first?.id, "AH-a")
+        let again = Import.plan(samples: samples, ledger: plan.handled,
+                                existing: [logged("AH-a", 0), logged("AH-c", 200)])
+        XCTAssertEqual(again, Import.Plan())
+    }
+
+    func testImportAppendsLaterSamplesOfTheSameSitting() {
+        let first = Import.plan(samples: [sample("a", 0)], ledger: [:], existing: [])
+        let later = Import.plan(samples: [sample("a", 0), sample("b", 2)],
+                                ledger: first.handled, existing: [logged("AH-a", 0)])
+        XCTAssertTrue(later.creates.isEmpty)
+        XCTAssertEqual(later.appends.map(\.entryId), ["AH-a"])
+        XCTAssertEqual(later.appends.first?.samples.map(\.id), ["b"])
+    }
+
+    func testImportNeverBringsBackADeletedMeasurement() {
+        let deleted = [logged("AH-a", 0, deleted: true)]
+        // Stesso dispositivo, anche con una misura nuova della seduta.
+        let same = Import.plan(samples: [sample("a", 0), sample("b", 2)], ledger: ["a": "AH-a"], existing: deleted)
+        XCTAssertTrue(same.creates.isEmpty && same.appends.isEmpty)
+        // App reinstallata: il registro è vuoto, resta la cancellata sul server.
+        XCTAssertTrue(Import.plan(samples: [sample("a", 0)], ledger: [:], existing: deleted).creates.isEmpty)
+    }
+
+    func testImportSkipsWhatTheDiaryAlreadyHas() {
+        // Misurazione guidata: l'ora è quella in cui si è digitato.
+        let guided = [logged("G", 1.5, 130, 85)]
+        let samples = [sample("a", 0, 130, 85), sample("b", 4, 126, 83)]
+        XCTAssertTrue(Import.plan(samples: samples, ledger: [:], existing: guided).creates.isEmpty)
+        // Digitata 40 minuti dopo con gli stessi numeri; oltre un'ora è un'altra misura.
+        XCTAssertTrue(Import.plan(samples: [sample("a", 0, 131, 86)], ledger: [:],
+                                  existing: [logged("M", 40, 131, 86)]).creates.isEmpty)
+        XCTAssertEqual(Import.plan(samples: [sample("a", 0, 131, 86)], ledger: [:],
+                                   existing: [logged("M", 75, 131, 86)]).creates.count, 1)
+    }
+
+    func testImportKeepsTwoSittingsWithTheSameNumbers() {
+        let first = Import.plan(samples: [sample("a", 0)], ledger: [:], existing: [])
+        let second = Import.plan(samples: [sample("a", 0), sample("b", 30)], ledger: first.handled,
+                                 existing: [logged("AH-a", 0, 120, 80)])
+        XCTAssertEqual(second.creates.map(\.id), ["AH-b"])
+    }
 }

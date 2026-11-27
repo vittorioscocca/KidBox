@@ -136,25 +136,25 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "KidBox reads weight, blood type, heart rate and activity from Apple Health to fill in the medical record."
+            "value": "KidBox reads weight, blood type, heart rate, activity and workouts from Apple Health for the medical record and plans. It also reads blood pressure readings and saves them to the blood pressure log, which your family can see."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "KidBox lee el peso, el grupo sanguíneo, la frecuencia cardíaca y la actividad de Apple Salud para rellenar la ficha médica."
+            "value": "KidBox lee el peso, el grupo sanguíneo, la frecuencia cardíaca, la actividad y los entrenamientos de Apple Salud para la ficha médica y los planes. También lee las mediciones de tensión y las guarda en el registro de tensión, que ve tu familia."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "KidBox lit le poids, le groupe sanguin, la fréquence cardiaque et l'activité depuis Apple Santé pour remplir la fiche médicale."
+            "value": "KidBox lit le poids, le groupe sanguin, la fréquence cardiaque, l'activité et les entraînements dans Apple Santé pour la fiche médicale et les programmes. Il lit aussi les mesures de tension et les enregistre dans le carnet de tension, que votre famille voit."
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "KidBox legge peso, gruppo sanguigno, frequenza cardiaca e attività da Apple Salute per compilare la scheda medica."
+            "value": "KidBox legge peso, gruppo sanguigno, frequenza cardiaca, attività e allenamenti da Apple Salute per la scheda medica e i piani. Legge anche le misure di pressione e le salva nel diario della pressione, che vede la tua famiglia."
           }
         }
       }

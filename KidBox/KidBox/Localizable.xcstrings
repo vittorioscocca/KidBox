@@ -140,6 +140,50 @@
         }
       }
     },
+    "Importa da Apple Salute" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Import from Apple Health"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Importar desde Apple Salud"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Importer depuis Apple Santé"
+          }
+        }
+      }
+    },
+    "Importo le misure…" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Importing readings…"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Importando mediciones…"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Importation des mesures…"
+          }
+        }
+      }
+    },
     "In attesa della misura da Apple Salute…" : {
       "localizations" : {
         "en" : {
@@ -250,6 +294,28 @@
         }
       }
     },
+    "Misurazioni importate: %lld" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Readings imported: %lld"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mediciones importadas: %lld"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mesures importées : %lld"
+          }
+        }
+      }
+    },
     "Modifica scadenza" : {
       "localizations" : {
         "en" : {
@@ -294,6 +360,28 @@
         }
       }
     },
+    "Nessuna nuova misura da importare." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No new readings to import."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No hay mediciones nuevas que importar."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aucune nouvelle mesure à importer."
+          }
+        }
+      }
+    },
     "Nome scadenza" : {
       "localizations" : {
         "en" : {
@@ -312,6 +400,28 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Nom de l'échéance"
+          }
+        }
+      }
+    },
+    "Non trovo misure in Apple Salute. Se ce ne sono, controlla che KidBox possa leggerle: in Salute tocca la tua foto, poi App e KidBox." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "I can't find any readings in Apple Health. If there are some, check that KidBox can read them: in Health, tap your picture, then Apps and KidBox."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No encuentro mediciones en Apple Salud. Si las hay, comprueba que KidBox pueda leerlas: en Salud, toca tu foto, luego Apps y KidBox."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Je ne trouve aucune mesure dans Apple Santé. S'il y en a, vérifiez que KidBox peut les lire : dans Santé, touchez votre photo, puis Apps et KidBox."
           }
         }
       }
@@ -404,6 +514,28 @@
         }
       }
     },
+    "Quando apri questa scheda porto qui le misure degli ultimi 30 giorni. Entrano nel diario della pressione, che vede anche la tua famiglia." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "When you open this screen I bring in the readings from the last 30 days. They go into the blood pressure log, which your family can see too."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cuando abres esta pantalla traigo las mediciones de los últimos 30 días. Entran en el registro de tensión, que también ve tu familia."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Quand vous ouvrez cet écran, j'importe les mesures des 30 derniers jours. Elles entrent dans le carnet de tension, que votre famille voit aussi."
+          }
+        }
+      }
+    },
     "Ripeti" : {
       "localizations" : {
         "en" : {
@@ -466,6 +598,28 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Si votre tensiomètre écrit dans Santé (par exemple Withings avec Health Mate), les valeurs apparaissent ici toutes seules. Sinon, saisissez-les à la main."
+          }
+        }
+      }
+    },
+    "Senza connessione non importo: riprovo alla prossima apertura della scheda." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "I don't import without a connection: I'll try again the next time you open this screen."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sin conexión no importo: lo intentaré de nuevo la próxima vez que abras esta pantalla."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sans connexion, je n'importe pas : je réessaierai à la prochaine ouverture de cet écran."
           }
         }
       }
