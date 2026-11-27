@@ -47,6 +47,7 @@ struct BloodPressureSessionView: View {
     @State private var diastolic = 80
     @State private var pulse: Int?
     @State private var notes = ""
+    @FocusState private var notesFocused: Bool
     @State private var confirmClose = false
 
     private let ticker = Timer.publish(every: 0.5, on: .main, in: .common).autoconnect()
@@ -70,11 +71,19 @@ struct BloodPressureSessionView: View {
                         skip: "Salta la pausa")
                     case .summary: summaryView
                     }
+                    // Durante riposo, misurazioni e pausa è un'istanza sola,
+                    // fuori dallo switch: se il timer finisce mentre si scrive,
+                    // il campo non perde il fuoco. Intro e riepilogo lo
+                    // mettono sopra il loro pulsante.
+                    if phase == .rest || phase == .reading || phase == .gap {
+                        conditionsField
+                    }
                 }
                 .padding(20)
                 .frame(maxWidth: 520)
                 .frame(maxWidth: .infinity)
             }
+            .scrollDismissesKeyboard(.interactively)
             .background(KBTheme.background(colorScheme).ignoresSafeArea())
             .navigationTitle("Misura la pressione")
             .navigationBarTitleDisplayMode(.inline)
@@ -82,6 +91,11 @@ struct BloodPressureSessionView: View {
                 ToolbarItem(placement: .cancellationAction) {
                     Button { requestClose() } label: { Image(systemName: "xmark") }
                         .accessibilityLabel(Text("Chiudi"))
+                }
+                ToolbarItemGroup(placement: .keyboard) {
+                    Spacer()
+                    Button(String(localized: "button.done", defaultValue: "Fine")) { notesFocused = false }
+                        .font(.body.weight(.semibold))
                 }
             }
             .confirmationDialog("Chiudere la misurazione?", isPresented: $confirmClose, titleVisibility: .visible) {
@@ -146,6 +160,8 @@ struct BloodPressureSessionView: View {
                 .pickerStyle(.segmented)
             }
 
+            conditionsField
+
             Button { startRest() } label: {
                 Text("Inizia")
                     .font(.headline)
@@ -202,7 +218,10 @@ struct BloodPressureSessionView: View {
 
             progressDots
 
-            Button(skip) { advanceFromTimer() }
+            Button(skip) {
+                notesFocused = false
+                advanceFromTimer()
+            }
                 .font(.subheadline)
                 .foregroundStyle(.secondary)
         }
@@ -315,10 +334,7 @@ struct BloodPressureSessionView: View {
                 .background(RoundedRectangle(cornerRadius: 16).fill(KBTheme.cardBackground(colorScheme)))
             }
 
-            TextField("Note (facoltative)", text: $notes, axis: .vertical)
-                .lineLimit(1...4)
-                .padding(14)
-                .background(RoundedRectangle(cornerRadius: 14).fill(KBTheme.cardBackground(colorScheme)))
+            conditionsField
 
             Button { save() } label: {
                 Text("Salva")
@@ -332,9 +348,27 @@ struct BloodPressureSessionView: View {
         }
     }
 
+    // MARK: - Condizioni
+
+    /// In che stato si sta misurando (caffè, sforzo, pasto…): si scrive in
+    /// qualunque momento della sessione e diventa la nota della misurazione.
+    private var conditionsField: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Text("In che condizioni stai misurando?")
+                .font(.subheadline.weight(.semibold))
+            TextField("Facoltativo. Es. caffè 30 minuti fa, bicicletta un'ora fa", text: $notes, axis: .vertical)
+                .lineLimit(2...5)
+                .focused($notesFocused)
+                .padding(14)
+                .background(RoundedRectangle(cornerRadius: 14).fill(KBTheme.cardBackground(colorScheme)))
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
     // MARK: - Flusso
 
     private func startRest() {
+        notesFocused = false
         beginTimer(Self.restSeconds,
                    notificationTitle: "Riposo finito",
                    notificationBody: "È il momento della prima misurazione.")
@@ -361,6 +395,7 @@ struct BloodPressureSessionView: View {
     }
 
     private func confirmReading() {
+        notesFocused = false
         readings.append(BPReading(systolic: systolic, diastolic: diastolic, pulse: pulse))
         if firstReadingAt == nil { firstReadingAt = Date() }
         if readings.count >= total {
@@ -374,6 +409,7 @@ struct BloodPressureSessionView: View {
     }
 
     private func requestClose() {
+        notesFocused = false
         if phase == .intro { finish() } else { confirmClose = true }
     }
 

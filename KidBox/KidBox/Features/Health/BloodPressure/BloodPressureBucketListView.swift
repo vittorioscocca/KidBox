@@ -105,6 +105,12 @@ struct BloodPressureBucketListView: View {
                         .font(.caption)
                         .foregroundStyle(.secondary)
                 }
+                if let note = entry.notes, !note.isEmpty {
+                    Text(verbatim: note)
+                        .font(.subheadline).italic()
+                        .foregroundStyle(.secondary)
+                        .multilineTextAlignment(.leading)
+                }
             }
             .padding(.vertical, 14)
             .frame(maxWidth: .infinity, alignment: .leading)

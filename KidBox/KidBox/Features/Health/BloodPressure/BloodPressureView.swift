@@ -454,6 +454,13 @@ struct BloodPressureView: View {
                         .font(.headline.monospacedDigit())
                     Text(entry.measuredAt, format: .dateTime.day().month(.abbreviated).year().hour().minute().locale(kbDeviceLocale()))
                         .font(.caption).foregroundStyle(.secondary)
+                    if let note = entry.notes, !note.isEmpty {
+                        Text(verbatim: note)
+                            .font(.caption).italic()
+                            .foregroundStyle(.secondary)
+                            .lineLimit(2)
+                            .multilineTextAlignment(.leading)
+                    }
                 }
                 Spacer()
                 VStack(alignment: .trailing, spacing: 2) {

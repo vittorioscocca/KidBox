@@ -118,6 +118,28 @@
         }
       }
     },
+    "Facoltativo. Es. caffè 30 minuti fa, bicicletta un'ora fa" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Optional. E.g. coffee 30 minutes ago, bike ride an hour ago"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Opcional. Ej.: café hace 30 minutos, bicicleta hace una hora"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Facultatif. Ex. : café il y a 30 minutes, vélo il y a une heure"
+          }
+        }
+      }
+    },
     "In attesa della misura da Apple Salute…" : {
       "localizations" : {
         "en" : {
@@ -136,6 +158,28 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "En attente de la mesure d'Apple Santé…"
+          }
+        }
+      }
+    },
+    "In che condizioni stai misurando?" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Under what conditions are you measuring?"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "¿En qué condiciones te estás midiendo?"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dans quelles conditions prenez-vous la mesure ?"
           }
         }
       }
