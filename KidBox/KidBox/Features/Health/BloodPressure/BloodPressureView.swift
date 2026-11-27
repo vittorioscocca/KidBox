@@ -36,6 +36,7 @@ struct BloodPressureView: View {
         case editEntry(KBBloodPressureEntry)
         case session
         case plan(KBBloodPressurePlan?)
+        case report
 
         var id: String {
             switch self {
@@ -43,6 +44,7 @@ struct BloodPressureView: View {
             case .editEntry(let e):    return "edit-\(e.id)"
             case .session:             return "session"
             case .plan(let p):         return "plan-\(p?.id ?? "new")"
+            case .report:              return "report"
             }
         }
     }
@@ -71,6 +73,10 @@ struct BloodPressureView: View {
     private var subjectName: String { children.first?.name ?? members.first?.displayName ?? "" }
     /// Le fasce di colore sono quelle degli adulti: sui figli il grafico resta neutro.
     private var colorsByCategory: Bool { children.isEmpty }
+    /// Per l'età nel rapporto: sui figli è nella scheda, sugli adulti arriva da Apple Salute.
+    private var subjectBirthDate: Date? {
+        children.first?.birthDate ?? KBHealthLinkStore.load(childId: childId)?.birthDate
+    }
     private var activePlan: KBBloodPressurePlan? { plans.first { $0.isRunning() } }
 
     private var interval: DateInterval { BloodPressureStats.interval(for: period, offset: offset) }
@@ -122,6 +128,13 @@ struct BloodPressureView: View {
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
             ToolbarItem(placement: .topBarTrailing) {
+                Button { sheet = .report } label: {
+                    Image(systemName: "square.and.arrow.up")
+                }
+                .disabled(entries.isEmpty)
+                .accessibilityLabel(Text("Esporta rapporto"))
+            }
+            ToolbarItem(placement: .topBarTrailing) {
                 Menu {
                     Button { sheet = .session } label: {
                         Label("Misura ora (guidata)", systemImage: "timer")
@@ -156,6 +169,11 @@ struct BloodPressureView: View {
             case .plan(let plan):
                 BloodPressurePlanView(
                     familyId: familyId, childId: childId, subjectName: subjectName, plan: plan
+                )
+            case .report:
+                BloodPressureReportView(
+                    subjectName: subjectName, birthDate: subjectBirthDate,
+                    colorsByCategory: colorsByCategory, entries: entries
                 )
             }
         }
