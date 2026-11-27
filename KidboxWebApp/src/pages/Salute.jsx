@@ -31,11 +31,13 @@ import {
   listenVisits,
   HEALTH_ATTACHMENT_PREFIXES,
 } from "../services/health";
+import { listenBloodPressureEntries, listenBloodPressurePlans } from "../services/bloodPressure";
 import { listenTaggedDocuments } from "../services/attachments";
 import HealthVisits from "../components/health/HealthVisits";
 import HealthTreatments from "../components/health/HealthTreatments";
 import HealthVaccines from "../components/health/HealthVaccines";
 import HealthExams from "../components/health/HealthExams";
+import HealthBloodPressure from "../components/health/HealthBloodPressure";
 import HealthMedicalRecord from "../components/health/HealthMedicalRecord";
 import HealthClinicalRecord from "../components/health/HealthClinicalRecord";
 import HealthMealPlan from "../components/health/HealthMealPlan";
@@ -87,6 +89,8 @@ export default function Salute() {
   const [treatments, setTreatments] = useState([]);
   const [doseLogs, setDoseLogs] = useState([]);
   const [vaccines, setVaccines] = useState([]);
+  const [bpEntries, setBpEntries] = useState([]);
+  const [bpPlans, setBpPlans] = useState([]);
   // Referti allegati a visite, esami e cure: un solo listener sui documenti
   // di famiglia, raggruppati per tag (`visit:{id}`, `exam:{id}`, `treatment:{id}`).
   const [attachments, setAttachments] = useState(new Map());
@@ -144,6 +148,8 @@ export default function Salute() {
       listenDoseLogs({ ...args, onChange: setDoseLogs }),
       listenVaccines({ ...args, onChange: setVaccines }),
       listenPediatricProfile({ ...args, onChange: setProfile }),
+      listenBloodPressureEntries({ ...args, onChange: setBpEntries }),
+      listenBloodPressurePlans({ ...args, onChange: setBpPlans }),
     ];
     return () => stops.forEach((stop) => stop());
   }, [currentFamilyId, subjectId]);
@@ -173,6 +179,8 @@ export default function Salute() {
     setTreatments([]);
     setDoseLogs([]);
     setVaccines([]);
+    setBpEntries([]);
+    setBpPlans([]);
     setProfile(null);
     openModuleKey(null);
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -216,7 +224,7 @@ export default function Salute() {
   // Senza un solo dato sanitario la chat non avrebbe contesto: il pulsante
   // resta spento invece di far spendere un messaggio per una risposta vuota.
   const hasHealthData =
-    visits.length + exams.length + treatments.length + vaccines.length > 0;
+    visits.length + exams.length + treatments.length + vaccines.length + bpEntries.length > 0;
 
   const shared = {
     familyId: currentFamilyId,
@@ -228,6 +236,8 @@ export default function Salute() {
     activeTreatments: active,
     doseLogs,
     vaccines,
+    bpEntries,
+    bpPlans,
     profile,
     plan,
     attachments,
@@ -278,6 +288,14 @@ export default function Salute() {
       tint: "#40A6BF",
       badge: pendingExams.length || null,
       render: () => <HealthExams {...shared} />,
+    },
+    {
+      key: "bloodPressure",
+      title: h.bp.title,
+      sub: h.bp.moduleSub,
+      emoji: "🫀",
+      tint: "#DB4C59",
+      render: () => <HealthBloodPressure {...shared} />,
     },
     {
       key: "medicalRecord",

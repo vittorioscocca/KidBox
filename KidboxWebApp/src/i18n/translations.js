@@ -1,3 +1,5 @@
+import { bloodPressureStrings } from "./bloodPressure.js";
+
 export const translations = {
   it: {
     keyVault: {
@@ -852,6 +854,7 @@ export const translations = {
       amountHint: "Con un importo la scadenza alimenta le Spese di famiglia; togliendolo, la spesa viene eliminata.",
     },
     health: {
+      bp: bloodPressureStrings.it,
       title: "Salute",
       subtitle: "Diario di salute",
       noFamily: "Seleziona una famiglia per vedere la sezione Salute.",
@@ -2814,6 +2817,7 @@ export const translations = {
       amountHint: "With an amount the due date feeds family expenses; removing it deletes the expense.",
     },
     health: {
+      bp: bloodPressureStrings.en,
       title: "Health",
       subtitle: "Health diary",
       noFamily: "Select a family to see the Health section.",
@@ -4728,6 +4732,7 @@ export const translations = {
       amountHint: "Avec un montant, l'échéance alimente les Dépenses de la famille ; en le retirant, la dépense est supprimée.",
     },
     health: {
+      bp: bloodPressureStrings.fr,
       title: "Santé",
       subtitle: "Journal de santé",
       noFamily: "Sélectionnez une famille pour voir la section Santé.",
@@ -6635,6 +6640,7 @@ export const translations = {
       amountHint: "Con un importe, el vencimiento alimenta los Gastos de la familia; al quitarlo, el gasto se elimina.",
     },
     health: {
+      bp: bloodPressureStrings.es,
       title: "Salud",
       subtitle: "Diario de salud",
       noFamily: "Selecciona una familia para ver la sección Salud.",

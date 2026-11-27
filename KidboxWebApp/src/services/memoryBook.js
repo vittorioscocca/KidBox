@@ -21,6 +21,8 @@ import { openRows } from "./sectionCrypto";
 import { noteHtmlToText } from "./noteHtml";
 import { buildHealthContext, responseLanguageName } from "./healthContext";
 import { loadFamilyHealth } from "./health";
+import { loadFamilyBloodPressure } from "./bloodPressure";
+import { isPlanRunning } from "./bloodPressureStats";
 import { listenGarage } from "./vehicles";
 import { DEADLINE_LABELS_IT, repeatIt, vehicleDeadlines } from "./vehicleDeadlines";
 import { loadWorkSnapshot, parseDay as parseWorkDay, WORK_KIND } from "./work";
@@ -160,6 +162,7 @@ export async function loadMemorySnapshot({ familyId, userId, familyName, members
   const [
     events, todos, todoLists, groceries, expenses, notes, chat, documents, folders,
     health, garage, petsData, home, trips, wallet, walletDocs, facts, familyKey, work,
+    bloodPressure,
   ] = await Promise.all([
     readCollection(familyId, "calendarEvents"),
     readCollection(familyId, "todos"),
@@ -181,6 +184,7 @@ export async function loadMemorySnapshot({ familyId, userId, familyName, members
     loadFamilyKey({ familyId, userId }).catch(() => null),
     // Lavoro: solo la scheda di chi chiede e quelle condivise con lui (query vincolate).
     loadWorkSnapshot({ familyId, userId }).catch(() => ({ profiles: [], records: [] })),
+    loadFamilyBloodPressure(familyId),
   ]);
 
   const now = Date.now();
@@ -272,6 +276,7 @@ export async function loadMemorySnapshot({ familyId, userId, familyName, members
       .sort((a, b) => b.updatedMs - a.updatedMs),
     folderNames: Object.fromEntries(folders.map((f) => [f.id, f.title])),
     health,
+    bloodPressure,
     vehicles: garage?.vehicles || [],
     vehicleEvents: garage?.events || [],
     pets: petsData?.pets || [],
@@ -635,7 +640,7 @@ export function buildMemoryBook(s, { allowance = null, appendix = null, locale =
     s.members.forEach((m) => {
       const id = m.userId || m.id;
       if (!m.displayName || persons.some((p) => p.id === id)) return;
-      const hasData = [health.visits, health.exams, personTreatments, health.vaccines].some((list) => list.some((x) => x.childId === id));
+      const hasData = [health.visits, health.exams, personTreatments, health.vaccines, s.bloodPressure?.entries || []].some((list) => list.some((x) => x.childId === id));
       if (hasData) persons.push({ id, name: m.displayName, child: null });
     });
     const used = new Set();
@@ -652,6 +657,8 @@ export function buildMemoryBook(s, { allowance = null, appendix = null, locale =
         .sort((a, b) => (b.startDate ?? 0) - (a.startDate ?? 0));
       const vaccines = health.vaccines.filter((v) => v.childId === p.id);
       const profile = health.profiles?.[p.id] || null;
+      const pressure = (s.bloodPressure?.entries || []).filter((e) => e.childId === p.id);
+      const pressurePlan = (s.bloodPressure?.plans || []).find((x) => x.childId === p.id && isPlanRunning(x, now)) || null;
 
       const lines = [`# Salute di ${p.name}`, "\n--- PROFILO PERSONALE ---"];
       if (p.child?.birthDate) lines.push(`Data di nascita: ${fmtDate(p.child.birthDate)}`);
@@ -674,6 +681,8 @@ export function buildMemoryBook(s, { allowance = null, appendix = null, locale =
           treatments: active,
           vaccines,
           profile,
+          // Col budget (contesto ridotto) si elencano meno misurazioni.
+          bloodPressure: { entries: pressure, plan: pressurePlan, isAdult: !p.child, now, maxRecent: allowance ? 6 : 15 },
           // Senza budget testi interi (la «massima accuratezza» della chat
           // Salute); col budget decide `allowance`.
           refertoMaxChars: allowance ? STANDARD_REFERTO_MAX_CHARS : null,
@@ -690,7 +699,7 @@ export function buildMemoryBook(s, { allowance = null, appendix = null, locale =
           active.some((t) => tag === `treatment:${t.id}`)
         );
       }).length;
-      add(name, `Salute di ${p.name}`, `${active.length} cure attive, ${visits.length} visite, ${exams.length} esami, ${vaccines.length} vaccini, ${referti} referti letti`, lines);
+      add(name, `Salute di ${p.name}`, `${active.length} cure attive, ${visits.length} visite, ${exams.length} esami, ${vaccines.length} vaccini, ${referti} referti letti${pressure.length ? `, ${pressure.length} misurazioni di pressione` : ""}`, lines);
     });
   }
 
@@ -1068,7 +1077,7 @@ export function agentRules(familyName, locale, now = new Date()) {
     "- Usa i dati delle schede; quando aiuta, di' da dove li prendi («dal referto del 12 marzo…», «nella scheda Casa…»).",
     "- Se un dato non c'è, dillo chiaramente: non inventare date, importi, nomi, valori o documenti.",
     "- Se l'indice o una scheda dice che un testo è accorciato o non incluso e la domanda riguarda proprio quello, dillo e suggerisci di ripetere la domanda con la massima accuratezza.",
-    "- Salute: linguaggio semplice, adatto a un genitore. Puoi spiegare referti, valori, cure, vaccini e visite; non fare diagnosi e non cambiare terapie: quando la questione è clinica, dopo aver risposto ricorda di sentire il medico.",
+    "- Salute: linguaggio semplice, adatto a un genitore. Puoi spiegare referti, valori, cure, vaccini, visite e l'andamento della pressione misurata; non fare diagnosi e non cambiare terapie: quando la questione è clinica, dopo aver risposto ricorda di sentire il medico.",
     "- Pianificazione: aiuta a trovare spazi liberi e a non dimenticare scadenze; quando proponi un evento o un to-do indica titolo, data/ora e chi se ne occupa.",
     "- Lavoro (buste paga e contratti): rispondi con i valori della scheda («ferie residue», «permessi», «imposte», «lordo», «scadenza») e dì da quale busta paga o contratto vengono. Ogni adulto vede solo la propria scheda e quelle che altri hanno condiviso con lui: non parlare di dati di lavoro di una persona che non compare nelle schede. Niente consulenza fiscale o legale.",
     "- Le password non sono nella tua memoria: se te le chiedono, rimanda alla sezione Password dell'app.",

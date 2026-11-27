@@ -14,6 +14,7 @@ import {
   vaccineTypeInfo,
   totalDoses,
 } from "./health";
+import { bloodPressureLines } from "./bloodPressureContext";
 
 const fmtDate = (millis, locale = "it") =>
   millis
@@ -166,6 +167,7 @@ function truncate(text, maxChars) {
  * @param {Array}  args.treatments     cure attive
  * @param {Array}  args.vaccines       vaccini registrati
  * @param {object} [args.profile]      scheda medica (allergie, gruppo sanguigno)
+ * @param {object} [args.bloodPressure] `{entries, plan, isAdult, maxRecent}` per `bloodPressureLines`
  * @param {number} [args.refertoMaxChars] tetto ai testi dei referti
  * @param {string} [args.locale]
  */
@@ -176,6 +178,7 @@ export function buildHealthContext({
   treatments = [],
   vaccines = [],
   profile = null,
+  bloodPressure = null,
   refertoMaxChars = 1200,
   locale = "it",
   purpose = "clinicalRecord",
@@ -221,6 +224,8 @@ export function buildHealthContext({
   lines.push(`Vaccini registrati: ${vaccines.length}`);
   lines.push(`Visite registrate: ${visits.length}`);
   lines.push(`Esami totali: ${exams.length}`);
+  const pressureCount = bloodPressure?.entries?.length || 0;
+  if (pressureCount > 0) lines.push(`Misurazioni di pressione: ${pressureCount}`);
 
   const pending = exams.filter(
     (e) => e.statusRaw === "In attesa" || e.statusRaw === "Prenotato"
@@ -231,6 +236,7 @@ export function buildHealthContext({
 
   appendTreatments(treatments, lines, locale, refertiFor);
   appendVaccines(vaccines, lines, locale);
+  if (bloodPressure) lines.push(...bloodPressureLines(bloodPressure));
   appendVisits([...visits].sort((a, b) => (b.date || 0) - (a.date || 0)), lines, locale, refertiFor);
   appendExams(
     [...exams].sort((a, b) => (a.deadline || Infinity) - (b.deadline || Infinity)),
