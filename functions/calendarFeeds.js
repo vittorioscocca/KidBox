@@ -35,6 +35,9 @@ const admin = require("firebase-admin");
 const dns = require("node:dns").promises;
 const net = require("node:net");
 const crypto = require("node:crypto");
+const http = require("node:http");
+const https = require("node:https");
+const netGuard = require("./netGuard");
 const {onCall, HttpsError} = require("firebase-functions/v2/https");
 const {onSchedule} = require("firebase-functions/v2/scheduler");
 const {logger} = require("firebase-functions");
@@ -104,29 +107,19 @@ function normalizeUrl(raw) {
   return url;
 }
 
+// Il filtro degli indirizzi vive in netGuard.js (condiviso con le farmacie):
+// copre anche gli IPv4 nascosti negli IPv6 e il DNS rebinding.
+const isForbiddenIp = netGuard.isForbiddenIp;
+
 /**
- * Vero per gli indirizzi che il server non deve mai contattare per conto di
- * un utente: loopback, reti private, link-local (dove vive il metadata server
- * di Google Cloud), CGNAT, multicast.
- * @param {string} ip indirizzo IPv4 o IPv6
- * @return {boolean} true se vietato
+ * Agente che rifà il controllo sugli indirizzi al momento della connessione.
+ * @param {URL} url destinazione
+ * @return {http.Agent|https.Agent} agente con `lookup` filtrato
  */
-function isForbiddenIp(ip) {
-  if (net.isIPv4(ip)) {
-    const [a, b] = ip.split(".").map(Number);
-    return a === 0 || a === 10 || a === 127 ||
-      (a === 100 && b >= 64 && b <= 127) ||
-      (a === 169 && b === 254) ||
-      (a === 172 && b >= 16 && b <= 31) ||
-      (a === 192 && b === 168) ||
-      (a === 198 && (b === 18 || b === 19)) ||
-      a >= 224;
-  }
-  const v = ip.toLowerCase();
-  if (v.startsWith("::ffff:")) return isForbiddenIp(v.slice(7));
-  return v === "::" || v === "::1" || v.startsWith("fc") || v.startsWith("fd") ||
-    v.startsWith("fe8") || v.startsWith("fe9") || v.startsWith("fea") ||
-    v.startsWith("feb") || v.startsWith("ff");
+function agentFor(url) {
+  return url.protocol === "https:" ?
+    new https.Agent({lookup: netGuard.safeLookup}) :
+    new http.Agent({lookup: netGuard.safeLookup});
 }
 
 /**
@@ -186,15 +179,12 @@ async function download(startUrl, cache = {}) {
     const declared = Number(res.headers.get("content-length") || 0);
     if (declared > MAX_BYTES) throw new FeedError(ERR.TOO_LARGE, `${declared} byte`);
 
-    const reader = res.body.getReader();
     const chunks = [];
     let total = 0;
-    for (;;) {
-      const {done, value} = await reader.read();
-      if (done) break;
+    for await (const value of res.body) {
       total += value.length;
       if (total > MAX_BYTES) {
-        reader.cancel().catch(() => {});
+        res.body.destroy();
         throw new FeedError(ERR.TOO_LARGE, `oltre ${MAX_BYTES} byte`);
       }
       chunks.push(value);
@@ -217,15 +207,22 @@ async function download(startUrl, cache = {}) {
  * @return {Promise<Response>} ultima risposta
  */
 async function fetchWithRetry(url, headers) {
+  const fetchNode = (await import("node-fetch")).default;
   let res;
   for (let attempt = 0; attempt < 3; attempt++) {
     try {
-      res = await fetch(url, {
+      // node-fetch e non il fetch globale: solo così si passa un agente con
+      // `lookup`, cioè il controllo anti-rebinding sull'IP della connessione.
+      res = await fetchNode(url, {
         headers,
         redirect: "manual",
+        agent: () => agentFor(url),
         signal: AbortSignal.timeout(FETCH_TIMEOUT_MS),
       });
     } catch (e) {
+      if (e.code === "EFORBIDDENADDR" || e.cause?.code === "EFORBIDDENADDR") {
+        throw new FeedError(ERR.PRIVATE_ADDRESS, e.message);
+      }
       if (attempt === 2) throw new FeedError(ERR.UNREACHABLE, e.message);
       await new Promise((r) => setTimeout(r, 1500 * (attempt + 1)));
       continue;
@@ -235,7 +232,7 @@ async function fetchWithRetry(url, headers) {
     const retryAfter = Number(res.headers.get("retry-after"));
     const wait = Number.isFinite(retryAfter) && retryAfter > 0 && retryAfter <= 8 ?
       retryAfter * 1000 : 2000 * (attempt + 1);
-    res.body?.cancel().catch(() => {});
+    res.body?.destroy();
     await new Promise((r) => setTimeout(r, wait));
   }
   return res;
@@ -656,4 +653,4 @@ exports.refreshCalendarFeeds = onSchedule(
 );
 
 // Per i test.
-exports._internal = {normalizeUrl, isForbiddenIp, parseIcs, wallClockToEpoch, ERR};
+exports._internal = {normalizeUrl, isForbiddenIp, parseIcs, wallClockToEpoch, download, ERR};

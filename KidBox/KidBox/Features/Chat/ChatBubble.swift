@@ -588,7 +588,7 @@ struct ChatBubble: View {
     
     private func openInMaps() {
         guard let lat = message.latitude, let lon = message.longitude else { return }
-        let url = URL(string: "http://maps.apple.com/?ll=\(lat),\(lon)")!
+        let url = URL(string: "https://maps.apple.com/?ll=\(lat),\(lon)")!
         UIApplication.shared.open(url)
     }
     
@@ -1707,7 +1707,7 @@ private struct LocationBubbleView: View {
     
     private func openMaps() {
         let label = "Posizione condivisa".addingPercentEncoding(withAllowedCharacters: .urlQueryAllowed) ?? "Posizione"
-        let appleURL = URL(string: "http://maps.apple.com/?q=\(label)&ll=\(latitude),\(longitude)")!
+        let appleURL = URL(string: "https://maps.apple.com/?q=\(label)&ll=\(latitude),\(longitude)")!
         if UIApplication.shared.canOpenURL(URL(string: "comgooglemaps://")!) {
             UIApplication.shared.open(URL(string: "comgooglemaps://?q=\(latitude),\(longitude)")!)
         } else {

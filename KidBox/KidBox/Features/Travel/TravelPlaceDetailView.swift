@@ -385,7 +385,7 @@ struct TravelPlaceDetailView: View {
         }
         let query = "\(context.placeName), \(context.locationContext)"
             .addingPercentEncoding(withAllowedCharacters: .urlQueryAllowed) ?? context.placeName
-        if let url = URL(string: "http://maps.apple.com/?q=\(query)") {
+        if let url = URL(string: "https://maps.apple.com/?q=\(query)") {
             UIApplication.shared.open(url)
         }
     }

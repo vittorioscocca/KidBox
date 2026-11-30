@@ -59,7 +59,9 @@ const ALLOWED_ORIGINS = [
   "https://www.kidboxapp.com",
   "https://kidbox-landing.web.app",
   "https://kidbox-landing.firebaseapp.com",
-  "http://localhost:5050",
+  // La pagina locale solo nell'emulatore: in produzione un'origine http
+  // non serve e non va ammessa (ASVS 3.4.2).
+  ...(process.env.FUNCTIONS_EMULATOR === "true" ? ["http://localhost:5050"] : []),
 ];
 
 /** Errore con un codice che client e pagina sanno tradurre. */

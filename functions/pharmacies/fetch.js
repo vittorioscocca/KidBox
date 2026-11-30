@@ -15,6 +15,7 @@ const https = require("node:https");
 const http = require("node:http");
 const crypto = require("node:crypto");
 const {_internal} = require("../calendarFeeds");
+const {safeLookup} = require("../netGuard");
 
 const MAX_BYTES = 8 * 1024 * 1024;
 const TIMEOUT_MS = 15_000;
@@ -104,7 +105,10 @@ const intermediates = new Map();
  */
 function peerCertificate(host, port) {
   return new Promise((resolve, reject) => {
-    const socket = tls.connect({host, port, servername: host, rejectUnauthorized: false, timeout: TIMEOUT_MS}, () => {
+    // rejectUnauthorized: false SOLO qui, e voluto: questa connessione legge il
+    // certificato per trovare l'indirizzo dell'intermedio e non trasporta
+    // nessun dato. Il download vero (agentFor) verifica sempre la catena.
+    const socket = tls.connect({host, port, servername: host, rejectUnauthorized: false, lookup: safeLookup, timeout: TIMEOUT_MS}, () => {
       const cert = socket.getPeerCertificate(true);
       socket.end();
       resolve(cert);
@@ -131,7 +135,8 @@ async function fetchIntermediates(url) {
     for (const uri of raw.slice(0, 2)) {
       const target = parseUrl(uri);
       await assertPublicHost(target);
-      const res = await fetch(target, {signal: AbortSignal.timeout(TIMEOUT_MS), headers: {"User-Agent": USER_AGENT}});
+      // Niente redirect: porterebbero fuori dal controllo di assertPublicHost.
+      const res = await fetch(target, {redirect: "error", signal: AbortSignal.timeout(TIMEOUT_MS), headers: {"User-Agent": USER_AGENT}});
       if (!res.ok) continue;
       const der = Buffer.from(await res.arrayBuffer());
       if (der.length > 64 * 1024) continue;
@@ -149,9 +154,11 @@ async function fetchIntermediates(url) {
  * @return {https.Agent|http.Agent}
  */
 function agentFor(url) {
-  if (url.protocol !== "https:") return new http.Agent();
+  // `lookup`: lo stesso filtro di assertPublicHost, ma sull'IP che il socket
+  // usa davvero (contro il DNS rebinding).
+  if (url.protocol !== "https:") return new http.Agent({lookup: safeLookup});
   const extra = intermediates.get(url.hostname) || [];
-  return new https.Agent(extra.length ? {ca: [...tls.rootCertificates, ...extra]} : {});
+  return new https.Agent(extra.length ? {lookup: safeLookup, ca: [...tls.rootCertificates, ...extra]} : {lookup: safeLookup});
 }
 
 const TEXT_TYPES = /^(text\/|application\/(json|xml|xhtml\+xml|.*\+json|.*\+xml))/i;
@@ -235,6 +242,7 @@ async function download(rawUrl, opts = {}) {
         }
         break;
       } catch (e) {
+        if (e.code === "EFORBIDDENADDR" || e.cause?.code === "EFORBIDDENADDR") throw new FetchError(ERR.PRIVATE, e.message);
         // Intermedio mancante: una volta sola si prova a recuperarlo.
         if (!tlsRetried && url.protocol === "https:" && TLS_CHAIN_ERRORS.has(e.code) && !intermediates.has(url.hostname)) {
           tlsRetried = true;
