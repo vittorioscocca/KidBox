@@ -196,11 +196,11 @@ struct BloodPressureSessionView: View {
             ZStack {
                 Circle().stroke(KBTheme.tint.opacity(0.15), lineWidth: 14)
                 // Conto alla rovescia: l'anello parte pieno e si svuota in senso
-                // orario, come il Timer di iOS. Il capo fisso è in alto (`to: 1`),
-                // è la coda a avanzare; a zero si nasconde, o il capo tondo
-                // lascerebbe un puntino.
+                // antiorario: il vuoto si apre in cima verso sinistra. Il capo
+                // fisso è in alto (`from: 0`), l'altro torna indietro; a zero si
+                // nasconde, o il capo tondo lascerebbe un puntino.
                 Circle()
-                    .trim(from: CGFloat(1 - min(1, remaining / max(duration, 1))), to: 1)
+                    .trim(from: 0, to: CGFloat(min(1, remaining / max(duration, 1))))
                     .stroke(KBTheme.tint, style: StrokeStyle(lineWidth: 14, lineCap: .round))
                     .rotationEffect(.degrees(-90))
                     .opacity(remaining > 0 ? 1 : 0)
