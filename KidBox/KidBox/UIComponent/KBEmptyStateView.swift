@@ -27,22 +27,33 @@ struct KBEmptyStateView: View {
     var secondaryTitle: LocalizedStringKey? = nil
     var secondarySystemImage: String? = nil
     var secondaryAction: (() -> Void)? = nil
+    var density: Density = .full
+
+    /// Quanta altezza si prende: dove ce n'è poca (vista Mese del Calendario)
+    /// si toglie prima l'aria, poi icona e testo. Titolo e pulsante restano.
+    enum Density {
+        case full, reduced, minimal
+    }
 
     var body: some View {
-        VStack(spacing: 16) {
-            Image(systemName: systemImage)
-                .font(.system(size: 52))
-                .foregroundStyle(.secondary)
+        VStack(spacing: density == .full ? 16 : 8) {
+            if density != .minimal {
+                Image(systemName: systemImage)
+                    .font(.system(size: density == .full ? 52 : 30))
+                    .foregroundStyle(.secondary)
+            }
 
             Text(title)
                 .font(.title3)
                 .fontWeight(.semibold)
                 .multilineTextAlignment(.center)
 
-            Text(message)
-                .font(.subheadline)
-                .foregroundStyle(.secondary)
-                .multilineTextAlignment(.center)
+            if density != .minimal {
+                Text(message)
+                    .font(.subheadline)
+                    .foregroundStyle(.secondary)
+                    .multilineTextAlignment(.center)
+            }
 
             Button(action: action) {
                 Label(actionTitle, systemImage: actionSystemImage)
@@ -63,7 +74,8 @@ struct KBEmptyStateView: View {
                 }
             }
         }
-        .padding(32)
+        .padding(.horizontal, 32)
+        .padding(.vertical, density == .full ? 32 : 8)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
     }
 }

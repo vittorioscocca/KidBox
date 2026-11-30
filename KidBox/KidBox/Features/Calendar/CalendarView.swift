@@ -207,6 +207,12 @@ struct CalendarView: View {
     /// Riga delle capsule aperta dal pulsante accanto al selettore di vista;
     /// anche questa si ricorda fra un'apertura e l'altra.
     @AppStorage("kb.calendar.filterOpen") private var isFilterOpen = false
+    /// Lo spazio della schermata sotto la barra in alto: decide su quante righe
+    /// stanno le capsule e quanto sono larghe prima di scorrere.
+    @State private var contentSize: CGSize = .zero
+    /// Tre righe dove c'è altezza (iPhone Pro Max, iPad), due sugli altri
+    /// schermi: sotto devono starci il mese e il giorno scelto.
+    private var filterRows: Int { contentSize.height >= 750 ? 3 : 2 }
     /// La ricerca si apre dalla lente in alto a destra, come in Calendario di
     /// Apple, invece di occupare sempre una riga sotto il titolo.
     @State private var isSearchActive = false
@@ -443,24 +449,31 @@ struct CalendarView: View {
     
     /// Una capsula per categoria più «Importati», ognuna col suo pallino
     /// colorato: **tutte accese** di default, si spengono e si riaccendono a
-    /// piacere. La riga è ferma (niente scorrimento): le capsule vanno a capo e
-    /// stanno tutte in vista.
+    /// piacere. Vanno a capo su due o tre righe al massimo (`filterRows`): se
+    /// non bastano, le righe si allungano e il blocco scorre di lato.
     private var categoryFilterChips: some View {
-        KBFlowLayout(spacing: 8, lineSpacing: 8) {
-            ForEach(KBEventCategory.allCases) { cat in
+        ScrollView(.horizontal, showsIndicators: false) {
+            KBFlowLayout(
+                spacing: 8, lineSpacing: 8,
+                maxRows: filterRows,
+                visibleWidth: max(contentSize.width - 32, 0)
+            ) {
+                ForEach(KBEventCategory.allCases) { cat in
+                    categoryFilterChip(
+                        key: cat.rawValue,
+                        label: cat.label,
+                        tint: Color(hex: cat.color) ?? .accentColor
+                    )
+                }
                 categoryFilterChip(
-                    key: cat.rawValue,
-                    label: cat.label,
-                    tint: Color(hex: cat.color) ?? .accentColor
+                    key: Self.importedKey,
+                    label: String(localized: "Importati"),
+                    tint: kbImportedColor
                 )
             }
-            categoryFilterChip(
-                key: Self.importedKey,
-                label: String(localized: "Importati"),
-                tint: kbImportedColor
-            )
+            .padding(.horizontal, 16)
         }
-        .padding(.horizontal)
+        .scrollBounceBehavior(.basedOnSize, axes: .horizontal)
         .padding(.bottom, 8)
         .transition(.move(edge: .top).combined(with: .opacity))
     }
@@ -555,10 +568,16 @@ struct CalendarView: View {
                     )
                 }
                 Divider()
+                // Se l'altezza non basta, quello che avanza esce in basso.
+                // Senza, la VStack più alta dello schermo viene centrata: il
+                // selettore e il pulsante del filtro finiscono sotto la barra
+                // e il filtro non si chiude più.
                 currentModeView
+                    .frame(minHeight: 0, maxHeight: .infinity, alignment: .top)
             }
             }
             }
+            .onGeometryChange(for: CGSize.self) { $0.size } action: { contentSize = $0 }
         }
         .kbRefreshable {
             await SyncCenter.shared.forceRefresh(modelContext: modelContext) {
@@ -1379,14 +1398,14 @@ private struct MonthDetailView: View {
     private var dayEventsList: some View {
         Group {
             if eventsOnSelectedDate.isEmpty && remindersOnSelectedDate.isEmpty && deviceEventsOnSelectedDate.isEmpty {
-                KBEmptyStateView(
-                    systemImage: "calendar",
-                    title: "Nessun evento",
-                    message: "Segna appuntamenti, impegni e ricorrenze della famiglia. Ogni evento ha una categoria e un colore, così capisci a colpo d'occhio di chi è la giornata piena.",
-                    actionTitle: "Nuovo evento",
-                    actionSystemImage: "plus.circle.fill",
-                    action: { onAddEvent(selectedDate) }
-                )
+                // Sotto la griglia resta poco, ancora meno col filtro aperto:
+                // si prende la versione più ricca che ci sta.
+                ViewThatFits(in: .vertical) {
+                    emptyDay(.full)
+                    emptyDay(.reduced)
+                    emptyDay(.minimal)
+                    ScrollView { emptyDay(.minimal) }
+                }
             } else {
                 List {
                     if !eventsOnSelectedDate.isEmpty {
@@ -1447,6 +1466,18 @@ private struct MonthDetailView: View {
                 .scrollContentBackground(.hidden)
             }
         }
+    }
+
+    private func emptyDay(_ density: KBEmptyStateView.Density) -> some View {
+        KBEmptyStateView(
+            systemImage: "calendar",
+            title: "Nessun evento",
+            message: "Segna appuntamenti, impegni e ricorrenze della famiglia. Ogni evento ha una categoria e un colore, così capisci a colpo d'occhio di chi è la giornata piena.",
+            actionTitle: "Nuovo evento",
+            actionSystemImage: "plus.circle.fill",
+            action: { onAddEvent(selectedDate) },
+            density: density
+        )
     }
 }
 
@@ -1950,11 +1981,14 @@ private struct TimeGridView: View {
 
 // MARK: - Capsule a capo e pallini del Mese
 
-/// Dispone i figli in righe che vanno a capo, senza scorrimento: le capsule dei
-/// filtri stanno tutte in vista e la riga non si muove.
+/// Dispone i figli in al massimo `maxRows` righe. Finché ci stanno nella
+/// larghezza visibile vanno a capo e basta; oltre, le righe si allargano il
+/// minimo che serve e chi lo contiene scorre in orizzontale.
 fileprivate struct KBFlowLayout: Layout {
     var spacing: CGFloat = 8
     var lineSpacing: CGFloat = 8
+    var maxRows: Int
+    var visibleWidth: CGFloat
 
     private struct Row {
         var items: [(index: Int, size: CGSize)] = []
@@ -1962,11 +1996,10 @@ fileprivate struct KBFlowLayout: Layout {
         var height: CGFloat = 0
     }
 
-    private func rows(_ subviews: Subviews, maxWidth: CGFloat) -> [Row] {
+    private func wrap(_ sizes: [CGSize], width maxWidth: CGFloat) -> [Row] {
         var result: [Row] = []
         var current = Row()
-        for (index, subview) in subviews.enumerated() {
-            let size = subview.sizeThatFits(.unspecified)
+        for (index, size) in sizes.enumerated() {
             let needed = current.items.isEmpty ? size.width : current.width + spacing + size.width
             if needed > maxWidth, !current.items.isEmpty {
                 result.append(current)
@@ -1980,16 +2013,30 @@ fileprivate struct KBFlowLayout: Layout {
         return result
     }
 
+    private func rows(_ subviews: Subviews) -> [Row] {
+        let sizes = subviews.map { $0.sizeThatFits(.unspecified) }
+        let atVisible = wrap(sizes, width: visibleWidth)
+        if atVisible.count <= maxRows { return atVisible }
+        // La larghezza più stretta che sta in `maxRows` righe, cercata per
+        // bisezione fra quella visibile e tutto in fila.
+        var low = visibleWidth
+        var high = sizes.reduce(0) { $0 + $1.width } + spacing * CGFloat(max(sizes.count - 1, 0))
+        while high - low > 0.5 {
+            let mid = (low + high) / 2
+            if wrap(sizes, width: mid).count > maxRows { low = mid } else { high = mid }
+        }
+        return wrap(sizes, width: high)
+    }
+
     func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
-        let laidOut = rows(subviews, maxWidth: proposal.width ?? .infinity)
+        let laidOut = rows(subviews)
         let height = laidOut.reduce(0) { $0 + $1.height } + lineSpacing * CGFloat(max(laidOut.count - 1, 0))
-        let width = laidOut.map(\.width).max() ?? 0
-        return CGSize(width: proposal.width ?? width, height: height)
+        return CGSize(width: laidOut.map(\.width).max() ?? 0, height: height)
     }
 
     func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
         var y = bounds.minY
-        for row in rows(subviews, maxWidth: bounds.width) {
+        for row in rows(subviews) {
             var x = bounds.minX
             for item in row.items {
                 subviews[item.index].place(

@@ -135,10 +135,18 @@ sui tre client e valore zero finché nessuno li compila.
   (`kidbox:calendarHiddenCategories`, `…FilterOpen`). **Chiudere la riga non le
   azzera** (prima la chiusura riaccendeva tutto e non si ritrovava la scelta):
   con la riga chiusa il pulsante resta pieno finché c'è una capsula spenta.
-- La riga delle capsule è **ferma**, le capsule vanno a capo (iOS
-  `KBFlowLayout`, Android `FlowRow`, web `flex-wrap`): una riga che scorre
-  nascondeva «Amministrazione» e «Tempo libero». Le liste per link e notifiche
-  (`events`) restano intere: un evento aperto da una notifica deve comparire
+- **Capsule su iOS (dal 30/11/2026, richiesta dell'utente): al massimo due
+  righe, tre se lo spazio sotto la barra è alto almeno 750 punti** (Pro Max,
+  iPad); se non bastano, `KBFlowLayout` allarga le righe il minimo e il blocco
+  scorre di lato. Android (`FlowRow`) e web (`flex-wrap`) vanno a capo. Non
+  tornare a una riga sola: nascondeva «Amministrazione» e «Tempo libero».
+- **Vista Mese su iOS: niente di rigido sotto la griglia.** Mese e capsule
+  occupano quasi tutto lo schermo; un «Nessun evento» ad altezza fissa faceva
+  traboccare la `VStack`, che SwiftUI centra: selettore e pulsante del filtro
+  finivano sotto la barra e, col filtro aperto ricordato, non si usciva più.
+  Il vuoto usa `ViewThatFits` sulle densità di `KBEmptyStateView` e
+  `currentModeView` è ancorata in alto (`minHeight: 0`).
+- Le liste per link e notifiche (`events`) restano intere: un evento aperto da una notifica deve comparire
   anche con la sua categoria spenta.
 - **Pallini del Mese**: un pallino per categoria presente quel giorno, col suo
   colore, uno indaco per gli importati e uno grigio per i promemoria (iOS
