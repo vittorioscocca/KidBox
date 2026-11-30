@@ -16,13 +16,12 @@ import OSLog
 /// Flow:
 /// 1. Download & decrypt the source document to a temp URL via `DocumentLocalCache`
 /// 2. Open it as a `PDFDocument` and call `unlock(withPassword:)` if locked
-/// 3. Serialize the now-unlocked document back to `Data`
+/// 3. If the source is encrypted, move its pages into a new document
 /// 4. Return the raw bytes; temp files are cleaned up on the way out
 ///
 /// - Note: PDFKit's `unlock(withPassword:)` only succeeds when the supplied
-///   password is the user/owner password. When the PDF has no password at all
-///   we still rebuild it via `dataRepresentation()` so the caller always gets
-///   a clean, unencrypted copy.
+///   password is the user/owner password. It opens the document for reading
+///   but does **not** remove the protection: see `unprotectedData(from:)`.
 enum PDFUnlockService {
 
     enum UnlockError: LocalizedError {
@@ -79,19 +78,46 @@ enum PDFUnlockService {
             }
             KBLog.data.kbInfo("PDFUnlockService unlocked docId=\(doc.id)")
         } else {
-            // Even if the PDF is not locked it might still carry an
-            // owner-password / encryption layer that limits printing or
-            // copying. `dataRepresentation()` of a non-locked PDFDocument
-            // strips that, so the resulting copy is fully unrestricted.
+            // Not locked, but it may still be encrypted with an owner password
+            // only (limits on printing or copying): same treatment below.
             KBLog.data.kbDebug("PDFUnlockService source not locked, normalizing copy docId=\(doc.id)")
         }
 
-        guard let data = pdf.dataRepresentation() else {
-            KBLog.data.kbError("PDFUnlockService dataRepresentation() returned nil docId=\(doc.id)")
+        guard let data = unprotectedData(from: pdf) else {
+            KBLog.data.kbError("PDFUnlockService could not build unprotected copy docId=\(doc.id)")
             throw UnlockError.saveFailed
         }
 
         KBLog.data.kbInfo("PDFUnlockService unlock completed docId=\(doc.id) bytes=\(data.count)")
+        return data
+    }
+
+    // MARK: - Private
+
+    /// Serializes an already unlocked `source` without any encryption.
+    ///
+    /// `dataRepresentation()` on an encrypted document **keeps the encryption**,
+    /// even after a successful `unlock(withPassword:)`: the file it produces asks
+    /// for the same password again. The pages must be copied into a new
+    /// `PDFDocument`, which is born unprotected. Text, annotations, links,
+    /// rotation and crop box travel with the pages; the bookmarks (outline) do not.
+    ///
+    /// Returns `nil` rather than a copy that is still protected or incomplete.
+    private static func unprotectedData(from source: PDFDocument) -> Data? {
+        guard source.isEncrypted else { return source.dataRepresentation() }
+
+        let copy = PDFDocument()
+        for index in 0..<source.pageCount {
+            guard let page = source.page(at: index)?.copy() as? PDFPage else { return nil }
+            copy.insert(page, at: copy.pageCount)
+        }
+        copy.documentAttributes = source.documentAttributes
+
+        guard let data = copy.dataRepresentation(),
+              let check = PDFDocument(data: data),
+              !check.isEncrypted,
+              check.pageCount == source.pageCount
+        else { return nil }
         return data
     }
 }
