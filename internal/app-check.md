@@ -675,3 +675,43 @@ negata non scala messaggi). **Fail-open** se `config` non si legge.
 Acceso su **Scocca Limato** (`7747FF89-BD7D-4474-8E9E-827C1F97ECE1`). Gli
 interruttori di prodotto restano **spenti**: su Firestore negherebbero il sync
 notturno alle famiglie vere.
+
+## ✅ 30/11/2026 — la previsione sul TTL si è avverata. Era il TTL.
+
+| | prima (17-23/11) | dopo (24-29/11) |
+|---|---|---|
+| Firestore giorno per giorno | 85 · 87 · 87 · 89 · 91 · 85 · 91 | **98 · 98 · 98 · 98 · 98 · 99** |
+| INVALID in 7 giorni | 33.940 | **5.531** |
+| Storage | 62-99% ballerino | **99%** |
+| Auth | 97% su 62 richieste | 91% su 94 |
+
+**Sei giorni consecutivi sopra soglia, ne servono sette.** Se il 30/11 regge,
+la serie si completa e il cancello si apre da sé.
+
+Due settimane spese a cercare *chi* sporcava i numeri, quando bastava chiedersi
+*ogni quanto* i device devono ri-attestare. La diagnosi corretta è arrivata
+solo dopo aver smesso di cercare un colpevole.
+
+**Corretto anche il verdetto dello script**: con la media già sopra soglia
+stampava «è al 98% di valide, serve ≥ 90%», una frase assurda che fa dubitare
+dello strumento invece di spiegare. Ora distingue i due casi e dice che manca
+la serie, non la percentuale.
+
+### Il costo dell'enforcement sull'apertura dell'app, da mettere in conto
+
+Oggi un token mancante **non costa nulla**: il client allega il segnaposto e la
+richiesta passa. Con l'enforcement acceso quella stessa richiesta viene
+**negata**, quindi all'avvio a freddo con token scaduto l'app deve completare
+l'attestazione (Play Integrity o App Attest, round-trip vero) prima che la
+prima lettura riesca.
+
+Il TTL a 12 ore riduce la frequenza del caso — da ~24 occasioni al giorno a 2 —
+ma non lo elimina: chi apre l'app una volta la mattina e una la sera ne incontra
+circa una al giorno. Mitigazione già presente: entrambi i client leggono prima
+dalla cache locale (Room / SwiftData + persistenza Firestore), quindi l'attesa
+pesa sulla **freschezza**, non sulla comparsa dei contenuti. Da verificare sul
+campo subito dopo aver acceso Storage, che è il prodotto meno critico.
+
+Se l'attesa risultasse percepibile, le leve sono due: alzare ancora il TTL
+(fino a 7 giorni) oppure anticipare il rinnovo nel client al ritorno in primo
+piano, prima che parta il traffico.

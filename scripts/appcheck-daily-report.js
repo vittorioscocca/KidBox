@@ -201,8 +201,17 @@ function stampa(a, v) {
     L.push(`     Prossimo passo: accendere l'enforcement dai prodotti Firebase in console, poi`);
     L.push(`     \`enforceAppCheck: true\` sulle functions. Procedura: internal/app-check.md`);
   } else {
-    L.push(`  ⛔️ NON accendere l'enforcement: Firestore è al ${v.valideFirestore}% di valide, serve ≥ ${SOGLIA}%.`);
+    // Il motivo del no va detto per quello che è. Con la media già sopra
+    // soglia, scrivere «è al 98%, serve ≥ 90%» è una frase assurda che fa
+    // dubitare dello strumento invece che spiegare: manca la SERIE.
+    const soloSerie = v.valideFirestore >= SOGLIA;
+    L.push(soloSerie ?
+      `  ⏳ Non ancora: Firestore è al ${v.valideFirestore}%, sopra soglia, ma manca la serie.` :
+      `  ⛔️ NON accendere l'enforcement: Firestore è al ${v.valideFirestore}% di valide, serve ≥ ${SOGLIA}%.`);
     L.push(`     Giorni sopra soglia: ${v.giorniSopraSoglia} su ${v.giorniTotali}, consecutivi ${v.giorniConsecutivi} (ne servono 7).`);
+    if (soloSerie) {
+      L.push(`     Mancano ${7 - v.giorniConsecutivi} giorni completi: se la serie regge, il cancello si apre da sé.`);
+    }
     if (v.piattaformeSenzaAttestazioniValide.length) {
       L.push(`     Nessuna attestazione valida da: ${v.piattaformeSenzaAttestazioniValide.join(", ")}.`);
       L.push(`     Una piattaforma assente tra le VALID non sta superando l'attestazione: è la prima cosa da risolvere.`);
