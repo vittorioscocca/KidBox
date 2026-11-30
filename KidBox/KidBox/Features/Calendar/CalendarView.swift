@@ -538,6 +538,16 @@ struct CalendarView: View {
         .buttonStyle(.plain)
     }
 
+    /// Il pull-to-refresh va sul contenuto sotto le capsule, **mai** su tutta
+    /// la schermata: lo eredita anche lo scorrimento orizzontale delle capsule,
+    /// che così si lascia trascinare pure in verticale.
+    private func forceRefresh() async {
+        await SyncCenter.shared.forceRefresh(modelContext: modelContext) {
+            SyncCenter.shared.stopCalendarRealtime()
+            SyncCenter.shared.startCalendarRealtime(familyId: familyId, modelContext: modelContext)
+        }
+    }
+
     var body: some View {
         ZStack {
             backgroundColor.ignoresSafeArea()
@@ -552,6 +562,7 @@ struct CalendarView: View {
             }
             if isSearching {
                 searchResults
+                    .kbRefreshable { await forceRefresh() }
             } else {
             VStack(spacing: 0) {
                 if !isSearchActive {
@@ -574,16 +585,11 @@ struct CalendarView: View {
                 // e il filtro non si chiude più.
                 currentModeView
                     .frame(minHeight: 0, maxHeight: .infinity, alignment: .top)
+                    .kbRefreshable { await forceRefresh() }
             }
             }
             }
             .onGeometryChange(for: CGSize.self) { $0.size } action: { contentSize = $0 }
-        }
-        .kbRefreshable {
-            await SyncCenter.shared.forceRefresh(modelContext: modelContext) {
-                SyncCenter.shared.stopCalendarRealtime()
-                SyncCenter.shared.startCalendarRealtime(familyId: familyId, modelContext: modelContext)
-            }
         }
         .trackSectionPresence(.calendar, familyId: familyId)
         .navigationTitle("Calendario")

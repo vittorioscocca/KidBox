@@ -140,6 +140,13 @@ sui tre client e valore zero finché nessuno li compila.
   iPad); se non bastano, `KBFlowLayout` allarga le righe il minimo e il blocco
   scorre di lato. Android (`FlowRow`) e web (`flex-wrap`) vanno a capo. Non
   tornare a una riga sola: nascondeva «Amministrazione» e «Tempo libero».
+- **Le capsule scorrono solo in orizzontale.** Mai `.kbRefreshable` /
+  `.refreshable` su un contenitore che le include (`ZStack`/`VStack` della
+  schermata): lo scorrimento orizzontale riceve il suo `UIRefreshControl` e si
+  trascina anche in verticale. Va sul contenuto sotto (`currentModeView`,
+  `searchResults`), come la lista in Password e Documenti. Capsule **dentro** la
+  pagina verticale che ha il refresh (Notizie, Spese) sono a posto: lo prende la
+  pagina. Misurato su iOS il 30/11/2026.
 - **Vista Mese su iOS: niente di rigido sotto la griglia.** Mese e capsule
   occupano quasi tutto lo schermo; un «Nessun evento» ad altezza fissa faceva
   traboccare la `VStack`, che SwiftUI centra: selettore e pulsante del filtro
