@@ -21,6 +21,7 @@
  * trasporto: il web non arma notifiche, ma non deve nemmeno spegnere quelle
  * armate dal telefono, quindi il valore letto viene riscritto invariato.
  */
+import { durationLabel } from "./treatmentDuration";
 import {
   collection,
   doc,
@@ -861,7 +862,7 @@ export const timelineKindInfo = (raw) =>
  * per l'esame vale la scadenza (o la creazione), per il vaccino la data di
  * somministrazione (o l'appuntamento), per la cura l'inizio.
  */
-export function buildTimeline({ visits, exams, treatments, vaccines, locale = "it" }) {
+export function buildTimeline({ visits, exams, treatments, vaccines, locale = "it", treatmentTexts }) {
   const label = (info) => (locale === "en" ? info.en : info.it);
   const events = [];
 
@@ -893,13 +894,9 @@ export function buildTimeline({ visits, exams, treatments, vaccines, locale = "i
       kind: "treatment",
       title: t.drugName,
       subtitle: t.isLongTerm
-        ? locale === "en"
-          ? "Long term"
-          : "Lungo termine"
+        ? treatmentTexts.longTerm
         : t.durationDays > 0
-          ? locale === "en"
-            ? `${t.durationDays} days`
-            : `${t.durationDays} giorni`
+          ? durationLabel(t.durationDays, t.startDate, treatmentTexts)
           : null,
     });
   }

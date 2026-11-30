@@ -18,6 +18,7 @@ import {
   visitStatusInfo,
 } from "../../services/health";
 import { frequencyLabel } from "../../services/healthContext";
+import { durationLabel } from "../../services/treatmentDuration";
 import { DetailRow, ModuleHeader, fmtDate, label, localeTag } from "./shared";
 
 export default function HealthTimeline({
@@ -44,8 +45,8 @@ export default function HealthTimeline({
   };
 
   const events = useMemo(
-    () => buildTimeline({ visits, exams, treatments, vaccines, locale }),
-    [visits, exams, treatments, vaccines, locale]
+    () => buildTimeline({ visits, exams, treatments, vaccines, locale, treatmentTexts: h.treatments }),
+    [visits, exams, treatments, vaccines, locale, h]
   );
 
   const years = useMemo(
@@ -281,8 +282,12 @@ function EventDetail({ kind, record, h, locale }) {
         <DetailRow label={c.startDate} value={fmtDate(record.startDate, locale)} />
         <DetailRow label={c.endDate} value={fmtDate(record.endDate, locale)} />
         <DetailRow
-          label={c.durationDays}
-          value={record.isLongTerm ? c.longTerm : c.days(record.durationDays)}
+          label={c.duration}
+          value={
+            record.isLongTerm
+              ? c.longTerm
+              : durationLabel(record.durationDays, record.startDate, c)
+          }
         />
         <DetailRow label={c.scheduleTimes} value={record.scheduleTimes.join(", ")} />
         <DetailRow label={c.notes} value={record.notes} />

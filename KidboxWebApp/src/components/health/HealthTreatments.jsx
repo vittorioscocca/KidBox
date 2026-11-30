@@ -21,6 +21,13 @@ import {
   totalDoses,
   treatmentTag,
 } from "../../services/health";
+import {
+  MAX_MONTHS,
+  daysForMonths,
+  durationLabel,
+  endDateFor,
+  wholeMonths,
+} from "../../services/treatmentDuration";
 import HealthAttachments from "./HealthAttachments";
 import TreatmentsDayView from "./TreatmentsDayView";
 import PeriodFilter, { emptyPeriod, inPeriod } from "./PeriodFilter";
@@ -262,7 +269,7 @@ export default function HealthTreatments({
                       {[
                         `${t.dosageValue} ${t.dosageUnit}`,
                         frequencyLabel(t, locale),
-                        t.isLongTerm ? c.longTerm : c.days(t.durationDays),
+                        t.isLongTerm ? c.longTerm : durationLabel(t.durationDays, t.startDate, c),
                         `${c.from} ${fmtDate(t.startDate, locale)}`,
                       ].join(" · ")}
                     </span>
@@ -400,6 +407,19 @@ function TreatmentModal({ treatment, h, onSave, onClose }) {
   const [saving, setSaving] = useState(false);
   const set = (patch) => setDraft((d) => ({ ...d, ...patch }));
 
+  // La durata si scrive in giorni o in mesi: i due valori restano separati, così
+  // cambiare unità non tocca quello già impostato. Mesi interi si riaprono in mesi.
+  const [savedMonths] = useState(() => wholeMonths(draft.durationDays, draft.startDate));
+  const [inMonths, setInMonths] = useState(savedMonths != null);
+  const [months, setMonths] = useState(savedMonths ?? 1);
+  // Il tetto vale solo in salita: una cura più lunga non si accorcia da sola.
+  const monthCap = Math.max(MAX_MONTHS, savedMonths ?? 0);
+  const asCount = (value) => Math.max(1, Math.floor(Number(value) || 1));
+  const monthCount = Math.min(asCount(months), monthCap);
+  const [openedAt] = useState(() => Date.now());
+  const start = draft.startDate || openedAt;
+  const durationDays = inMonths ? daysForMonths(monthCount, start) : asCount(draft.durationDays);
+
   /**
    * Cambiando il numero di dosi al giorno la lista degli orari deve seguirlo:
    * altrimenti restano slot senza orario, e la griglia mostra «Dose 3» al posto
@@ -416,6 +436,11 @@ function TreatmentModal({ treatment, h, onSave, onClose }) {
     setSaving(true);
     await onSave({
       ...draft,
+      startDate: start,
+      durationDays,
+      // La fine segue sempre la durata, come sui telefoni: è da `endDate` che
+      // una cura passa fra le terminate.
+      endDate: draft.isLongTerm ? null : endDateFor(durationDays, start),
       dosageValue: Number(String(draft.dosageValue).replace(",", ".")) || 0,
     });
     setSaving(false);
@@ -474,13 +499,11 @@ function TreatmentModal({ treatment, h, onSave, onClose }) {
             onChange={(e) => set({ startDate: fromDateInput(e.target.value) })}
           />
         </Field>
-        <Field label={c.endDate}>
-          <input
-            type="date"
-            value={toDateInput(draft.endDate)}
-            onChange={(e) => set({ endDate: fromDateInput(e.target.value) })}
-          />
-        </Field>
+        {!draft.isLongTerm && (
+          <Field label={c.endDate}>
+            <input type="date" value={toDateInput(endDateFor(durationDays, start))} disabled />
+          </Field>
+        )}
       </div>
 
       <label className="sa-inline-check">
@@ -493,14 +516,43 @@ function TreatmentModal({ treatment, h, onSave, onClose }) {
       </label>
 
       {!draft.isLongTerm && (
-        <Field label={c.durationDays}>
-          <input
-            type="number"
-            min="1"
-            value={draft.durationDays}
-            onChange={(e) => set({ durationDays: Number(e.target.value) || 1 })}
-          />
-        </Field>
+        <>
+          <div
+            className="sa-filters"
+            role="group"
+            aria-label={c.duration}
+            style={{ marginTop: 10, marginBottom: 8 }}
+          >
+            {[false, true].map((value) => (
+              <button
+                key={String(value)}
+                type="button"
+                className={"sa-chip" + (inMonths === value ? " on" : "")}
+                style={inMonths === value ? { background: "var(--accent)" } : undefined}
+                aria-pressed={inMonths === value}
+                onClick={() => setInMonths(value)}
+              >
+                {value ? c.unitMonths : c.unitDays}
+              </button>
+            ))}
+          </div>
+          <Field label={inMonths ? c.durationMonths : c.durationDays}>
+            {/* Mentre si scrive il campo può restare vuoto: rimettere subito «1»
+                trasformerebbe un «2» digitato dopo in «12». */}
+            <input
+              type="number"
+              min="1"
+              max={inMonths ? monthCap : undefined}
+              value={inMonths ? months : draft.durationDays}
+              onChange={(e) =>
+                inMonths ? setMonths(e.target.value) : set({ durationDays: e.target.value })
+              }
+              onBlur={() =>
+                inMonths ? setMonths(monthCount) : set({ durationDays })
+              }
+            />
+          </Field>
+        </>
       )}
 
       <div className="sa-grid-2">
