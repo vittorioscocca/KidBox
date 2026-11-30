@@ -29,23 +29,23 @@ const eventsCol = (familyId) => collection(db, "families", familyId, "petEvents"
 /* ── Specie e tipi di evento, come sui client nativi ─────────────────────── */
 
 export const SPECIES = [
-  { raw: "cane", it: "Cane", en: "Dog", emoji: "🐕" },
-  { raw: "gatto", it: "Gatto", en: "Cat", emoji: "🐈" },
-  { raw: "coniglio", it: "Coniglio", en: "Rabbit", emoji: "🐇" },
-  { raw: "criceto", it: "Criceto", en: "Hamster", emoji: "🐹" },
-  { raw: "uccello", it: "Uccello", en: "Bird", emoji: "🐦" },
-  { raw: "altro", it: "Altro", en: "Other", emoji: "🐾" },
+  { raw: "cane", it: "Cane", en: "Dog", fr: "Chien", es: "Perro", emoji: "🐕" },
+  { raw: "gatto", it: "Gatto", en: "Cat", fr: "Chat", es: "Gato", emoji: "🐈" },
+  { raw: "coniglio", it: "Coniglio", en: "Rabbit", fr: "Lapin", es: "Conejo", emoji: "🐇" },
+  { raw: "criceto", it: "Criceto", en: "Hamster", fr: "Hamster", es: "Hámster", emoji: "🐹" },
+  { raw: "uccello", it: "Uccello", en: "Bird", fr: "Oiseau", es: "Pájaro", emoji: "🐦" },
+  { raw: "altro", it: "Altro", en: "Other", fr: "Autre", es: "Otro", emoji: "🐾" },
 ];
 
 export const speciesInfo = (raw) =>
   SPECIES.find((s) => s.raw === (raw || "").toLowerCase()) || SPECIES[SPECIES.length - 1];
 
 export const EVENT_TYPES = [
-  { raw: "vaccine", it: "Vaccino", en: "Vaccine", emoji: "💉", color: "#2E86FF" },
-  { raw: "vet_visit", it: "Visita veterinaria", en: "Vet visit", emoji: "🩺", color: "#27AE60" },
-  { raw: "medication", it: "Farmaco", en: "Medication", emoji: "💊", color: "#8E44AD" },
-  { raw: "grooming", it: "Toelettatura", en: "Grooming", emoji: "✂️", color: "#E0509A" },
-  { raw: "other", it: "Altro", en: "Other", emoji: "📅", color: "#5E5CE6" },
+  { raw: "vaccine", it: "Vaccino", en: "Vaccine", fr: "Vaccin", es: "Vacuna", emoji: "💉", color: "#2E86FF" },
+  { raw: "vet_visit", it: "Visita veterinaria", en: "Vet visit", fr: "Visite vétérinaire", es: "Visita veterinaria", emoji: "🩺", color: "#27AE60" },
+  { raw: "medication", it: "Farmaco", en: "Medication", fr: "Médicament", es: "Medicamento", emoji: "💊", color: "#8E44AD" },
+  { raw: "grooming", it: "Toelettatura", en: "Grooming", fr: "Toilettage", es: "Peluquería", emoji: "✂️", color: "#E0509A" },
+  { raw: "other", it: "Altro", en: "Other", fr: "Autre", es: "Otro", emoji: "📅", color: "#5E5CE6" },
 ];
 
 export const eventTypeInfo = (raw) =>

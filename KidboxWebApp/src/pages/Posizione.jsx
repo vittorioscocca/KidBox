@@ -16,6 +16,7 @@ import FamilyMap from "../components/FamilyMap";
 import BatteryBadge from "../components/BatteryBadge";
 import Modal from "../components/Modal";
 import "./Posizione.css";
+import { localeTag } from "../i18n/catalog";
 
 const DURATIONS = [1, 2, 4, 8];
 
@@ -232,7 +233,7 @@ export default function Posizione() {
 
   const timeLabel = (date) =>
     date
-      ? new Intl.DateTimeFormat(locale === "en" ? "en-US" : "it-IT", {
+      ? new Intl.DateTimeFormat(localeTag(locale), {
           hour: "2-digit",
           minute: "2-digit",
         }).format(date)
@@ -325,7 +326,7 @@ export default function Posizione() {
                       className={"cat-chip" + (recipients.includes(m.id) ? " active" : "")}
                       onClick={() => toggleRecipient(m.id)}
                     >
-                      {(m.displayName || m.email || "").trim() || "Utente"}
+                      {(m.displayName || m.email || "").trim() || t.shell.userFallback}
                     </button>
                   ))}
                 </div>

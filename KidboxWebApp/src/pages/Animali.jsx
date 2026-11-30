@@ -20,6 +20,7 @@ import PetModal from "../components/PetModal";
 import PetEventModal from "../components/PetEventModal";
 import "./Animali.css";
 import { useOpenParam } from "../hooks/useOpenParam";
+import { localeTag, pick } from "../i18n/catalog";
 
 export default function Animali() {
   const { currentFamilyId } = useFamily();
@@ -82,7 +83,7 @@ export default function Animali() {
 
   const fmtDate = (millis) =>
     millis
-      ? new Date(millis).toLocaleDateString(locale === "en" ? "en-US" : "it-IT", {
+      ? new Date(millis).toLocaleDateString(localeTag(locale), {
           day: "2-digit",
           month: "short",
           year: "numeric",
@@ -91,7 +92,7 @@ export default function Animali() {
 
   const fmtDateTime = (millis) =>
     millis
-      ? new Date(millis).toLocaleString(locale === "en" ? "en-US" : "it-IT", {
+      ? new Date(millis).toLocaleString(localeTag(locale), {
           day: "2-digit",
           month: "short",
           year: "numeric",
@@ -206,7 +207,7 @@ export default function Animali() {
                 <span className="an-card-body">
                   <span className="an-name">{pet.name}</span>
                   <span className="an-meta">
-                    {[locale === "en" ? info.en : info.it, pet.breed, ageOf(pet.birthDate)]
+                    {[pick(info, locale), pet.breed, ageOf(pet.birthDate)]
                       .filter(Boolean)
                       .join(" · ")}
                   </span>
@@ -243,7 +244,7 @@ export default function Animali() {
               <button onClick={() => setSelectedId(null)}>✕</button>
             </header>
 
-            <Row label={p.species} value={locale === "en" ? speciesInfo(selected.species).en : speciesInfo(selected.species).it} />
+            <Row label={p.species} value={pick(speciesInfo(selected.species), locale)} />
             <Row label={p.breed} value={selected.breed} />
             <Row
               label={p.birthDate}

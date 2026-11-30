@@ -14,10 +14,11 @@ import { TODO_FILTERS, filterTodos, filterTodosForList } from "../todoFilters";
 import NewListModal from "../components/NewListModal";
 import TodoEditModal from "../components/TodoEditModal";
 import "./TodoPage.css";
+import { localeTag } from "../i18n/catalog";
 
 function fmtDate(date, locale, withTime = false) {
   if (!date) return "";
-  return new Intl.DateTimeFormat(locale === "en" ? "en-US" : "it-IT", {
+  return new Intl.DateTimeFormat(localeTag(locale), {
     day: "2-digit",
     month: "2-digit",
     year: "2-digit",

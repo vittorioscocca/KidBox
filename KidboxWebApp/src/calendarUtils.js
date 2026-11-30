@@ -2,6 +2,7 @@
 // I nomi rispecchiano gli originali per rendere evidente la corrispondenza.
 
 import { Timestamp } from "firebase/firestore";
+import { localeTag } from "./i18n/catalog";
 
 /** Categorie e colori sono gli stessi di KBEventCategory (KBCalendarEvent.swift). */
 export const CATEGORIES = [
@@ -58,7 +59,7 @@ export function calendarDays(year, month, weekStart) {
 
 /** Iniziali dei giorni ruotate sul primo giorno della settimana. */
 export function weekdayInitials(locale, weekStart) {
-  const fmt = new Intl.DateTimeFormat(locale === "en" ? "en-US" : "it-IT", {
+  const fmt = new Intl.DateTimeFormat(localeTag(locale), {
     weekday: "short",
   });
   // 4 gennaio 2026 è una domenica: base stabile per generare i 7 nomi.
@@ -105,7 +106,7 @@ export function daysWithEvents(events) {
 }
 
 export function monthTitle(date, locale) {
-  const s = new Intl.DateTimeFormat(locale === "en" ? "en-US" : "it-IT", {
+  const s = new Intl.DateTimeFormat(localeTag(locale), {
     month: "long",
     year: "numeric",
   }).format(date);
@@ -113,14 +114,14 @@ export function monthTitle(date, locale) {
 }
 
 export function monthAbbrev(month, locale) {
-  const s = new Intl.DateTimeFormat(locale === "en" ? "en-US" : "it-IT", {
+  const s = new Intl.DateTimeFormat(localeTag(locale), {
     month: "short",
   }).format(new Date(2026, month, 1));
   return s.charAt(0).toUpperCase() + s.slice(1);
 }
 
 export function timeLabel(date, locale) {
-  return new Intl.DateTimeFormat(locale === "en" ? "en-US" : "it-IT", {
+  return new Intl.DateTimeFormat(localeTag(locale), {
     hour: "2-digit",
     minute: "2-digit",
   }).format(date);
@@ -240,13 +241,13 @@ export function layoutOverlaps(events, day, hourHeight) {
 }
 
 export function dayTitle(date, locale) {
-  const loc = locale === "en" ? "en-US" : "it-IT";
+  const loc = localeTag(locale);
   const dayMonth = new Intl.DateTimeFormat(loc, { day: "numeric", month: "long" }).format(date);
   return { dayMonth, year: date.getFullYear() };
 }
 
 export function weekdayName(date, locale, style = "long") {
-  const s = new Intl.DateTimeFormat(locale === "en" ? "en-US" : "it-IT", {
+  const s = new Intl.DateTimeFormat(localeTag(locale), {
     weekday: style,
   }).format(date);
   return s;

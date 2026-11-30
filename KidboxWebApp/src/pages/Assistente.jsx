@@ -30,6 +30,7 @@ import { collection, getDocs, query, where } from "firebase/firestore";
 import { db } from "../firebase";
 import MarkdownText from "../components/MarkdownText";
 import "./Assistente.css";
+import { localeTag } from "../i18n/catalog";
 
 const newId = () => crypto.randomUUID();
 
@@ -129,7 +130,7 @@ export default function Assistente({ variant = "page", onClose, focus = null, on
 
   const fmtWhen = (millis) =>
     millis
-      ? new Date(millis).toLocaleString(locale === "en" ? "en-US" : "it-IT", {
+      ? new Date(millis).toLocaleString(localeTag(locale), {
           day: "2-digit",
           month: "short",
           hour: "2-digit",

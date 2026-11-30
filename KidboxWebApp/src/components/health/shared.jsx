@@ -4,6 +4,7 @@
  * usati in memoria e il valore che gli `<input type="date">` si aspettano.
  */
 
+import { localeTag, pick } from "../../i18n/catalog";
 export function ModuleHeader({ title, onBack, backLabel, children }) {
   return (
     <header className="sa-module-header">
@@ -17,11 +18,9 @@ export function ModuleHeader({ title, onBack, backLabel, children }) {
   );
 }
 
-export const localeTag = (locale) =>
-  ({ en: "en-US", fr: "fr-FR", es: "es-ES" })[locale] || "it-IT";
+export { localeTag };
 
-export const label = (info, locale) =>
-  info ? (locale === "en" ? info.en : info.it) : "";
+export const label = (info, locale) => pick(info, locale);
 
 export const fmtDate = (millis, locale) =>
   millis

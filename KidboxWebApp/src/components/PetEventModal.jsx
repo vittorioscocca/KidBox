@@ -2,6 +2,7 @@ import { useState } from "react";
 import Modal from "./Modal";
 import { useTranslation } from "../i18n/LocaleContext";
 import { EVENT_TYPES } from "../services/pets";
+import { pick } from "../i18n/catalog";
 
 const toLocalInput = (millis) => {
   if (!millis) return "";
@@ -67,7 +68,7 @@ export default function PetEventModal({ event, petId, locale, onSave, onClose })
             <select value={form.eventTypeRaw} onChange={(e) => set({ eventTypeRaw: e.target.value })}>
               {EVENT_TYPES.map((ty) => (
                 <option key={ty.raw} value={ty.raw}>
-                  {`${ty.emoji} ${locale === "en" ? ty.en : ty.it}`}
+                  {`${ty.emoji} ${pick(ty, locale)}`}
                 </option>
               ))}
             </select>

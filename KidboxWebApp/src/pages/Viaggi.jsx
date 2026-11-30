@@ -24,6 +24,7 @@ import {
 import { placeImageURL } from "../services/travelPlaceImage";
 import "./Viaggi.css";
 import { useOpenParam } from "../hooks/useOpenParam";
+import { localeTag, pick } from "../i18n/catalog";
 
 /* ── Copertina ───────────────────────────────────────────────────────────── */
 
@@ -79,7 +80,6 @@ export default function Viaggi() {
   const { currentFamilyId } = useFamily();
   const { t, locale } = useTranslation();
   const v = t.travel;
-  const isEn = locale === "en";
   const members = useFamilyMembers(currentFamilyId);
   const children = useChildren(currentFamilyId);
 
@@ -116,7 +116,7 @@ export default function Viaggi() {
 
   /* ── Formattazione ─────────────────────────────────────────────────────── */
 
-  const dateLocale = isEn ? "en-US" : "it-IT";
+  const dateLocale = localeTag(locale);
 
   const fmtDay = (millis, opts) => new Date(millis).toLocaleDateString(dateLocale, opts);
 
@@ -217,7 +217,7 @@ export default function Viaggi() {
     }
   };
 
-  const label = (info) => (isEn ? info.en : info.it);
+  const label = (info) => pick(info, locale);
 
   /* ── Render ────────────────────────────────────────────────────────────── */
 

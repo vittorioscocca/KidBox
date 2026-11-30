@@ -4,6 +4,7 @@
  * la sezione Documenti.
  */
 
+import { currentTexts } from "../i18n/current";
 /**
  * Unisce più PDF in uno, nell'ordine ricevuto — equivalente di mergePDFs
  * (DocumentFolderViewModel+Merge) che su iOS usa PDFKit.
@@ -121,9 +122,7 @@ async function redraw(image, outputType, quality) {
   try {
     bitmap = await createImageBitmap(blob);
   } catch {
-    throw new Error(
-      `Questo browser non sa leggere «${image.name}». I file HEIC si convertono dall'app KidBox.`
-    );
+    throw new Error(currentTexts().serviceErrors.heicUnsupported(image.name));
   }
 
   const scale = Math.min(1, MAX_IMAGE_SIDE / Math.max(bitmap.width, bitmap.height));
@@ -145,7 +144,7 @@ async function redraw(image, outputType, quality) {
   bitmap.close();
 
   const output = await new Promise((resolve) => canvas.toBlob(resolve, outputType, quality));
-  if (!output) throw new Error(`Conversione non riuscita per «${image.name}».`);
+  if (!output) throw new Error(currentTexts().serviceErrors.conversionFailed(image.name));
   return output.arrayBuffer();
 }
 

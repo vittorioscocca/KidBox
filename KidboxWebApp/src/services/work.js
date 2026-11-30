@@ -34,6 +34,7 @@ import { sealDocWrite } from "./sectionCrypto";
 import { askAssistant } from "./aiChat";
 import { ensureFolder } from "./attachments";
 import { fetchDocumentBlob, softDeleteDocument, updateDocumentVisibility, uploadDocument } from "./documents";
+import { currentTexts } from "../i18n/current";
 
 export const WORK_KIND = { PAYSLIP: "payslip", CONTRACT: "contract", LEAVE_PLAN: "leavePlan" };
 export const workFolderId = (familyId) => `work-root-${familyId}`;
@@ -393,7 +394,7 @@ export async function uploadWorkFile({ familyId, userId, file, sharedWith, folde
 
 export async function openWorkFile({ familyId, userId, documentId }) {
   const snap = await getDoc(doc(documentsCol(familyId), documentId));
-  if (!snap.exists()) throw new Error("File non disponibile");
+  if (!snap.exists()) throw new Error(currentTexts().serviceErrors.fileUnavailable);
   return fetchDocumentBlob({ familyId, userId, document: { ...snap.data(), id: snap.id } });
 }
 

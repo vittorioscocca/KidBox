@@ -3,6 +3,7 @@ import Modal from "./Modal";
 import { useTranslation } from "../i18n/LocaleContext";
 import { ALLOWED_OFFSETS, defaultOffsets, FUELS, OFFSET_KEYS, withRepeat } from "../services/vehicles";
 import { FIXED_FIELDS, FIXED_KINDS } from "../services/vehicleDeadlines";
+import { pick } from "../i18n/catalog";
 
 const toDateInput = (millis) => (millis ? new Date(millis).toISOString().slice(0, 10) : "");
 const fromDateInput = (v) => (v ? new Date(v).getTime() : null);
@@ -124,7 +125,7 @@ export default function VehicleModal({ vehicle, locale, onSave, onClose }) {
             {g.fuel}
             <select value={form.fuelTypeRaw} onChange={(e) => set({ fuelTypeRaw: e.target.value })}>
               {FUELS.map((f) => (
-                <option key={f.raw} value={f.raw}>{locale === "en" ? f.en : f.it}</option>
+                <option key={f.raw} value={f.raw}>{pick(f, locale)}</option>
               ))}
             </select>
           </label>

@@ -17,6 +17,7 @@
  */
 import { loadFamilyKey, loadFamilyKeyBytes } from "./familyKey";
 import { encryptBytes, decryptBytes } from "./familyCrypto";
+import { currentTexts } from "../i18n/current";
 
 export const VISIBILITY_FAMILY = "family";
 export const VISIBILITY_MEMBERS = "members";
@@ -52,7 +53,7 @@ export function isVisibleTo({ visibility, visibilityMemberIds, createdBy }, uid)
 
 export class NotCreatorError extends Error {
   constructor() {
-    super("Voce privata di un altro membro");
+    super(currentTexts().serviceErrors.privateEntry);
     this.name = "NotCreatorError";
   }
 }

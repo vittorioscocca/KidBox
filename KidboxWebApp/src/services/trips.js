@@ -29,28 +29,28 @@ const subCol = (familyId, tripId, name) =>
 
 /** Le tre fasi di `TripStatus`, con gli stessi `raw` del telefono. */
 export const TRIP_PHASES = [
-  { raw: "planning", it: "In programma", en: "Planned", color: "#2E86FF" },
-  { raw: "active", it: "In corso", en: "Ongoing", color: "#27AE60" },
-  { raw: "completed", it: "Concluso", en: "Completed", color: "#8E8E93" },
+  { raw: "planning", it: "In programma", en: "Planned", fr: "Prévu", es: "Planificado", color: "#2E86FF" },
+  { raw: "active", it: "In corso", en: "Ongoing", fr: "En cours", es: "En curso", color: "#27AE60" },
+  { raw: "completed", it: "Concluso", en: "Completed", fr: "Terminé", es: "Finalizado", color: "#8E8E93" },
 ];
 
 /** `TransportMode`, con un'emoji al posto del simbolo SF. */
 export const TRANSPORT_MODES = [
-  { raw: "flight", it: "Aereo", en: "Flight", emoji: "✈️" },
-  { raw: "train", it: "Treno", en: "Train", emoji: "🚆" },
-  { raw: "ship", it: "Nave", en: "Ship", emoji: "🛳" },
-  { raw: "car", it: "Auto", en: "Car", emoji: "🚗" },
-  { raw: "walk", it: "A piedi", en: "On foot", emoji: "🚶" },
-  { raw: "bike", it: "Bici", en: "Bike", emoji: "🚲" },
+  { raw: "flight", it: "Aereo", en: "Flight", fr: "Avion", es: "Avión", emoji: "✈️" },
+  { raw: "train", it: "Treno", en: "Train", fr: "Train", es: "Tren", emoji: "🚆" },
+  { raw: "ship", it: "Nave", en: "Ship", fr: "Bateau", es: "Barco", emoji: "🛳" },
+  { raw: "car", it: "Auto", en: "Car", fr: "Voiture", es: "Coche", emoji: "🚗" },
+  { raw: "walk", it: "A piedi", en: "On foot", fr: "À pied", es: "A pie", emoji: "🚶" },
+  { raw: "bike", it: "Bici", en: "Bike", fr: "Vélo", es: "Bici", emoji: "🚲" },
 ];
 
 /** `PackingCategory`, nell'ordine in cui iOS le elenca. */
 export const PACKING_CATEGORIES = [
-  { raw: "documents", it: "Documenti", en: "Documents", emoji: "🛂" },
-  { raw: "clothing", it: "Abbigliamento", en: "Clothing", emoji: "👕" },
-  { raw: "health", it: "Salute", en: "Health", emoji: "💊" },
-  { raw: "kids", it: "Bambini", en: "Kids", emoji: "🧸" },
-  { raw: "other", it: "Altro", en: "Other", emoji: "🎒" },
+  { raw: "documents", it: "Documenti", en: "Documents", fr: "Documents", es: "Documentos", emoji: "🛂" },
+  { raw: "clothing", it: "Abbigliamento", en: "Clothing", fr: "Vêtements", es: "Ropa", emoji: "👕" },
+  { raw: "health", it: "Salute", en: "Health", fr: "Santé", es: "Salud", emoji: "💊" },
+  { raw: "kids", it: "Bambini", en: "Kids", fr: "Enfants", es: "Niños", emoji: "🧸" },
+  { raw: "other", it: "Altro", en: "Other", fr: "Autre", es: "Otro", emoji: "🎒" },
 ];
 
 const lookup = (table, raw, fallbackIndex) =>

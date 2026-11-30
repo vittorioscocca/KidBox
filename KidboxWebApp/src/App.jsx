@@ -353,10 +353,10 @@ function AuthedApp() {
             <Route path="/todo" element={<TodoPage />} />
             <Route path="/salute" element={<Salute />} />
             {NAV_SECTIONS.filter((s) => !s.exact && s.path !== "/calendario" && s.path !== "/todo" && s.path !== "/note" && s.path !== "/documenti" && s.path !== "/spesa" && s.path !== "/foto" && s.path !== "/spese" && s.path !== "/posizione" && s.path !== "/password" && s.path !== "/wallet" && s.path !== "/animali" && s.path !== "/casa" && s.path !== "/garage" && s.path !== "/lavoro" && s.path !== "/viaggi" && s.path !== "/assistente" && s.path !== "/chat" && s.path !== "/salute").map((s) => (
-              <Route key={s.key} path={s.path} element={<Placeholder title={s.label} />} />
+              <Route key={s.key} path={s.path} element={<Placeholder section={s} />} />
             ))}
             {ACCOUNT_SECTIONS.filter((s) => s.path !== "/account/profilo" && s.path !== "/account/impostazioni" && s.path !== "/account/family").map((s) => (
-              <Route key={s.key} path={s.path} element={<Placeholder title={s.label} />} />
+              <Route key={s.key} path={s.path} element={<Placeholder section={s} />} />
             ))}
           </Route>
         </Routes>

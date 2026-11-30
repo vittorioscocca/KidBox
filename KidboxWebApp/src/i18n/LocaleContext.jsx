@@ -1,19 +1,11 @@
 import { createContext, useContext, useEffect, useMemo, useState } from "react";
 import { translations } from "./translations";
+import { LOCALE_STORAGE_KEY, currentLocale } from "./current";
 
 const LocaleContext = createContext(null);
 
-const STORAGE_KEY = "kidbox:locale";
-
-function detectLocale() {
-  const stored = localStorage.getItem(STORAGE_KEY);
-  if (stored && translations[stored]) return stored;
-  const nav = (navigator.language || "it").slice(0, 2);
-  return translations[nav] ? nav : "it";
-}
-
 export function LocaleProvider({ children }) {
-  const [locale, setLocaleState] = useState(detectLocale);
+  const [locale, setLocaleState] = useState(currentLocale);
 
   // `lang` sul documento: senza, il browser continua a trattare la pagina come
   // italiana per sillabazione, correttore e lettori di schermo.
@@ -27,7 +19,7 @@ export function LocaleProvider({ children }) {
       t: translations[locale],
       setLocale: (next) => {
         if (!translations[next]) return;
-        localStorage.setItem(STORAGE_KEY, next);
+        localStorage.setItem(LOCALE_STORAGE_KEY, next);
         setLocaleState(next);
       },
     }),

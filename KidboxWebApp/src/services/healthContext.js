@@ -15,10 +15,11 @@ import {
   totalDoses,
 } from "./health";
 import { bloodPressureLines } from "./bloodPressureContext";
+import { localeTag, pick } from "../i18n/catalog";
 
 const fmtDate = (millis, locale = "it") =>
   millis
-    ? new Date(millis).toLocaleDateString(locale === "en" ? "en-US" : "it-IT", {
+    ? new Date(millis).toLocaleDateString(localeTag(locale), {
         day: "numeric",
         month: "long",
         year: "numeric",
@@ -29,15 +30,17 @@ const nonEmpty = (v) => typeof v === "string" && v.trim().length > 0;
 
 /** Etichetta di frequenza, come `KBTreatment.frequencyDisplayLabel`. */
 export function frequencyLabel(t, locale = "it") {
-  if (t.intervalBetweenDosesDays > 0) {
-    return locale === "en"
-      ? `Every ${t.intervalBetweenDosesDays} days`
-      : `Ogni ${t.intervalBetweenDosesDays} giorni`;
-  }
-  if (locale === "en") {
-    return `${t.dailyFrequency} time${t.dailyFrequency === 1 ? "" : "s"} a day`;
-  }
-  return `${t.dailyFrequency} volt${t.dailyFrequency === 1 ? "a" : "e"} al giorno`;
+  const every = t.intervalBetweenDosesDays;
+  const times = t.dailyFrequency;
+  return pick(
+    {
+      it: every > 0 ? `Ogni ${every} giorni` : `${times} volt${times === 1 ? "a" : "e"} al giorno`,
+      en: every > 0 ? `Every ${every} days` : `${times} time${times === 1 ? "" : "s"} a day`,
+      fr: every > 0 ? `Tous les ${every} jours` : `${times} fois par jour`,
+      es: every > 0 ? `Cada ${every} días` : `${times} ${times === 1 ? "vez" : "veces"} al día`,
+    },
+    locale
+  );
 }
 
 /* ── Blocchi ─────────────────────────────────────────────────────────────── */
@@ -306,8 +309,13 @@ export function bmiLine(manual = {}) {
 /** Riepilogo delle cure in corso per il riquadro «dosi previste». */
 export function treatmentDoseSummary(treatment, locale = "it") {
   const total = totalDoses(treatment);
-  if (total < 0) return locale === "en" ? "Long term" : "Lungo termine";
-  return locale === "en" ? `${total} doses` : `${total} dosi`;
+  if (total < 0) {
+    return pick({ it: "Lungo termine", en: "Long term", fr: "À long terme", es: "A largo plazo" }, locale);
+  }
+  return pick(
+    { it: `${total} dosi`, en: `${total} doses`, fr: `${total} doses`, es: `${total} dosis` },
+    locale
+  );
 }
 
 /** Nome (in italiano) della lingua in cui l'AI deve rispondere. */

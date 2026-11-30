@@ -6,10 +6,11 @@ import { NAV_SECTIONS, ACCOUNT_SECTIONS } from "../nav";
 import { useTranslation } from "../i18n/LocaleContext";
 import Modal from "./Modal";
 import "./Sidebar.css";
+import { pick } from "../i18n/catalog";
 
 export default function Sidebar() {
   const { logout } = useAuth();
-  const { t } = useTranslation();
+  const { t, locale } = useTranslation();
   const l = t.logoutConfirm;
   // Come iOS: uscire chiede conferma, un clic sbagliato nella barra non deve
   // riportare alla schermata di accesso.
@@ -43,7 +44,7 @@ export default function Sidebar() {
         <button
           className="collapse-btn"
           onClick={toggleCollapsed}
-          title={collapsed ? "Espandi barra laterale" : "Riduci a sole icone"}
+          title={collapsed ? t.shell.expandSidebar : t.shell.collapseSidebar}
         >
           ⬍
         </button>
@@ -60,7 +61,7 @@ export default function Sidebar() {
             <>
               <span className="family-text">
                 <strong>{currentFamily?.name || "…"}</strong>
-                <small>Cambia famiglia</small>
+                <small>{t.shell.switchFamily}</small>
               </span>
               <span className="chevron">⌄</span>
             </>
@@ -90,11 +91,11 @@ export default function Sidebar() {
             key={item.key}
             to={item.path}
             end={item.exact}
-            title={item.label}
+            title={pick(item, locale)}
             className={({ isActive }) => "nav-item" + (isActive ? " active" : "")}
           >
             <span className="nav-icon">{item.icon}</span>
-            {!collapsed && item.label}
+            {!collapsed && pick(item, locale)}
           </NavLink>
         ))}
       </nav>
@@ -106,11 +107,11 @@ export default function Sidebar() {
           <NavLink
             key={item.key}
             to={item.path}
-            title={item.label}
+            title={pick(item, locale)}
             className={({ isActive }) => "nav-item" + (isActive ? " active" : "")}
           >
             <span className="nav-icon">{item.icon}</span>
-            {!collapsed && item.label}
+            {!collapsed && pick(item, locale)}
           </NavLink>
         ))}
         <button className="nav-item logout-item" onClick={() => setConfirmLogout(true)} title={l.button}>

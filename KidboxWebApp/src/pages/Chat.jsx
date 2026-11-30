@@ -61,6 +61,7 @@ import {
 } from "../services/chatSave";
 import "./Chat.css";
 import ReceiveKeyButton from "../components/ReceiveKeyButton";
+import { localeTag } from "../i18n/catalog";
 
 /**
  * Scrivania (Mac compreso): mouse e trascinamento ci sono davvero. È la sola
@@ -146,7 +147,7 @@ function videoDimensions(file) {
  */
 function dayLabel(date, locale, labels) {
   if (!date) return "";
-  const tag = locale === "en" ? "en-US" : "it-IT";
+  const tag = localeTag(locale);
   const today = new Date();
   const midnight = (d) => new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime();
   const days = Math.round((midnight(today) - midnight(date)) / 86_400_000);
@@ -423,10 +424,10 @@ function ChatRoom() {
     const q = mentionQuery.toLowerCase();
     return members
       .filter((m) => m.id !== uid)
-      .map((m) => ({ uid: m.id, displayName: m.displayName || m.email || "Utente" }))
+      .map((m) => ({ uid: m.id, displayName: m.displayName || m.email || t.shell.userFallback }))
       .filter((m) => !q || m.displayName.toLowerCase().includes(q))
       .slice(0, 6);
-  }, [mentionQuery, members, uid]);
+  }, [mentionQuery, members, uid, t]);
 
   /* ── Azioni ───────────────────────────────────────────────────────────── */
 

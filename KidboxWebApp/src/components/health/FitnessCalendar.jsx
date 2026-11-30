@@ -7,6 +7,7 @@ import {
   startOfDayMillis,
   weekIndexFor,
 } from "../../services/fitnessPlan";
+import { localeTag, pick } from "../../i18n/catalog";
 
 /**
  * Calendario del piano fitness, come la `calendarCard` di iOS: griglia del mese
@@ -37,7 +38,7 @@ export default function FitnessCalendar({ plan, locale, f, renderSession }) {
   const firstWeekday = locale === "en" ? 0 : 1;
 
   const weekdayLabels = useMemo(() => {
-    const fmt = new Intl.DateTimeFormat(locale === "en" ? "en-US" : "it-IT", { weekday: "narrow" });
+    const fmt = new Intl.DateTimeFormat(localeTag(locale), { weekday: "narrow" });
     // 4 gennaio 1970 era una domenica: base comoda per generare i sette nomi.
     return Array.from({ length: 7 }, (_, i) =>
       fmt.format(new Date(Date.UTC(1970, 0, 4 + ((firstWeekday + i) % 7))))
@@ -56,7 +57,7 @@ export default function FitnessCalendar({ plan, locale, f, renderSession }) {
     ];
   }, [month, firstWeekday]);
 
-  const monthTitle = new Intl.DateTimeFormat(locale === "en" ? "en-US" : "it-IT", {
+  const monthTitle = new Intl.DateTimeFormat(localeTag(locale), {
     month: "long",
     year: "numeric",
   }).format(new Date(month));
@@ -75,7 +76,7 @@ export default function FitnessCalendar({ plan, locale, f, renderSession }) {
   const daySessions = sessionsOn(plan, selectedDay);
   const dayLogged = loggedWorkoutsOn(plan, selectedDay);
 
-  const longDate = new Intl.DateTimeFormat(locale === "en" ? "en-US" : "it-IT", {
+  const longDate = new Intl.DateTimeFormat(localeTag(locale), {
     weekday: "long",
     day: "numeric",
     month: "long",
@@ -152,7 +153,7 @@ export default function FitnessCalendar({ plan, locale, f, renderSession }) {
           return (
             <span key={raw}>
               <span className="fit-cal-dot" style={{ background: info.color }} />
-              {locale === "en" ? info.en : info.it}
+              {pick(info, locale)}
             </span>
           );
         })}

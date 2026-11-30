@@ -11,6 +11,7 @@ import { doc, getDoc, serverTimestamp, setDoc, Timestamp } from "firebase/firest
 import { deleteObject, getDownloadURL, ref as storageRef, uploadBytes } from "firebase/storage";
 import { httpsCallable } from "firebase/functions";
 import { db, functions, storage } from "../firebase";
+import { currentTexts } from "../i18n/current";
 
 /** Nome di riserva quando l'anagrafica è vuota. Stesso sentinella di iOS: va
  *  trattato come «non impostato», non come un nome vero. */
@@ -123,7 +124,7 @@ async function resizeToJpeg(file) {
   bitmap.close();
 
   const blob = await new Promise((resolve) => canvas.toBlob(resolve, "image/jpeg", 0.9));
-  if (!blob) throw new Error("Immagine non convertibile.");
+  if (!blob) throw new Error(currentTexts().serviceErrors.imageNotConvertible);
   return blob;
 }
 

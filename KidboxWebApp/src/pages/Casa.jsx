@@ -22,6 +22,7 @@ import HomeItemModal from "../components/HomeItemModal";
 import HousePaymentModal from "../components/HousePaymentModal";
 import "./Casa.css";
 import { useOpenParam } from "../hooks/useOpenParam";
+import { localeTag, pick } from "../i18n/catalog";
 
 export default function Casa() {
   const { currentFamilyId } = useFamily();
@@ -86,7 +87,7 @@ export default function Casa() {
 
   const fmt = (millis) =>
     millis
-      ? new Date(millis).toLocaleDateString(locale === "en" ? "en-US" : "it-IT", {
+      ? new Date(millis).toLocaleDateString(localeTag(locale), {
           day: "2-digit",
           month: "short",
           year: "numeric",
@@ -197,7 +198,7 @@ export default function Casa() {
           {grouped.map(({ category, rows }) => (
             <section key={category.raw} className="casa-group">
               <h3>
-                {category.emoji} {locale === "en" ? category.pluralEn : category.plural}
+                {category.emoji} {pick(category.plurals, locale)}
               </h3>
               <div className="casa-grid">
                 {rows.map((item) => {
@@ -212,7 +213,7 @@ export default function Casa() {
                       <span className="casa-name">{item.name}</span>
                       <span className="casa-meta">
                         {[item.brand, item.model].filter(Boolean).join(" · ") ||
-                          (locale === "en" ? category.en : category.it)}
+                          pick(category, locale)}
                       </span>
                       {due && (
                         <span className={"casa-due" + (st ? " " + st : "")}>
@@ -244,7 +245,7 @@ export default function Casa() {
                       </span>
                       <span className="casa-meta">
                         {[
-                          locale === "en" ? ty.en : ty.it,
+                          pick(ty, locale),
                           p.subtypeRaw,
                           p.fornitore,
                         ]
@@ -291,9 +292,7 @@ export default function Casa() {
             <Row
               label={h.category}
               value={
-                locale === "en"
-                  ? itemCategory(openItem.categoryRaw).en
-                  : itemCategory(openItem.categoryRaw).it
+                pick(itemCategory(openItem.categoryRaw), locale)
               }
             />
             <Row label={h.brand} value={openItem.brand} />
@@ -341,9 +340,7 @@ export default function Casa() {
             <Row
               label={h.type}
               value={
-                locale === "en"
-                  ? paymentType(openPayment.typeRaw).en
-                  : paymentType(openPayment.typeRaw).it
+                pick(paymentType(openPayment.typeRaw), locale)
               }
             />
             <Row label={h.subtype} value={openPayment.subtypeRaw} />

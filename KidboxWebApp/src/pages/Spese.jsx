@@ -25,6 +25,8 @@ import Modal from "../components/Modal";
 import "./Spese.css";
 import { useOpenParam } from "../hooks/useOpenParam";
 import { listenSecure, sealForWrite, sectionWriteKey } from "../services/sectionCrypto";
+import { localeTag } from "../i18n/catalog";
+import { pick } from "../i18n/catalog";
 
 function expensesCol(familyId) {
   return collection(db, "families", familyId, "expenses");
@@ -112,7 +114,7 @@ export default function Spese() {
         const cat = key === "none" ? null : categoryFromId(currentFamilyId, key);
         return {
           key,
-          label: cat?.name ?? t.expenses.noCategory,
+          label: cat ? pick(cat, locale) : t.expenses.noCategory,
           color: cat?.color ?? "#9E9E9E",
           icon: cat?.icon ?? "•",
           amount: value,
@@ -120,7 +122,7 @@ export default function Spese() {
         };
       })
       .sort((a, b) => b.amount - a.amount);
-  }, [inPeriod, currentFamilyId, t]);
+  }, [inPeriod, currentFamilyId, t, locale]);
 
   /** Totale per mese nel periodo: barre proporzionali al mese più alto. */
   const byMonth = useMemo(() => {
@@ -140,7 +142,7 @@ export default function Spese() {
   }, [inPeriod]);
 
   const monthShort = (year, month) =>
-    new Intl.DateTimeFormat(locale === "en" ? "en-US" : "it-IT", { month: "short" })
+    new Intl.DateTimeFormat(localeTag(locale), { month: "short" })
       .format(new Date(year, month, 1));
 
   const save = async (values) => {
@@ -198,10 +200,10 @@ export default function Spese() {
       .filter((e) => {
         const cat = categoryFromId(currentFamilyId, e.categoryId);
         const amount = Number(e.amount ?? 0).toFixed(2);
-        return [e.title, e.notes, cat?.name, amount, amount.replace(".", ",")].some((f) => fold(f).includes(q));
+        return [e.title, e.notes, cat?.name, pick(cat, locale), amount, amount.replace(".", ",")].some((f) => fold(f).includes(q));
       })
       .sort((a, b) => (b.date?.toMillis?.() ?? 0) - (a.date?.toMillis?.() ?? 0));
-  }, [expenses, searchQuery, currentFamilyId]);
+  }, [expenses, searchQuery, currentFamilyId, locale]);
 
   const renderExpense = (e) => {
     const cat = categoryFromId(currentFamilyId, e.categoryId);
@@ -214,9 +216,9 @@ export default function Spese() {
         <button className="expense-main" onClick={() => setEditing(e)}>
           <span className="expense-title">{e.title}</span>
           <span className="expense-meta">
-            {cat?.name ?? t.expenses.noCategory}
+            {cat ? pick(cat, locale) : t.expenses.noCategory}
             {d &&
-              ` · ${new Intl.DateTimeFormat(locale === "en" ? "en-US" : "it-IT", {
+              ` · ${new Intl.DateTimeFormat(localeTag(locale), {
                 day: "2-digit",
                 month: "2-digit",
                 year: "2-digit",
@@ -367,7 +369,7 @@ export default function Spese() {
 }
 
 function ExpenseModal({ familyId, expense, onCancel, onSave, onDelete }) {
-  const { t } = useTranslation();
+  const { t, locale } = useTranslation();
   const [title, setTitle] = useState(expense?.title ?? "");
   const [amount, setAmount] = useState(
     expense?.amount != null ? String(expense.amount) : ""
@@ -451,7 +453,7 @@ function ExpenseModal({ familyId, expense, onCancel, onSave, onDelete }) {
             style={slug === c.slug ? { borderColor: c.color, background: `${c.color}22` } : null}
             onClick={() => setSlug(slug === c.slug ? null : c.slug)}
           >
-            <span>{c.icon}</span> {c.name}
+            <span>{c.icon}</span> {pick(c, locale)}
           </button>
         ))}
       </div>

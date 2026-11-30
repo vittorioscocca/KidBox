@@ -28,6 +28,7 @@ import {
   VISIBILITY_FAMILY,
 } from "./passwordCrypto";
 import { contentCreated } from "./analytics";
+import { pick } from "../i18n/catalog";
 
 const SCHEMA_VERSION = 1;
 
@@ -42,12 +43,12 @@ const groupsCol = (familyId) => collection(db, "families", familyId, "passwordGr
  * già lì invece di duplicarli.
  */
 export const SEED_GROUPS = [
-  { slug: "unassigned", it: "Senza gruppo", en: "Unassigned", icon: "tray", color: "#8E8E93", sortIndex: 0 },
-  { slug: "work", it: "Lavoro", en: "Work", icon: "briefcase.fill", color: "#0A84FF", sortIndex: 1 },
-  { slug: "personal", it: "Personale", en: "Personal", icon: "person.fill", color: "#34C759", sortIndex: 2 },
-  { slug: "social", it: "Social", en: "Social", icon: "bubble.left.and.bubble.right.fill", color: "#FF9500", sortIndex: 3 },
-  { slug: "finance", it: "Finanze", en: "Finance", icon: "creditcard.fill", color: "#5E5CE6", sortIndex: 4 },
-  { slug: "family", it: "Famiglia", en: "Family", icon: "house.fill", color: "#FF2D55", sortIndex: 5 },
+  { slug: "unassigned", it: "Senza gruppo", en: "Unassigned", fr: "Non attribué", es: "Sin asignar", icon: "tray", color: "#8E8E93", sortIndex: 0 },
+  { slug: "work", it: "Lavoro", en: "Work", fr: "Travail", es: "Trabajo", icon: "briefcase.fill", color: "#0A84FF", sortIndex: 1 },
+  { slug: "personal", it: "Personale", en: "Personal", fr: "Personnel", es: "Personal", icon: "person.fill", color: "#34C759", sortIndex: 2 },
+  { slug: "social", it: "Social", en: "Social", fr: "Social", es: "Social", icon: "bubble.left.and.bubble.right.fill", color: "#FF9500", sortIndex: 3 },
+  { slug: "finance", it: "Finanze", en: "Finance", fr: "Finances", es: "Finanzas", icon: "creditcard.fill", color: "#5E5CE6", sortIndex: 4 },
+  { slug: "family", it: "Famiglia", en: "Family", fr: "Famille", es: "Familia", icon: "house.fill", color: "#FF2D55", sortIndex: 5 },
 ];
 
 export const groupIdFor = (familyId, slug) => `kb.password.group.${familyId}.${slug}`;
@@ -351,7 +352,7 @@ export async function seedDefaultGroups({ familyId, userId, locale }) {
       userId,
       group: {
         id,
-        name: locale === "en" ? seed.en : seed.it,
+        name: pick(seed, locale),
         icon: seed.icon,
         color: seed.color,
         visibility: VISIBILITY_FAMILY,

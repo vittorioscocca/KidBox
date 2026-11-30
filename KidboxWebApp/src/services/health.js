@@ -35,6 +35,7 @@ import {
 } from "firebase/firestore";
 import { db } from "../firebase";
 import { listenSecure, openDocs, sealForWrite, sectionWriteKey } from "./sectionCrypto";
+import { pick } from "../i18n/catalog";
 
 /* ── Riferimenti alle collezioni ─────────────────────────────────────────── */
 
@@ -66,23 +67,23 @@ export const treatmentTag = (id) => `treatment:${id}`;
 export const HEALTH_ATTACHMENT_PREFIXES = ["visit:", "exam:", "treatment:"];
 
 export const DOCTOR_SPECIALIZATIONS = [
-  { raw: "Pediatra", it: "Pediatra", en: "Pediatrician" },
-  { raw: "Medico di Base", it: "Medico di Base", en: "General practitioner" },
-  { raw: "Dermatologo", it: "Dermatologo", en: "Dermatologist" },
-  { raw: "Ortopedico", it: "Ortopedico", en: "Orthopedist" },
-  { raw: "Otorinolaringoiatra", it: "Otorinolaringoiatra", en: "ENT specialist" },
-  { raw: "Oculista", it: "Oculista", en: "Ophthalmologist" },
-  { raw: "Urologo", it: "Urologo", en: "Urologist" },
-  { raw: "Cardiologo", it: "Cardiologo", en: "Cardiologist" },
-  { raw: "Altro", it: "Altro", en: "Other" },
+  { raw: "Pediatra", it: "Pediatra", en: "Pediatrician", fr: "Pédiatre", es: "Pediatra" },
+  { raw: "Medico di Base", it: "Medico di Base", en: "General practitioner", fr: "Médecin généraliste", es: "Médico de cabecera" },
+  { raw: "Dermatologo", it: "Dermatologo", en: "Dermatologist", fr: "Dermatologue", es: "Dermatólogo" },
+  { raw: "Ortopedico", it: "Ortopedico", en: "Orthopedist", fr: "Orthopédiste", es: "Ortopedista" },
+  { raw: "Otorinolaringoiatra", it: "Otorinolaringoiatra", en: "ENT specialist", fr: "ORL", es: "Otorrinolaringólogo" },
+  { raw: "Oculista", it: "Oculista", en: "Ophthalmologist", fr: "Ophtalmologue", es: "Oculista" },
+  { raw: "Urologo", it: "Urologo", en: "Urologist", fr: "Urologue", es: "Urólogo" },
+  { raw: "Cardiologo", it: "Cardiologo", en: "Cardiologist", fr: "Cardiologue", es: "Cardiólogo" },
+  { raw: "Altro", it: "Altro", en: "Other", fr: "Autre", es: "Otro" },
 ];
 
 export const THERAPY_TYPES = [
-  { raw: "Riposo", it: "Riposo", en: "Rest" },
-  { raw: "Fisioterapia", it: "Fisioterapia", en: "Physiotherapy" },
-  { raw: "Dieta", it: "Dieta", en: "Diet" },
-  { raw: "Aerosol", it: "Aerosol", en: "Aerosol" },
-  { raw: "Altro", it: "Altro", en: "Other" },
+  { raw: "Riposo", it: "Riposo", en: "Rest", fr: "Repos", es: "Reposo" },
+  { raw: "Fisioterapia", it: "Fisioterapia", en: "Physiotherapy", fr: "Kinésithérapie", es: "Fisioterapia" },
+  { raw: "Dieta", it: "Dieta", en: "Diet", fr: "Régime", es: "Dieta" },
+  { raw: "Aerosol", it: "Aerosol", en: "Aerosol", fr: "Aérosol", es: "Aerosol" },
+  { raw: "Altro", it: "Altro", en: "Other", fr: "Autre", es: "Otro" },
 ];
 
 /**
@@ -92,14 +93,16 @@ export const THERAPY_TYPES = [
  * storici scritti con l'etichetta.
  */
 export const VISIT_STATUSES = [
-  { code: "pending", localRaw: "In attesa", it: "In attesa", en: "Pending", color: "#8a8a8e" },
-  { code: "booked", localRaw: "Prenotata", it: "Prenotata", en: "Booked", color: "#2E86FF" },
-  { code: "completed", localRaw: "Eseguita", it: "Eseguita", en: "Completed", color: "#27AE60" },
+  { code: "pending", localRaw: "In attesa", it: "In attesa", en: "Pending", fr: "En attente", es: "Pendiente", color: "#8a8a8e" },
+  { code: "booked", localRaw: "Prenotata", it: "Prenotata", en: "Booked", fr: "Réservée", es: "Reservada", color: "#2E86FF" },
+  { code: "completed", localRaw: "Eseguita", it: "Eseguita", en: "Completed", fr: "Effectuée", es: "Realizada", color: "#27AE60" },
   {
     code: "result_available",
     localRaw: "Risultato disponibile",
     it: "Risultato disponibile",
     en: "Result available",
+    fr: "Résultat disponible",
+    es: "Resultado disponible",
     color: "#8E44AD",
   },
 ];
@@ -119,34 +122,34 @@ function visitStatusCode(value) {
 
 /** Gli esami usano l'etichetta italiana come `statusRaw`, anche su Firestore. */
 export const EXAM_STATUSES = [
-  { raw: "In attesa", it: "In attesa", en: "Pending", color: "#8a8a8e" },
-  { raw: "Prenotato", it: "Prenotato", en: "Booked", color: "#2E86FF" },
-  { raw: "Eseguito", it: "Eseguito", en: "Done", color: "#27AE60" },
-  { raw: "Risultato disponibile", it: "Risultato disponibile", en: "Result available", color: "#8E44AD" },
+  { raw: "In attesa", it: "In attesa", en: "Pending", fr: "En attente", es: "Pendiente", color: "#8a8a8e" },
+  { raw: "Prenotato", it: "Prenotato", en: "Booked", fr: "Réservé", es: "Reservado", color: "#2E86FF" },
+  { raw: "Eseguito", it: "Eseguito", en: "Done", fr: "Effectué", es: "Realizado", color: "#27AE60" },
+  { raw: "Risultato disponibile", it: "Risultato disponibile", en: "Result available", fr: "Résultat disponible", es: "Resultado disponible", color: "#8E44AD" },
 ];
 
 export const examStatusInfo = (raw) =>
   EXAM_STATUSES.find((s) => s.raw === raw) || EXAM_STATUSES[0];
 
 export const VACCINE_TYPES = [
-  { raw: "esavalente", it: "Esavalente", en: "Hexavalent" },
-  { raw: "pneumococco", it: "Pneumococco", en: "Pneumococcal" },
-  { raw: "meningococcoB", it: "Meningococco B", en: "Meningococcal B" },
-  { raw: "mpr", it: "MPR", en: "MMR" },
-  { raw: "varicella", it: "Varicella", en: "Chickenpox" },
-  { raw: "meningococcoACWY", it: "Meningococco ACWY", en: "Meningococcal ACWY" },
-  { raw: "hpv", it: "HPV", en: "HPV" },
-  { raw: "influenza", it: "Influenza", en: "Flu" },
-  { raw: "altro", it: "Altro", en: "Other" },
+  { raw: "esavalente", it: "Esavalente", en: "Hexavalent", fr: "Hexavalent", es: "Hexavalente" },
+  { raw: "pneumococco", it: "Pneumococco", en: "Pneumococcal", fr: "Pneumocoque", es: "Neumococo" },
+  { raw: "meningococcoB", it: "Meningococco B", en: "Meningococcal B", fr: "Méningocoque B", es: "Meningococo B" },
+  { raw: "mpr", it: "MPR", en: "MMR", fr: "ROR", es: "SPR" },
+  { raw: "varicella", it: "Varicella", en: "Chickenpox", fr: "Varicelle", es: "Varicela" },
+  { raw: "meningococcoACWY", it: "Meningococco ACWY", en: "Meningococcal ACWY", fr: "Méningocoque ACWY", es: "Meningococo ACWY" },
+  { raw: "hpv", it: "HPV", en: "HPV", fr: "HPV", es: "VPH" },
+  { raw: "influenza", it: "Influenza", en: "Flu", fr: "Grippe", es: "Gripe" },
+  { raw: "altro", it: "Altro", en: "Other", fr: "Autre", es: "Otro" },
 ];
 
 export const vaccineTypeInfo = (raw) =>
   VACCINE_TYPES.find((v) => v.raw === raw) || VACCINE_TYPES[VACCINE_TYPES.length - 1];
 
 export const VACCINE_STATUSES = [
-  { raw: "administered", it: "Somministrato", en: "Administered", color: "#27AE60" },
-  { raw: "scheduled", it: "Appuntamento fissato", en: "Scheduled", color: "#2E86FF" },
-  { raw: "planned", it: "Da programmare", en: "To plan", color: "#E0913A" },
+  { raw: "administered", it: "Somministrato", en: "Administered", fr: "Administré", es: "Administrada", color: "#27AE60" },
+  { raw: "scheduled", it: "Appuntamento fissato", en: "Scheduled", fr: "Rendez-vous fixé", es: "Cita programada", color: "#2E86FF" },
+  { raw: "planned", it: "Da programmare", en: "To plan", fr: "À planifier", es: "Por programar", color: "#E0913A" },
 ];
 
 export const vaccineStatusInfo = (raw) =>
@@ -154,12 +157,12 @@ export const vaccineStatusInfo = (raw) =>
 
 /** Sedi di somministrazione, con gli stessi `raw` del telefono. */
 export const ADMINISTRATION_SITES = [
-  { raw: "braccio_sx", it: "Braccio sinistro", en: "Left arm" },
-  { raw: "braccio_dx", it: "Braccio destro", en: "Right arm" },
-  { raw: "coscia_sx", it: "Coscia sinistra", en: "Left thigh" },
-  { raw: "coscia_dx", it: "Coscia destra", en: "Right thigh" },
-  { raw: "gluteo", it: "Gluteo", en: "Buttock" },
-  { raw: "orale", it: "Orale", en: "Oral" },
+  { raw: "braccio_sx", it: "Braccio sinistro", en: "Left arm", fr: "Bras gauche", es: "Brazo izquierdo" },
+  { raw: "braccio_dx", it: "Braccio destro", en: "Right arm", fr: "Bras droit", es: "Brazo derecho" },
+  { raw: "coscia_sx", it: "Coscia sinistra", en: "Left thigh", fr: "Cuisse gauche", es: "Muslo izquierdo" },
+  { raw: "coscia_dx", it: "Coscia destra", en: "Right thigh", fr: "Cuisse droite", es: "Muslo derecho" },
+  { raw: "gluteo", it: "Gluteo", en: "Buttock", fr: "Fesse", es: "Glúteo" },
+  { raw: "orale", it: "Orale", en: "Oral", fr: "Orale", es: "Oral" },
 ];
 
 export const DOSAGE_UNITS = ["ml", "mg", "gocce", "compresse", "bustine", "puff", "UI"];
@@ -848,10 +851,10 @@ export async function savePediatricProfile({ familyId, userId, childId, profile 
 /* ── Timeline ────────────────────────────────────────────────────────────── */
 
 export const TIMELINE_KINDS = [
-  { raw: "visit", it: "Visita", en: "Visit", emoji: "🩺", color: "#5A99D9" },
-  { raw: "exam", it: "Esame", en: "Test", emoji: "🧪", color: "#40A6BF" },
-  { raw: "treatment", it: "Cura", en: "Treatment", emoji: "💊", color: "#9973D9" },
-  { raw: "vaccine", it: "Vaccino", en: "Vaccine", emoji: "💉", color: "#F28C73" },
+  { raw: "visit", it: "Visita", en: "Visit", fr: "Consultation", es: "Visita", emoji: "🩺", color: "#5A99D9" },
+  { raw: "exam", it: "Esame", en: "Test", fr: "Examen", es: "Prueba", emoji: "🧪", color: "#40A6BF" },
+  { raw: "treatment", it: "Cura", en: "Treatment", fr: "Traitement", es: "Tratamiento", emoji: "💊", color: "#9973D9" },
+  { raw: "vaccine", it: "Vaccino", en: "Vaccine", fr: "Vaccin", es: "Vacuna", emoji: "💉", color: "#F28C73" },
 ];
 
 export const timelineKindInfo = (raw) =>
@@ -863,7 +866,7 @@ export const timelineKindInfo = (raw) =>
  * somministrazione (o l'appuntamento), per la cura l'inizio.
  */
 export function buildTimeline({ visits, exams, treatments, vaccines, locale = "it", treatmentTexts }) {
-  const label = (info) => (locale === "en" ? info.en : info.it);
+  const label = (info) => (pick(info, locale));
   const events = [];
 
   for (const v of visits) {
@@ -872,7 +875,7 @@ export function buildTimeline({ visits, exams, treatments, vaccines, locale = "i
       sourceId: v.id,
       date: v.date,
       kind: "visit",
-      title: v.reason || (locale === "en" ? "Medical visit" : "Visita medica"),
+      title: v.reason || pick({ it: "Visita medica", en: "Medical visit", fr: "Visite médicale", es: "Visita médica" }, locale),
       subtitle: v.doctorName || null,
     });
   }
@@ -907,7 +910,7 @@ export function buildTimeline({ visits, exams, treatments, vaccines, locale = "i
       date: vaccineDate(v),
       kind: "vaccine",
       title: v.commercialName || label(vaccineTypeInfo(v.vaccineTypeRaw)),
-      subtitle: v.lotNumber ? `${locale === "en" ? "Lot" : "Lotto"}: ${v.lotNumber}` : null,
+      subtitle: v.lotNumber ? `${pick({ it: "Lotto", en: "Lot", fr: "Lot", es: "Lote" }, locale)}: ${v.lotNumber}` : null,
     });
   }
 

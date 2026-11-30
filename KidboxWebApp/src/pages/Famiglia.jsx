@@ -27,6 +27,7 @@ import {
   transferOwnershipAndLeave,
 } from "../services/family";
 import "./Famiglia.css";
+import { currentTexts } from "../i18n/current";
 
 /**
  * I membri, letti senza filtro sul server e scremati qui.
@@ -55,7 +56,7 @@ function useAllMembers(familyId) {
 }
 
 const memberLabel = (m) =>
-  (m?.displayName || "").trim() || (m?.email || "").trim() || "Utente";
+  (m?.displayName || "").trim() || (m?.email || "").trim() || currentTexts().shell.userFallback;
 
 export default function Famiglia() {
   const { user } = useAuth();

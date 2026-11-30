@@ -2,6 +2,7 @@ import { useState } from "react";
 import Modal from "./Modal";
 import { useTranslation } from "../i18n/LocaleContext";
 import { ITEM_CATEGORIES } from "../services/homeItems";
+import { pick } from "../i18n/catalog";
 
 const toDateInput = (millis) => (millis ? new Date(millis).toISOString().slice(0, 10) : "");
 const fromDateInput = (v) => (v ? new Date(v).getTime() : null);
@@ -65,7 +66,7 @@ export default function HomeItemModal({ item, locale, onSave, onClose }) {
           {h.category}
           <select value={form.categoryRaw} onChange={(e) => set({ categoryRaw: e.target.value })}>
             {ITEM_CATEGORIES.map((c) => (
-              <option key={c.raw} value={c.raw}>{`${c.emoji} ${locale === "en" ? c.en : c.it}`}</option>
+              <option key={c.raw} value={c.raw}>{`${c.emoji} ${pick(c, locale)}`}</option>
             ))}
           </select>
         </label>

@@ -31,6 +31,7 @@ import { loadFamilyKey } from "./familyKey";
 import { encryptBytes, decryptBytes } from "./familyCrypto";
 import { contentCreated } from "./analytics";
 import { deleteWalletPhoto, fetchWalletPhoto, uploadWalletPhoto } from "./walletPhotos";
+import { currentTexts } from "../i18n/current";
 
 const SCHEMA_VERSION = 1;
 
@@ -40,15 +41,15 @@ const cardsCol = (familyId) => collection(db, "families", familyId, "loyaltyCard
 /* ── Tipi di biglietto, come `KBWalletTicketKind` ────────────────────────── */
 
 export const TICKET_KINDS = [
-  { id: "train", it: "Treno", en: "Train", emoji: "🚆", color: "#297DC7" },
-  { id: "flight", it: "Volo", en: "Flight", emoji: "✈️", color: "#1A548C" },
-  { id: "ferry", it: "Traghetto", en: "Ferry", emoji: "⛴", color: "#0E7C86" },
-  { id: "bus", it: "Autobus", en: "Bus", emoji: "🚌", color: "#B4661E" },
-  { id: "concert", it: "Concerto", en: "Concert", emoji: "🎵", color: "#8E44AD" },
-  { id: "cinema", it: "Cinema", en: "Cinema", emoji: "🎟", color: "#C0392B" },
-  { id: "parking", it: "Parcheggio", en: "Parking", emoji: "🅿️", color: "#2C7A4B" },
-  { id: "museum", it: "Museo / Mostra", en: "Museum", emoji: "🏛", color: "#7A5C2E" },
-  { id: "other", it: "Biglietto", en: "Ticket", emoji: "🎫", color: "#5E5CE6" },
+  { id: "train", it: "Treno", en: "Train", fr: "Train", es: "Tren", emoji: "🚆", color: "#297DC7" },
+  { id: "flight", it: "Volo", en: "Flight", fr: "Vol", es: "Vuelo", emoji: "✈️", color: "#1A548C" },
+  { id: "ferry", it: "Traghetto", en: "Ferry", fr: "Ferry", es: "Ferry", emoji: "⛴", color: "#0E7C86" },
+  { id: "bus", it: "Autobus", en: "Bus", fr: "Bus", es: "Autobús", emoji: "🚌", color: "#B4661E" },
+  { id: "concert", it: "Concerto", en: "Concert", fr: "Concert", es: "Concierto", emoji: "🎵", color: "#8E44AD" },
+  { id: "cinema", it: "Cinema", en: "Cinema", fr: "Cinéma", es: "Cine", emoji: "🎟", color: "#C0392B" },
+  { id: "parking", it: "Parcheggio", en: "Parking", fr: "Parking", es: "Aparcamiento", emoji: "🅿️", color: "#2C7A4B" },
+  { id: "museum", it: "Museo / Mostra", en: "Museum", fr: "Musée / exposition", es: "Museo / exposición", emoji: "🏛", color: "#7A5C2E" },
+  { id: "other", it: "Biglietto", en: "Ticket", fr: "Billet", es: "Billete", emoji: "🎫", color: "#5E5CE6" },
 ];
 
 export const kindInfo = (raw) =>
@@ -319,7 +320,7 @@ export async function fetchTicketPdf({ familyId, userId, ticket }) {
   if (!ticket.pdfStorageURL) return null;
   const key = await loadFamilyKey({ familyId, userId });
   const res = await fetch(ticket.pdfStorageURL);
-  if (!res.ok) throw new Error(`Download del PDF non riuscito (${res.status})`);
+  if (!res.ok) throw new Error(currentTexts().serviceErrors.pdfDownloadFailed(res.status));
   const plain = await decryptBytes(new Uint8Array(await res.arrayBuffer()), key);
   return new Blob([plain], { type: "application/pdf" });
 }

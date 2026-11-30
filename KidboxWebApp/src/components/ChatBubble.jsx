@@ -12,12 +12,13 @@ import { createPortal } from "react-dom";
 import { REACTION_EMOJIS } from "../services/chat";
 import ChatAudioPlayer from "./ChatAudioPlayer";
 import { formatBytes, formatDuration, videoPreviewSrc } from "./chatFormat";
+import { localeTag } from "../i18n/catalog";
 
 export { formatBytes, formatDuration };
 
 
 const timeOf = (date, locale) =>
-  date ? date.toLocaleTimeString(locale === "en" ? "en-US" : "it-IT", { hour: "2-digit", minute: "2-digit" }) : "";
+  date ? date.toLocaleTimeString(localeTag(locale), { hour: "2-digit", minute: "2-digit" }) : "";
 
 /** URL nel testo: cliccabili, con il dominio in chiaro sotto. */
 const URL_RE = /(https?:\/\/[^\s]+)/g;

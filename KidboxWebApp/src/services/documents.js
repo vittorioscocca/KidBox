@@ -14,6 +14,7 @@ import {
 import { db, storage } from "../firebase";
 import { loadFamilyKey } from "./familyKey";
 import { decryptBytes, encryptBytes, looksLikePlainFile } from "./familyCrypto";
+import { currentTexts } from "../i18n/current";
 
 /**
  * Documenti: porting di DocumentRemoteStore + DocumentStorageService +
@@ -139,7 +140,7 @@ export async function fetchDocumentBlob({ familyId, userId, document: docData })
   if (!url && docData.storagePath) {
     url = await getDownloadURL(storageRef(storage, docData.storagePath));
   }
-  if (!url) throw new Error("Documento senza URL di download");
+  if (!url) throw new Error(currentTexts().serviceErrors.documentNoUrl);
 
   const response = await fetch(url);
   if (!response.ok) throw new Error(`Download fallito (${response.status})`);

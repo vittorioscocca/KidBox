@@ -4,6 +4,7 @@ import VisibilityPickerModal, { VisibilityChip } from "./VisibilityPickerModal";
 import { useTranslation } from "../i18n/LocaleContext";
 import { useAuth } from "../AuthContext";
 import { TICKET_KINDS, WALLET_PRIVATE } from "../services/wallet";
+import { pick } from "../i18n/catalog";
 
 const toLocalInput = (millis) => {
   if (!millis) return "";
@@ -88,7 +89,7 @@ export default function WalletTicketModal({ ticket, members, locale, onSave, onC
           <select value={form.kind} onChange={(e) => set({ kind: e.target.value })}>
             {TICKET_KINDS.map((k) => (
               <option key={k.id} value={k.id}>
-                {`${k.emoji} ${locale === "en" ? k.en : k.it}`}
+                {`${k.emoji} ${pick(k, locale)}`}
               </option>
             ))}
           </select>

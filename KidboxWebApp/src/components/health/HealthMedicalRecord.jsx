@@ -13,6 +13,8 @@
 import { useEffect, useState } from "react";
 import { BLOOD_GROUPS, WEEKDAYS_IT, savePediatricProfile } from "../../services/health";
 import { Field, ModuleHeader, newId } from "./shared";
+import { weekdayName } from "../../i18n/catalog";
+import { useTranslation } from "../../i18n/LocaleContext";
 
 const emptyProfile = () => ({
   bloodGroup: "",
@@ -37,6 +39,7 @@ export default function HealthMedicalRecord({
   onBack,
 }) {
   const m = h.medicalRecord;
+  const { locale } = useTranslation();
   const [draft, setDraft] = useState(() => ({ ...emptyProfile(), ...(profile || {}) }));
   const [saving, setSaving] = useState(false);
   const [saved, setSaved] = useState(false);
@@ -173,9 +176,9 @@ export default function HealthMedicalRecord({
                 value={slot.weekday}
                 onChange={(e) => setSlot(i, { weekday: e.target.value })}
               >
-                {WEEKDAYS_IT.map((d) => (
+                {WEEKDAYS_IT.map((d, day) => (
                   <option key={d} value={d}>
-                    {d}
+                    {weekdayName(day, locale)}
                   </option>
                 ))}
               </select>

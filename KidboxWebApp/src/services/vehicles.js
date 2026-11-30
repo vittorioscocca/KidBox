@@ -37,22 +37,22 @@ const eventsCol = (familyId) => collection(db, "families", familyId, "vehicleEve
 /* ── Carburanti e tipi di intervento ─────────────────────────────────────── */
 
 export const FUELS = [
-  { raw: "benzina", it: "Benzina", en: "Petrol" },
-  { raw: "diesel", it: "Diesel", en: "Diesel" },
-  { raw: "elettrica", it: "Elettrica", en: "Electric" },
-  { raw: "ibrida", it: "Ibrida", en: "Hybrid" },
-  { raw: "gpl", it: "GPL", en: "LPG" },
+  { raw: "benzina", it: "Benzina", en: "Petrol", fr: "Essence", es: "Gasolina" },
+  { raw: "diesel", it: "Diesel", en: "Diesel", fr: "Diesel", es: "Diésel" },
+  { raw: "elettrica", it: "Elettrica", en: "Electric", fr: "Électrique", es: "Eléctrica" },
+  { raw: "ibrida", it: "Ibrida", en: "Hybrid", fr: "Hybride", es: "Híbrida" },
+  { raw: "gpl", it: "GPL", en: "LPG", fr: "GPL", es: "GLP" },
 ];
 
 export const EVENT_TYPES = [
-  { raw: "service", it: "Tagliando", en: "Service", emoji: "🔧", color: "#2E86FF" },
-  { raw: "oil_filter", it: "Filtro olio", en: "Oil filter", emoji: "🛢", color: "#B4661E" },
-  { raw: "gpl_filter", it: "Filtro GPL", en: "LPG filter", emoji: "⛽️", color: "#27AE60" },
-  { raw: "brake_pads", it: "Pasticche freni", en: "Brake pads", emoji: "🛑", color: "#D32F2F" },
-  { raw: "repair", it: "Riparazione", en: "Repair", emoji: "🔩", color: "#8E44AD" },
-  { raw: "tire", it: "Cambio gomme", en: "Tyre change", emoji: "🛞", color: "#455A64" },
-  { raw: "revision", it: "Revisione", en: "Inspection", emoji: "📋", color: "#00838F" },
-  { raw: "other", it: "Altro", en: "Other", emoji: "🚗", color: "#5E5CE6" },
+  { raw: "service", it: "Tagliando", en: "Service", fr: "Révision", es: "Revisión", emoji: "🔧", color: "#2E86FF" },
+  { raw: "oil_filter", it: "Filtro olio", en: "Oil filter", fr: "Filtre à huile", es: "Filtro de aceite", emoji: "🛢", color: "#B4661E" },
+  { raw: "gpl_filter", it: "Filtro GPL", en: "LPG filter", fr: "Filtre GPL", es: "Filtro de GLP", emoji: "⛽️", color: "#27AE60" },
+  { raw: "brake_pads", it: "Pasticche freni", en: "Brake pads", fr: "Plaquettes de frein", es: "Pastillas de freno", emoji: "🛑", color: "#D32F2F" },
+  { raw: "repair", it: "Riparazione", en: "Repair", fr: "Réparation", es: "Reparación", emoji: "🔩", color: "#8E44AD" },
+  { raw: "tire", it: "Cambio gomme", en: "Tyre change", fr: "Changement de pneus", es: "Cambio de neumáticos", emoji: "🛞", color: "#455A64" },
+  { raw: "revision", it: "Revisione", en: "Inspection", fr: "Contrôle technique", es: "Inspección técnica", emoji: "📋", color: "#00838F" },
+  { raw: "other", it: "Altro", en: "Other", fr: "Autre", es: "Otro", emoji: "🚗", color: "#5E5CE6" },
 ];
 
 export const fuelInfo = (raw) => FUELS.find((f) => f.raw === raw) || FUELS[0];

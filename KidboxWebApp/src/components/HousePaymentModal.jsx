@@ -2,6 +2,7 @@ import { useState } from "react";
 import Modal from "./Modal";
 import { useTranslation } from "../i18n/LocaleContext";
 import { PAYMENT_SUBTYPES, PAYMENT_TYPES } from "../services/homeItems";
+import { pick } from "../i18n/catalog";
 
 const toDateInput = (millis) => (millis ? new Date(millis).toISOString().slice(0, 10) : "");
 const fromDateInput = (v) => (v ? new Date(v).getTime() : null);
@@ -75,7 +76,7 @@ export default function HousePaymentModal({ payment, locale, onSave, onClose }) 
             >
               {PAYMENT_TYPES.map((ty) => (
                 <option key={ty.raw} value={ty.raw}>
-                  {`${ty.emoji} ${locale === "en" ? ty.en : ty.it}`}
+                  {`${ty.emoji} ${pick(ty, locale)}`}
                 </option>
               ))}
             </select>
@@ -89,7 +90,7 @@ export default function HousePaymentModal({ payment, locale, onSave, onClose }) 
                 <option value="">—</option>
                 {subtypes.map((st) => (
                   <option key={st.raw} value={st.raw}>
-                    {locale === "en" ? st.en : st.it}
+                    {pick(st, locale)}
                   </option>
                 ))}
               </select>

@@ -16,6 +16,7 @@ import { contentCreated } from "./analytics";
 import { isVisibleTo, normalizedWalletScope, WALLET_MEMBERS } from "./wallet";
 import { PAYMENT_CARD_DEFAULT_HEX } from "./paymentCardFormat";
 import { deleteWalletPhoto, fetchWalletPhoto, uploadWalletPhoto } from "./walletPhotos";
+import { currentTexts } from "../i18n/current";
 
 const col = (familyId) => collection(db, "families", familyId, "paymentCards");
 
@@ -110,7 +111,7 @@ export function listenPaymentCards({ familyId, userId, onChange, onError }) {
 /** Crea o aggiorna. `card.id` assente = nuova. Restituisce l'id. */
 export async function savePaymentCard({ familyId, userId, userName, card }) {
   // Una carta che qui non si decifra ha i campi vuoti: risalvarla li cancellerebbe.
-  if (card.unreadable) throw new Error("Carta non leggibile su questo dispositivo.");
+  if (card.unreadable) throw new Error(currentTexts().serviceErrors.cardUnreadable);
   const id = card.id || crypto.randomUUID();
   const isNew = !card.id;
   const key = await loadFamilyKey({ familyId, userId });

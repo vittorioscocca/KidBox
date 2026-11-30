@@ -24,6 +24,7 @@ import { encryptString } from "./noteCrypto";
 import { sealDocWrite } from "./sectionCrypto";
 import { resolveTodoListId } from "./todoTarget";
 import { createRequest } from "./requests";
+import { currentTexts } from "../i18n/current";
 
 const START = "<<<KIDBOX_ACTIONS>>>";
 const END = "<<<END_KIDBOX_ACTIONS>>>";
@@ -143,9 +144,7 @@ async function addGroceryItems({ familyId, uid, items, category, pendingNames })
       updatedAt: serverTimestamp(),
     });
   }
-  return `Lista spesa: ${names.length} articol${names.length === 1 ? "o" : "i"} aggiunt${
-    names.length === 1 ? "o" : "i"
-  }.`;
+  return currentTexts().assistantActions.groceryAdded(names.length);
 }
 
 async function addTodo({ familyId, uid, title, notes, dueAt, childId, listId, defaultListName }) {
@@ -343,7 +342,7 @@ export async function executeActions({
             listId: action.listId,
             defaultListName,
           });
-          lines.push(`To-do aggiunto: «${title}».`);
+          lines.push(currentTexts().assistantActions.todoAdded(title));
           break;
         }
         case "event_add": {
@@ -359,7 +358,7 @@ export async function executeActions({
             isAllDay: action.isAllDay,
             notes: action.notes,
           });
-          lines.push(`Evento aggiunto: «${title}».`);
+          lines.push(currentTexts().assistantActions.eventAdded(title));
           break;
         }
         case "note_add": {
@@ -374,7 +373,7 @@ export async function executeActions({
             title,
             body: clean(action.body) || title,
           });
-          lines.push(`Nota creata: «${title}».`);
+          lines.push(currentTexts().assistantActions.noteCreated(title));
           break;
         }
         case "request_add": {
@@ -409,14 +408,14 @@ export async function executeActions({
             childId: action.childId ?? defaultChildId ?? "",
             listId: action.listId,
           });
-          lines.push(`Promemoria aggiunto ai to-do: «${title}».`);
+          lines.push(currentTexts().assistantActions.reminderAdded(title));
           break;
         }
         default:
           break;
       }
     } catch (err) {
-      lines.push(`Non riuscito «${action.type}»: ${err.message}`);
+      lines.push(currentTexts().assistantActions.failed(action.type, err.message));
     }
   }
 

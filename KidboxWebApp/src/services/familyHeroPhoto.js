@@ -1,6 +1,7 @@
 import { doc, serverTimestamp, setDoc } from "firebase/firestore";
 import { getDownloadURL, ref, uploadBytes } from "firebase/storage";
 import { db, storage } from "../firebase";
+import { currentTexts } from "../i18n/current";
 
 /**
  * Porting web di FamilyHeroPhotoService (iOS/Android): stesso path di Storage,
@@ -44,7 +45,7 @@ async function toJpegBlob(file) {
  */
 export async function setHeroPhoto({ familyId, file, uid, crop }) {
   if (!familyId) throw new Error("familyId mancante");
-  if (!file) throw new Error("Nessun file selezionato");
+  if (!file) throw new Error(currentTexts().serviceErrors.noFileSelected);
 
   const blob = await toJpegBlob(file);
   const path = `families/${familyId}/hero/hero.jpg`;

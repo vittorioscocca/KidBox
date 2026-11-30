@@ -23,6 +23,7 @@ import VisibilityPickerModal, { visibilityChipLabel } from "../components/Visibi
 import "./Note.css";
 import { useOpenParam } from "../hooks/useOpenParam";
 import ReceiveKeyButton from "../components/ReceiveKeyButton";
+import { localeTag } from "../i18n/catalog";
 
 const DAY = 24 * 60 * 60 * 1000;
 
@@ -41,7 +42,7 @@ function groupFor(date, now) {
 
 function stamp(date, locale, group) {
   if (!date) return "";
-  const loc = locale === "en" ? "en-US" : "it-IT";
+  const loc = localeTag(locale);
   // Come Apple Notes: l'ora per oggi, la data per tutto il resto.
   if (group === "today") {
     return new Intl.DateTimeFormat(loc, { hour: "2-digit", minute: "2-digit" }).format(date);
@@ -368,7 +369,7 @@ export default function Note() {
               </button>
               <span className="note-editor-date">
                 {selected.updatedAt?.toDate?.()
-                  ? new Intl.DateTimeFormat(locale === "en" ? "en-US" : "it-IT", {
+                  ? new Intl.DateTimeFormat(localeTag(locale), {
                       dateStyle: "long",
                       timeStyle: "short",
                     }).format(selected.updatedAt.toDate())

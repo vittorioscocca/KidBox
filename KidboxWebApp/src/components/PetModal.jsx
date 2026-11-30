@@ -2,6 +2,7 @@ import { useState } from "react";
 import Modal from "./Modal";
 import { useTranslation } from "../i18n/LocaleContext";
 import { SPECIES } from "../services/pets";
+import { pick } from "../i18n/catalog";
 
 const toDateInput = (millis) => (millis ? new Date(millis).toISOString().slice(0, 10) : "");
 
@@ -58,7 +59,7 @@ export default function PetModal({ pet, locale, onSave, onClose }) {
             <select value={form.species} onChange={(e) => set({ species: e.target.value })}>
               {SPECIES.map((s) => (
                 <option key={s.raw} value={s.raw}>
-                  {`${s.emoji} ${locale === "en" ? s.en : s.it}`}
+                  {`${s.emoji} ${pick(s, locale)}`}
                 </option>
               ))}
             </select>

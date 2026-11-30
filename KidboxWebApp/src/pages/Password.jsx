@@ -25,6 +25,7 @@ import PasswordGroupsModal from "../components/PasswordGroupsModal";
 import PasswordSecurityModal from "../components/PasswordSecurityModal";
 import "./Password.css";
 import ReceiveKeyButton from "../components/ReceiveKeyButton";
+import { localeTag } from "../i18n/catalog";
 
 const SCOPES = ["all", "favorites", "family", "onlyMine"];
 
@@ -553,7 +554,7 @@ function PasswordDetail({
 
   const fmt = (millis) =>
     millis
-      ? new Date(millis).toLocaleDateString(locale === "en" ? "en-US" : "it-IT", {
+      ? new Date(millis).toLocaleDateString(localeTag(locale), {
           day: "2-digit",
           month: "long",
           year: "numeric",

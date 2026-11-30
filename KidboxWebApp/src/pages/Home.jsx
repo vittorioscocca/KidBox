@@ -21,6 +21,7 @@ import {
 } from "../services/fitnessPlan";
 import { RequestsHomeSection } from "../components/FamilyRequests";
 import "./Home.css";
+import { localeTag } from "../i18n/catalog";
 
 /** Riquadro con intestazione cliccabile e fino a quattro righe di anteprima. */
 function Widget({ icon, title, badge, onOpen, children, empty }) {
@@ -72,7 +73,7 @@ export default function Home() {
   const [sharingCount, setSharingCount] = useState(0);
   const [fitness, setFitness] = useState(null);
 
-  const dateLabel = new Date().toLocaleDateString(locale === "en" ? "en-US" : "it-IT", {
+  const dateLabel = new Date().toLocaleDateString(localeTag(locale), {
     weekday: "long",
     day: "numeric",
     month: "long",
@@ -257,7 +258,7 @@ export default function Home() {
 
   const fmtDay = (date) =>
     date
-      ? new Intl.DateTimeFormat(locale === "en" ? "en-US" : "it-IT", {
+      ? new Intl.DateTimeFormat(localeTag(locale), {
           day: "2-digit",
           month: "2-digit",
           hour: "2-digit",

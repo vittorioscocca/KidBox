@@ -44,6 +44,7 @@ import { db, functions } from "../firebase";
 import { loadFamilyKey } from "./familyKey";
 import { textEncryptionEnabled } from "./featureFlags";
 import { decryptString, encryptString } from "./noteCrypto";
+import { currentTexts } from "../i18n/current";
 
 const PROVIDER = "claude";
 
@@ -310,7 +311,7 @@ export async function askAssistant({ messages, systemPrompt, systemPromptStable,
     ...(purpose ? { purpose } : {}),
   });
   if (!data || typeof data.reply !== "string") {
-    throw new Error("Risposta dell'assistente non valida.");
+    throw new Error(currentTexts().serviceErrors.assistantBadReply);
   }
   return {
     reply: data.reply,

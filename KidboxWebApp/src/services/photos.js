@@ -9,6 +9,7 @@ import { getDownloadURL, ref as storageRef, uploadBytes } from "firebase/storage
 import { db, storage } from "../firebase";
 import { loadFamilyKey } from "./familyKey";
 import { decryptBytes, encryptBytes } from "./familyCrypto";
+import { currentTexts } from "../i18n/current";
 
 /**
  * Foto e video: porting di PhotoRemoteStore (iOS).
@@ -65,7 +66,7 @@ async function videoThumbnail(file) {
 
     await new Promise((resolve, reject) => {
       video.onloadeddata = resolve;
-      video.onerror = () => reject(new Error("Video non leggibile"));
+      video.onerror = () => reject(new Error(currentTexts().serviceErrors.videoUnreadable));
     });
     // Un istante dopo l'inizio: il frame 0 è spesso nero.
     video.currentTime = Math.min(0.1, (video.duration || 1) / 2);
@@ -133,7 +134,7 @@ export async function uploadPhoto({ familyId, userId, file, albumIds = [] }) {
 
 /** Scarica e decifra l'originale, per la vista a schermo intero o il download. */
 export async function fetchPhotoBlob({ familyId, userId, photo }) {
-  if (!photo.downloadURL) throw new Error("Foto senza URL di download");
+  if (!photo.downloadURL) throw new Error(currentTexts().serviceErrors.photoNoUrl);
   const response = await fetch(photo.downloadURL);
   if (!response.ok) throw new Error(`Download fallito (${response.status})`);
   const raw = new Uint8Array(await response.arrayBuffer());

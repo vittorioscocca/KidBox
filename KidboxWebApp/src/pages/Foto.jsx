@@ -19,6 +19,7 @@ import PhotoGallery from "../components/PhotoGallery";
 import Modal from "../components/Modal";
 import "./Foto.css";
 import ReceiveKeyButton from "../components/ReceiveKeyButton";
+import { localeTag } from "../i18n/catalog";
 
 const GROUPINGS = ["year", "month", "all"];
 
@@ -38,7 +39,7 @@ function monthOf(photo) {
 }
 
 function monthLabel(year, month, locale) {
-  const s = new Intl.DateTimeFormat(locale === "en" ? "en-US" : "it-IT", {
+  const s = new Intl.DateTimeFormat(localeTag(locale), {
     month: "long",
     year: "numeric",
   }).format(new Date(year, month, 1));

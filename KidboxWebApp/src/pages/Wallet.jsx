@@ -34,6 +34,7 @@ import { deletePaymentCard, listenPaymentCards, savePaymentCard } from "../servi
 import "./Wallet.css";
 import { useOpenParam } from "../hooks/useOpenParam";
 import ReceiveKeyButton from "../components/ReceiveKeyButton";
+import { localeTag, pick } from "../i18n/catalog";
 
 export default function Wallet() {
   const { currentFamilyId } = useFamily();
@@ -167,7 +168,7 @@ export default function Wallet() {
 
   const fmt = (millis) =>
     millis
-      ? new Date(millis).toLocaleString(locale === "en" ? "en-US" : "it-IT", {
+      ? new Date(millis).toLocaleString(localeTag(locale), {
           weekday: "short",
           day: "2-digit",
           month: "short",
@@ -343,7 +344,7 @@ export default function Wallet() {
                   >
                     <span className="wl-doc-top" style={{ background: info.color }}>
                       <span className="wl-doc-emoji">{info.emoji}</span>
-                      <span className="wl-doc-kind">{locale === "en" ? info.en : info.it}</span>
+                      <span className="wl-doc-kind">{pick(info, locale)}</span>
                     </span>
                     <span className="wl-doc-body">
                       <span className="wl-doc-holder">
@@ -416,7 +417,7 @@ export default function Wallet() {
               <Barcode text={openTicket.barcodeText} format={openTicket.barcodeFormat} />
             )}
 
-            <Field label={w.kind} value={locale === "en" ? kindInfo(openTicket.kind).en : kindInfo(openTicket.kind).it} />
+            <Field label={w.kind} value={pick(kindInfo(openTicket.kind), locale)} />
             <Field label={w.emitter} value={openTicket.emitter} />
             <Field label={w.eventDate} value={fmt(openTicket.eventDate)} />
             <Field label={w.eventEndDate} value={fmt(openTicket.eventEndDate)} />
@@ -467,9 +468,7 @@ export default function Wallet() {
             <header>
               <h2>
                 {docKindInfo(openDoc.meta.kind).emoji}{" "}
-                {locale === "en"
-                  ? docKindInfo(openDoc.meta.kind).en
-                  : docKindInfo(openDoc.meta.kind).it}
+                {pick(docKindInfo(openDoc.meta.kind), locale)}
               </h2>
               <button onClick={() => setDetail(null)}>✕</button>
             </header>
@@ -660,7 +659,7 @@ export default function Wallet() {
 function fmtDay(iso, locale) {
   if (!iso) return null;
   const [y, m, d] = iso.split("-").map(Number);
-  return new Date(y, m - 1, d).toLocaleDateString(locale === "en" ? "en-US" : "it-IT", {
+  return new Date(y, m - 1, d).toLocaleDateString(localeTag(locale), {
     day: "2-digit",
     month: "short",
     year: "numeric",
@@ -709,7 +708,7 @@ function TicketGroup({ title, tickets, fmt, locale, muted, onOpen }) {
                 </span>
                 <span className="wl-ticket-meta">
                   {[fmt(tk.eventDate), tk.location, tk.seat].filter(Boolean).join(" · ") ||
-                    (locale === "en" ? info.en : info.it)}
+                    pick(info, locale)}
                 </span>
               </span>
             </button>

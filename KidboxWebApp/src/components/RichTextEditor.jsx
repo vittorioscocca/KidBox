@@ -1,6 +1,7 @@
 import { useEffect, useRef } from "react";
 import { sanitizeNoteHtml } from "../services/noteHtml";
 import "./RichTextEditor.css";
+import { useTranslation } from "../i18n/LocaleContext";
 
 /**
  * Editor del corpo nota. Usa un contentEditable perché il formato salvato è
@@ -12,16 +13,17 @@ import "./RichTextEditor.css";
  * giustificato per grassetto/corsivo/liste.
  */
 const ACTIONS = [
-  { cmd: "bold", label: "B", title: "Grassetto", style: { fontWeight: 700 } },
-  { cmd: "italic", label: "I", title: "Corsivo", style: { fontStyle: "italic" } },
-  { cmd: "underline", label: "U", title: "Sottolineato", style: { textDecoration: "underline" } },
-  { cmd: "strikeThrough", label: "S", title: "Barrato", style: { textDecoration: "line-through" } },
+  { cmd: "bold", label: "B", textKey: "bold", style: { fontWeight: 700 } },
+  { cmd: "italic", label: "I", textKey: "italic", style: { fontStyle: "italic" } },
+  { cmd: "underline", label: "U", textKey: "underline", style: { textDecoration: "underline" } },
+  { cmd: "strikeThrough", label: "S", textKey: "strike", style: { textDecoration: "line-through" } },
   { sep: true },
-  { cmd: "insertUnorderedList", label: "•", title: "Elenco puntato" },
-  { cmd: "insertOrderedList", label: "1.", title: "Elenco numerato" },
+  { cmd: "insertUnorderedList", label: "•", textKey: "bulletList" },
+  { cmd: "insertOrderedList", label: "1.", textKey: "numberedList" },
 ];
 
 export default function RichTextEditor({ value, onChange, placeholder }) {
+  const { t } = useTranslation();
   const ref = useRef(null);
   const lastEmitted = useRef("");
 
@@ -61,7 +63,7 @@ export default function RichTextEditor({ value, onChange, placeholder }) {
               key={a.cmd}
               type="button"
               className="rte-btn"
-              title={a.title}
+              title={t.richText[a.textKey]}
               style={a.style}
               // onMouseDown invece di onClick: il click sposterebbe il focus
               // fuori dall'editor perdendo la selezione da formattare.

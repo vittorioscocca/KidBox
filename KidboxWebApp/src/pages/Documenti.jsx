@@ -23,6 +23,7 @@ import "./Documenti.css";
 import { useOpenParam } from "../hooks/useOpenParam";
 import { isVisibleTo } from "../visibility";
 import ReceiveKeyButton from "../components/ReceiveKeyButton";
+import { localeTag } from "../i18n/catalog";
 
 /** Da una sola immagine si eredita il nome; da più si dice quante sono. */
 function defaultPdfNameFor(images) {
@@ -687,7 +688,7 @@ export default function Documenti() {
                   {formatSize(d.fileSize)}
                   {d.updatedAt?.toDate?.() &&
                     ` · ${new Intl.DateTimeFormat(
-                      locale === "en" ? "en-US" : "it-IT",
+                      localeTag(locale),
                       { day: "2-digit", month: "2-digit", year: "2-digit" }
                     ).format(d.updatedAt.toDate())}`}
                 </span>

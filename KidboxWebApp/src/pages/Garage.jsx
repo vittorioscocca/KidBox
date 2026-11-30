@@ -24,6 +24,7 @@ import { isPastDay, vehicleDeadlines } from "../services/vehicleDeadlines";
 import VehicleEventModal from "../components/VehicleEventModal";
 import "./Garage.css";
 import { useOpenParam } from "../hooks/useOpenParam";
+import { localeTag, pick } from "../i18n/catalog";
 
 export default function Garage() {
   const { currentFamilyId } = useFamily();
@@ -85,13 +86,13 @@ export default function Garage() {
     const q = fold(eventSearch.trim());
     if (!q) return list;
     return list.filter((ev) =>
-      [ev.title, ev.notes, ev.garageName, eventTypeInfo(ev.eventTypeRaw).it, eventTypeInfo(ev.eventTypeRaw).en].some((f) => fold(f).includes(q))
+      [ev.title, ev.notes, ev.garageName, eventTypeInfo(ev.eventTypeRaw).it, eventTypeInfo(ev.eventTypeRaw).en, eventTypeInfo(ev.eventTypeRaw).fr, eventTypeInfo(ev.eventTypeRaw).es].some((f) => fold(f).includes(q))
     );
   }, [selected, eventsByVehicle, eventSearch]);
 
   const fmt = (millis) =>
     millis
-      ? new Date(millis).toLocaleDateString(locale === "en" ? "en-US" : "it-IT", {
+      ? new Date(millis).toLocaleDateString(localeTag(locale), {
           day: "2-digit",
           month: "short",
           year: "numeric",
@@ -100,7 +101,7 @@ export default function Garage() {
 
   const fmtDateTime = (millis) =>
     millis
-      ? new Date(millis).toLocaleString(locale === "en" ? "en-US" : "it-IT", {
+      ? new Date(millis).toLocaleString(localeTag(locale), {
           day: "2-digit",
           month: "short",
           year: "numeric",
@@ -229,7 +230,7 @@ export default function Garage() {
                   {v.licensePlate && <span className="gar-plate">{v.licensePlate}</span>}
                 </span>
                 <span className="gar-meta">
-                  {[v.brand, v.model, v.year, v.fuelTypeRaw ? (locale === "en" ? fuelInfo(v.fuelTypeRaw).en : fuelInfo(v.fuelTypeRaw).it) : null]
+                  {[v.brand, v.model, v.year, v.fuelTypeRaw ? pick(fuelInfo(v.fuelTypeRaw), locale) : null]
                     .filter(Boolean)
                     .join(" · ")}
                 </span>
@@ -270,9 +271,7 @@ export default function Garage() {
               label={g.fuel}
               value={
                 selected.fuelTypeRaw
-                  ? locale === "en"
-                    ? fuelInfo(selected.fuelTypeRaw).en
-                    : fuelInfo(selected.fuelTypeRaw).it
+                  ? pick(fuelInfo(selected.fuelTypeRaw), locale)
                   : null
               }
             />

@@ -65,6 +65,8 @@ export default function HealthVaccines({
       return [
         type?.it,
         type?.en,
+        type?.fr,
+        type?.es,
         v.vaccineTypeRaw,
         v.commercialName,
         v.lotNumber,

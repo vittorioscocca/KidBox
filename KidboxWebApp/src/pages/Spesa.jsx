@@ -24,6 +24,7 @@ import {
 import SaveTripModal from "../components/SaveTripModal";
 import { formatAmount } from "../expenseCategories";
 import "./Spesa.css";
+import { localeTag } from "../i18n/catalog";
 
 /** Stesse categorie suggerite di KBGroceryCategory.suggested (iOS). */
 const SUGGESTED = [
@@ -455,7 +456,7 @@ export default function Spesa() {
                   {[
                     trip.date
                       ? new Date(trip.date).toLocaleDateString(
-                          locale === "en" ? "en-US" : "it-IT",
+                          localeTag(locale),
                           { day: "2-digit", month: "long", year: "numeric" }
                         )
                       : null,

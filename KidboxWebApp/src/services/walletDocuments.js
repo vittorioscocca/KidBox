@@ -20,13 +20,13 @@ import { decryptBytes } from "./familyCrypto";
 export const NOTES_PREFIX = "kb_wallet_doc:";
 
 export const DOCUMENT_KINDS = [
-  { raw: "tesseraSanitaria", it: "Tessera Sanitaria", en: "Health card", emoji: "🩺", color: "#2E86FF" },
-  { raw: "cartaIdentita", it: "Carta d'identità (cartacea)", en: "ID card (paper)", emoji: "🪪", color: "#27AE60" },
-  { raw: "cie", it: "CIE (Carta d'identità elettronica)", en: "Electronic ID card", emoji: "💳", color: "#0A84FF" },
-  { raw: "passaporto", it: "Passaporto", en: "Passport", emoji: "📕", color: "#8E44AD" },
-  { raw: "codiceFiscale", it: "Codice Fiscale", en: "Tax code", emoji: "🧾", color: "#B4661E" },
-  { raw: "patente", it: "Patente", en: "Driving licence", emoji: "🚗", color: "#E0509A" },
-  { raw: "altro", it: "Documento", en: "Document", emoji: "📄", color: "#5E5CE6" },
+  { raw: "tesseraSanitaria", it: "Tessera Sanitaria", en: "Health card", fr: "Carte de santé", es: "Tarjeta sanitaria", emoji: "🩺", color: "#2E86FF" },
+  { raw: "cartaIdentita", it: "Carta d'identità (cartacea)", en: "ID card (paper)", fr: "Carte d'identité (papier)", es: "Carné de identidad (papel)", emoji: "🪪", color: "#27AE60" },
+  { raw: "cie", it: "CIE (Carta d'identità elettronica)", en: "Electronic ID card", fr: "CIE (carte d'identité électronique)", es: "CIE (carné de identidad electrónico)", emoji: "💳", color: "#0A84FF" },
+  { raw: "passaporto", it: "Passaporto", en: "Passport", fr: "Passeport", es: "Pasaporte", emoji: "📕", color: "#8E44AD" },
+  { raw: "codiceFiscale", it: "Codice Fiscale", en: "Tax code", fr: "Code fiscal", es: "NIF", emoji: "🧾", color: "#B4661E" },
+  { raw: "patente", it: "Patente", en: "Driving licence", fr: "Permis de conduire", es: "Carné de conducir", emoji: "🚗", color: "#E0509A" },
+  { raw: "altro", it: "Documento", en: "Document", fr: "Document", es: "Documento", emoji: "📄", color: "#5E5CE6" },
 ];
 
 export const kindInfo = (raw) =>

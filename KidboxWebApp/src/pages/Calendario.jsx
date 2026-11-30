@@ -48,6 +48,7 @@ import {
 import "./Calendario.css";
 import { useOpenParam } from "../hooks/useOpenParam";
 import { listenSecure } from "../services/sectionCrypto";
+import { localeTag } from "../i18n/catalog";
 
 const VIEWS = ["day", "week", "month", "year"];
 /**
@@ -759,7 +760,7 @@ export default function Calendario() {
   }, [calQuery, visibleEvents, reminders]);
 
   const fmtResultDate = (millis) =>
-    new Intl.DateTimeFormat(locale === "en" ? "en-US" : "it-IT", {
+    new Intl.DateTimeFormat(localeTag(locale), {
       weekday: "short",
       day: "numeric",
       month: "short",

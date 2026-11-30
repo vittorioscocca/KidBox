@@ -32,21 +32,21 @@ const paymentsCol = (familyId) => collection(db, "families", familyId, "housePay
 /* ── Categorie e tipi, come sui client nativi ────────────────────────────── */
 
 export const ITEM_CATEGORIES = [
-  { raw: "appliance", it: "Elettrodomestico", en: "Appliance", plural: "Elettrodomestici", pluralEn: "Appliances", emoji: "🧺" },
-  { raw: "system", it: "Impianto", en: "System", plural: "Impianti", pluralEn: "Systems", emoji: "🔥" },
-  { raw: "contract", it: "Contratto", en: "Contract", plural: "Contratti", pluralEn: "Contracts", emoji: "📄" },
-  { raw: "other", it: "Altro", en: "Other", plural: "Altro", pluralEn: "Other", emoji: "🏡" },
+  { raw: "appliance", it: "Elettrodomestico", en: "Appliance", fr: "Électroménager", es: "Electrodoméstico", plurals: { it: "Elettrodomestici", en: "Appliances", fr: "Électroménager", es: "Electrodomésticos" }, emoji: "🧺" },
+  { raw: "system", it: "Impianto", en: "System", fr: "Installation", es: "Instalación", plurals: { it: "Impianti", en: "Systems", fr: "Installations", es: "Instalaciones" }, emoji: "🔥" },
+  { raw: "contract", it: "Contratto", en: "Contract", fr: "Contrat", es: "Contrato", plurals: { it: "Contratti", en: "Contracts", fr: "Contrats", es: "Contratos" }, emoji: "📄" },
+  { raw: "other", it: "Altro", en: "Other", fr: "Autre", es: "Otro", plurals: { it: "Altro", en: "Other", fr: "Autres", es: "Otros" }, emoji: "🏡" },
 ];
 
 export const itemCategory = (raw) =>
   ITEM_CATEGORIES.find((c) => c.raw === raw) || ITEM_CATEGORIES[ITEM_CATEGORIES.length - 1];
 
 export const PAYMENT_TYPES = [
-  { raw: "mutuo", it: "Mutuo", en: "Mortgage", emoji: "🏦" },
-  { raw: "affitto", it: "Affitto", en: "Rent", emoji: "🔑" },
-  { raw: "bolletta", it: "Bolletta", en: "Bill", emoji: "💡" },
-  { raw: "tassa", it: "Tassa", en: "Tax", emoji: "🧾" },
-  { raw: "altro", it: "Altro", en: "Other", emoji: "📌" },
+  { raw: "mutuo", it: "Mutuo", en: "Mortgage", fr: "Prêt immobilier", es: "Hipoteca", emoji: "🏦" },
+  { raw: "affitto", it: "Affitto", en: "Rent", fr: "Loyer", es: "Alquiler", emoji: "🔑" },
+  { raw: "bolletta", it: "Bolletta", en: "Bill", fr: "Facture", es: "Factura", emoji: "💡" },
+  { raw: "tassa", it: "Tassa", en: "Tax", fr: "Taxe", es: "Impuesto", emoji: "🧾" },
+  { raw: "altro", it: "Altro", en: "Other", fr: "Autre", es: "Otro", emoji: "📌" },
 ];
 
 export const paymentType = (raw) =>
@@ -58,19 +58,19 @@ export const paymentType = (raw) =>
  */
 export const PAYMENT_SUBTYPES = {
   bolletta: [
-    { raw: "luce", it: "Luce", en: "Electricity" },
-    { raw: "gas", it: "Gas", en: "Gas" },
-    { raw: "internet", it: "Internet", en: "Internet" },
-    { raw: "telefono", it: "Telefono", en: "Phone" },
-    { raw: "acqua", it: "Acqua", en: "Water" },
-    { raw: "condominio", it: "Condominio", en: "Building fees" },
+    { raw: "luce", it: "Luce", en: "Electricity", fr: "Électricité", es: "Luz" },
+    { raw: "gas", it: "Gas", en: "Gas", fr: "Gaz", es: "Gas" },
+    { raw: "internet", it: "Internet", en: "Internet", fr: "Internet", es: "Internet" },
+    { raw: "telefono", it: "Telefono", en: "Phone", fr: "Téléphone", es: "Teléfono" },
+    { raw: "acqua", it: "Acqua", en: "Water", fr: "Eau", es: "Agua" },
+    { raw: "condominio", it: "Condominio", en: "Building fees", fr: "Charges de copropriété", es: "Comunidad" },
   ],
   tassa: [
-    { raw: "IMU", it: "IMU", en: "IMU" },
-    { raw: "TARI", it: "TARI", en: "TARI" },
-    { raw: "dichiarazione redditi", it: "Dichiarazione redditi", en: "Tax return" },
-    { raw: "bollo auto", it: "Bollo auto", en: "Car tax" },
-    { raw: "altre", it: "Altre", en: "Other" },
+    { raw: "IMU", it: "IMU", en: "IMU", fr: "IMU", es: "IMU" },
+    { raw: "TARI", it: "TARI", en: "TARI", fr: "TARI", es: "TARI" },
+    { raw: "dichiarazione redditi", it: "Dichiarazione redditi", en: "Tax return", fr: "Déclaration de revenus", es: "Declaración de la renta" },
+    { raw: "bollo auto", it: "Bollo auto", en: "Car tax", fr: "Taxe véhicule", es: "Impuesto de circulación" },
+    { raw: "altre", it: "Altre", en: "Other", fr: "Autres", es: "Otras" },
   ],
   mutuo: [],
   affitto: [],
