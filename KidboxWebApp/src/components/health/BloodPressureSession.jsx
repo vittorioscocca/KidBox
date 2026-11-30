@@ -40,8 +40,8 @@ function beep(context) {
 function Ring({ fraction, label }) {
   const radius = 106;
   const length = 2 * Math.PI * radius;
-  // Conto alla rovescia: l'anello parte pieno e si svuota in senso orario, col
-  // capo fisso in alto (è la coda ad avanzare).
+  // Conto alla rovescia, come sui telefoni: l'anello parte pieno e si svuota in
+  // senso antiorario (il vuoto si apre in cima verso sinistra), col capo fisso in alto.
   return (
     <div className="bp-ring">
       <svg viewBox="0 0 240 240" aria-hidden="true">
@@ -50,7 +50,6 @@ function Ring({ fraction, label }) {
           <circle
             cx="120" cy="120" r={radius} className="bp-ring-value"
             strokeDasharray={`${length * fraction} ${length}`}
-            strokeDashoffset={-length * (1 - fraction)}
             transform="rotate(-90 120 120)"
           />
         )}
