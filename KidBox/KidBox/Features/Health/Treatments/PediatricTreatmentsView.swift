@@ -660,8 +660,11 @@ struct PediatricTreatmentsView: View {
         let uid = Auth.auth().currentUser?.uid ?? "local"
         let now = Date()
         for t in allFiltered where selectedIds.contains(t.id) {
+            // Una cura in mesi resta in mesi anche dalla nuova data d'inizio.
+            let days = KBTreatmentDuration.wholeMonths(days: t.durationDays, from: t.startDate)
+                .map { KBTreatmentDuration.days(months: $0, from: now) } ?? t.durationDays
             let endDate = t.isLongTerm ? nil
-            : Calendar.current.date(byAdding: .day, value: t.durationDays - 1, to: now)
+            : Calendar.current.date(byAdding: .day, value: days - 1, to: now)
             let copy = KBTreatment(
                 familyId:         t.familyId,
                 childId:          t.childId,
@@ -671,7 +674,7 @@ struct PediatricTreatmentsView: View {
                 dosageValue:      t.dosageValue,
                 dosageUnit:       t.dosageUnit,
                 isLongTerm:       t.isLongTerm,
-                durationDays:     t.durationDays,
+                durationDays:     days,
                 startDate:        now,
                 endDate:          endDate,
                 dailyFrequency:   t.dailyFrequency,

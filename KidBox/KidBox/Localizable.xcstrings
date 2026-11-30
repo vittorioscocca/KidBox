@@ -52,750 +52,134 @@
     " Meteo" : {
 
     },
-    "Altra" : {
+    "1 giorno" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Other"
+            "value" : "1 day"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Otra"
+            "value" : "1 día"
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Autre"
+            "value" : "1 jour"
           }
         }
       }
     },
-    "Condividi il rapporto completo" : {
+    "Di quanti mesi vuoi estendere il trattamento?" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Share the full report"
+            "value" : "By how many months do you want to extend the treatment?"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Compartir el informe completo"
+            "value" : "¿Cuántos meses quieres prolongar el tratamiento?"
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Partager le rapport complet"
+            "value" : "De combien de mois voulez-vous prolonger le traitement ?"
           }
         }
       }
     },
-    "Condividi rapporto sulla pressione" : {
+    "giorno" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Share your blood pressure report"
+            "value" : "day"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Compartir el informe de tensión"
+            "value" : "día"
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Partager le rapport de tension"
+            "value" : "jour"
           }
         }
       }
     },
-    "Elimina scadenza" : {
+    "mese" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Delete deadline"
+            "value" : "month"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Eliminar vencimiento"
+            "value" : "mes"
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Supprimer l'échéance"
+            "value" : "mois"
           }
         }
       }
     },
-    "Eliminare questa scadenza?" : {
+    "mesi" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Delete this deadline?"
+            "value" : "months"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "¿Eliminar este vencimiento?"
+            "value" : "meses"
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Supprimer cette échéance ?"
+            "value" : "mois"
           }
         }
       }
     },
-    "Facoltativo. Es. caffè 30 minuti fa, bicicletta un'ora fa" : {
+    "Numero mesi" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Optional. E.g. coffee 30 minutes ago, bike ride an hour ago"
+            "value" : "Number of months"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Opcional. Ej.: café hace 30 minutos, bicicleta hace una hora"
+            "value" : "Número de meses"
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Facultatif. Ex. : café il y a 30 minutes, vélo il y a une heure"
-          }
-        }
-      }
-    },
-    "Il PDF si crea sul tuo dispositivo, con medie, valori più alti e tutte le misurazioni. Sei tu a mandarlo al medico, all'allenatore o a un familiare." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "The PDF is created on your device, with averages, highest values and every reading. You decide whether to send it to your doctor, your trainer or a family member."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "El PDF se crea en tu dispositivo, con promedios, valores más altos y todas las mediciones. Tú decides si enviarlo a tu médico, a tu entrenador o a un familiar."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Le PDF est créé sur votre appareil, avec les moyennes, les valeurs les plus élevées et toutes les mesures. C'est vous qui l'envoyez à votre médecin, à votre coach ou à un proche."
-          }
-        }
-      }
-    },
-    "Importa da Apple Salute" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Import from Apple Health"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Importar desde Apple Salud"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Importer depuis Apple Santé"
-          }
-        }
-      }
-    },
-    "Importo le misure…" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Importing readings…"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Importando mediciones…"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Importation des mesures…"
-          }
-        }
-      }
-    },
-    "In attesa della misura da Apple Salute…" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Waiting for the reading from Apple Health…"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Esperando la medición de Apple Salud…"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "En attente de la mesure d'Apple Santé…"
-          }
-        }
-      }
-    },
-    "In che condizioni stai misurando?" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Under what conditions are you measuring?"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "¿En qué condiciones te estás midiendo?"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Dans quelles conditions prenez-vous la mesure ?"
-          }
-        }
-      }
-    },
-    "L'ultima misura di Apple Salute è già salvata in KidBox." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "The latest Apple Health reading is already saved in KidBox."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "La última medición de Apple Salud ya está guardada en KidBox."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "La dernière mesure d'Apple Santé est déjà enregistrée dans KidBox."
-          }
-        }
-      }
-    },
-    "La media del periodo è al limite: tienila d'occhio e parlane con il medico." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "The average for this period is borderline: keep an eye on it and talk to your doctor."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "La media del periodo está en el límite: vigílala y háblalo con tu médico."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "La moyenne de la période est limite : surveillez-la et parlez-en à votre médecin."
-          }
-        }
-      }
-    },
-    "Letta da Apple Salute" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Read from Apple Health"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Leída de Apple Salud"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Lue depuis Apple Santé"
-          }
-        }
-      }
-    },
-    "Misurazioni importate: %lld" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Readings imported: %lld"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Mediciones importadas: %lld"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Mesures importées : %lld"
-          }
-        }
-      }
-    },
-    "Modifica scadenza" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Edit deadline"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Editar vencimiento"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Modifier l'échéance"
-          }
-        }
-      }
-    },
-    "Mostra le misurazioni (%lld)" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Show readings (%lld)"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Mostrar las mediciones (%lld)"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Afficher les mesures (%lld)"
-          }
-        }
-      }
-    },
-    "Nascondi le misurazioni" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Hide readings"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ocultar las mediciones"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Masquer les mesures"
-          }
-        }
-      }
-    },
-    "Nessuna misura di pressione in Apple Salute nelle ultime 24 ore." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "No blood pressure readings in Apple Health in the last 24 hours."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "No hay mediciones de presión en Apple Salud en las últimas 24 horas."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Aucune mesure de tension dans Apple Santé au cours des dernières 24 heures."
-          }
-        }
-      }
-    },
-    "Nessuna nuova misura da importare." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "No new readings to import."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "No hay mediciones nuevas que importar."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Aucune nouvelle mesure à importer."
-          }
-        }
-      }
-    },
-    "Nome scadenza" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Deadline name"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Nombre del vencimiento"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Nom de l'échéance"
-          }
-        }
-      }
-    },
-    "Non trovo misure in Apple Salute. Se ce ne sono, controlla che KidBox possa leggerle: in Salute tocca la tua foto, poi App e KidBox." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "I can't find any readings in Apple Health. If there are some, check that KidBox can read them: in Health, tap your picture, then Apps and KidBox."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "No encuentro mediciones en Apple Salud. Si las hay, comprueba que KidBox pueda leerlas: en Salud, toca tu foto, luego Apps y KidBox."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Je ne trouve aucune mesure dans Apple Santé. S'il y en a, vérifiez que KidBox peut les lire : dans Santé, touchez votre photo, puis Apps et KidBox."
-          }
-        }
-      }
-    },
-    "Ogni" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Every"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Cada"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Tous les"
-          }
-        }
-      }
-    },
-    "Ogni %lld settimane" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Every %lld weeks"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Cada %lld semanas"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Toutes les %lld semaines"
-          }
-        }
-      }
-    },
-    "Personalizzata" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Custom"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Personalizada"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Personnalisée"
-          }
-        }
-      }
-    },
-    "Promemoria: %@: %@" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Reminder: %@: %@"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Recordatorio: %@: %@"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Rappel : %@ : %@"
-          }
-        }
-      }
-    },
-    "Quando apri questa scheda porto qui le misure degli ultimi 30 giorni. Entrano nel diario della pressione, che vede anche la tua famiglia." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "When you open this screen I bring in the readings from the last 30 days. They go into the blood pressure log, which your family can see too."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Cuando abres esta pantalla traigo las mediciones de los últimos 30 días. Entran en el registro de tensión, que también ve tu familia."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Quand vous ouvrez cet écran, j'importe les mesures des 30 derniers jours. Elles entrent dans le carnet de tension, que votre famille voit aussi."
-          }
-        }
-      }
-    },
-    "Ripeti" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Repeat"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Repetir"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Répéter"
-          }
-        }
-      }
-    },
-    "Salvando aggiorni la scadenza già impostata." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Saving updates the deadline you already set."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Al guardar actualizas el vencimiento ya configurado."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "En enregistrant, vous mettez à jour l'échéance déjà définie."
-          }
-        }
-      }
-    },
-    "Se il misuratore scrive in Salute (per esempio Withings con Health Mate), i valori compaiono qui da soli. Altrimenti inseriscili a mano." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "If your monitor writes to Health (for example Withings with Health Mate), the values show up here on their own. Otherwise enter them by hand."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Si tu tensiómetro escribe en Salud (por ejemplo Withings con Health Mate), los valores aparecen aquí solos. Si no, introdúcelos a mano."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Si votre tensiomètre écrit dans Santé (par exemple Withings avec Health Mate), les valeurs apparaissent ici toutes seules. Sinon, saisissez-les à la main."
-          }
-        }
-      }
-    },
-    "Senza connessione non importo: riprovo alla prossima apertura della scheda." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "I don't import without a connection: I'll try again the next time you open this screen."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Sin conexión no importo: lo intentaré de nuevo la próxima vez que abras esta pantalla."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Sans connexion, je n'importe pas : je réessaierai à la prochaine ouverture de cet écran."
-          }
-        }
-      }
-    },
-    "Settimane" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Weeks"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Semanas"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Semaines"
-          }
-        }
-      }
-    },
-    "Sincronizza da Apple Salute" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Sync from Apple Health"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Sincronizar desde Apple Salud"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Synchroniser depuis Apple Santé"
-          }
-        }
-      }
-    },
-    "Valori presi da Apple Salute" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Values taken from Apple Health"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Valores tomados de Apple Salud"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Valeurs reprises d'Apple Santé"
+            "value" : "Nombre de mois"
           }
         }
       }
@@ -5437,6 +4821,9 @@
           }
         }
       }
+    },
+    "2" : {
+
     },
     "2 anni" : {
       "localizations" : {
@@ -10235,6 +9622,28 @@
         }
       }
     },
+    "Altra" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Other"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Otra"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Autre"
+          }
+        }
+      }
+    },
     "Altre" : {
       "localizations" : {
         "en" : {
@@ -13688,6 +13097,50 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Pouls"
+          }
+        }
+      }
+    },
+    "Battito (bpm)" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pulse (bpm)"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pulso (lpm)"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pouls (bpm)"
+          }
+        }
+      }
+    },
+    "Battito durante le misurazioni" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pulse during readings"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pulso durante las mediciones"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pouls pendant les mesures"
           }
         }
       }
@@ -20167,6 +19620,28 @@
         }
       }
     },
+    "Condividi il rapporto completo" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Share the full report"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Compartir el informe completo"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Partager le rapport complet"
+          }
+        }
+      }
+    },
     "Condividi in sicurezza, senza uscire da KidBox" : {
       "localizations" : {
         "en" : {
@@ -20318,6 +19793,28 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Partagez ce QR code. L'autre parent le scannera pour rejoindre la famille et recevoir automatiquement la clé de chiffrement."
+          }
+        }
+      }
+    },
+    "Condividi rapporto sulla pressione" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Share your blood pressure report"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Compartir el informe de tensión"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Partager le rapport de tension"
           }
         }
       }
@@ -23188,6 +22685,28 @@
         }
       }
     },
+    "Crea rapporto PDF" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Create PDF report"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Crear informe en PDF"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Créer le rapport PDF"
+          }
+        }
+      }
+    },
     "Crea un evento" : {
       "comment" : "AI quick chip",
       "localizations" : {
@@ -23670,6 +23189,28 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Culture et histoire"
+          }
+        }
+      }
+    },
+    "Cuore" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Heart"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Corazón"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cœur"
           }
         }
       }
@@ -25240,6 +24781,28 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Définit tout le plan"
+          }
+        }
+      }
+    },
+    "delle misurazioni" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "of readings"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "de las mediciones"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "des mesures"
           }
         }
       }
@@ -27590,6 +27153,28 @@
         }
       }
     },
+    "Elenco delle misurazioni" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "List of readings"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lista de mediciones"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Liste des mesures"
+          }
+        }
+      }
+    },
     "Elenco non disponibile: riprova." : {
       "localizations" : {
         "en" : {
@@ -28226,6 +27811,28 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Supprimer ce média ?"
+          }
+        }
+      }
+    },
+    "Elimina scadenza" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Delete deadline"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Eliminar vencimiento"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Supprimer l'échéance"
           }
         }
       }
@@ -28867,6 +28474,28 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Supprimer ce mot de passe ?"
+          }
+        }
+      }
+    },
+    "Eliminare questa scadenza?" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Delete this deadline?"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "¿Eliminar este vencimiento?"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Supprimer cette échéance ?"
           }
         }
       }
@@ -31313,6 +30942,28 @@
         }
       }
     },
+    "Esporta rapporto" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Export report"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Exportar informe"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Exporter le rapport"
+          }
+        }
+      }
+    },
     "Estendi cura" : {
       "localizations" : {
         "en" : {
@@ -32203,6 +31854,28 @@
         }
       }
     },
+    "Facoltativo. Es. caffè 30 minuti fa, bicicletta un'ora fa" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Optional. E.g. coffee 30 minutes ago, bike ride an hour ago"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Opcional. Ej.: café hace 30 minutos, bicicleta hace una hora"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Facultatif. Ex. : café il y a 30 minutes, vélo il y a une heure"
+          }
+        }
+      }
+    },
     "Fai già parte di questa famiglia." : {
       "localizations" : {
         "en" : {
@@ -32735,6 +32408,50 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Médicament au besoin"
+          }
+        }
+      }
+    },
+    "Fasce indicative per adulti, in mmHg. Alta: sistolica da 160 o diastolica da 100. Elevata: sistolica da 130 o diastolica da 85. Bassa: sistolica sotto 90 o diastolica sotto 60. Nella norma: tutte le altre." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Indicative ranges for adults, in mmHg. High: systolic 160 or more, or diastolic 100 or more. Elevated: systolic 130 or more, or diastolic 85 or more. Low: systolic below 90 or diastolic below 60. Normal: all others."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rangos orientativos para adultos, en mmHg. Alta: sistólica desde 160 o diastólica desde 100. Elevada: sistólica desde 130 o diastólica desde 85. Baja: sistólica inferior a 90 o diastólica inferior a 60. Normal: todas las demás."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Plages indicatives pour les adultes, en mmHg. Haute : systolique à partir de 160 ou diastolique à partir de 100. Élevée : systolique à partir de 130 ou diastolique à partir de 85. Basse : systolique inférieure à 90 ou diastolique inférieure à 60. Normale : toutes les autres."
+          }
+        }
+      }
+    },
+    "Fascia" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Category"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Categoría"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Catégorie"
           }
         }
       }
@@ -34703,6 +34420,28 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Généré %@ — touchez Actualiser pour régénérer"
+          }
+        }
+      }
+    },
+    "Generato con KidBox il %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Created with KidBox on %@"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Generado con KidBox el %@"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Créé avec KidBox le %@"
           }
         }
       }
@@ -38315,6 +38054,50 @@
         }
       }
     },
+    "Il PDF contiene medie, valori più alti e tutte le misurazioni con giorno e ora. Dall'anteprima puoi inviarlo al medico, stamparlo o salvarlo." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The PDF contains averages, highest values and every reading with its date and time. From the preview you can send it to your doctor, print it or save it."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El PDF incluye promedios, valores más altos y todas las mediciones con fecha y hora. Desde la vista previa puedes enviarlo al médico, imprimirlo o guardarlo."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le PDF contient les moyennes, les valeurs les plus élevées et toutes les mesures avec date et heure. Depuis l'aperçu, vous pouvez l'envoyer au médecin, l'imprimer ou l'enregistrer."
+          }
+        }
+      }
+    },
+    "Il PDF si crea sul tuo dispositivo, con medie, valori più alti e tutte le misurazioni. Sei tu a mandarlo al medico, all'allenatore o a un familiare." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The PDF is created on your device, with averages, highest values and every reading. You decide whether to send it to your doctor, your trainer or a family member."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El PDF se crea en tu dispositivo, con promedios, valores más altos y todas las mediciones. Tú decides si enviarlo a tu médico, a tu entrenador o a un familiar."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le PDF est créé sur votre appareil, avec les moyennes, les valeurs les plus élevées et toutes les mesures. C'est vous qui l'envoyez à votre médecin, à votre coach ou à un proche."
+          }
+        }
+      }
+    },
     "Il periodo migliore per Roma è aprile–maggio o settembre–ottobre. Meno folla, clima mite." : {
       "comment" : "Travel tip body",
       "localizations" : {
@@ -39227,6 +39010,28 @@
         }
       }
     },
+    "Importa da Apple Salute" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Import from Apple Health"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Importar desde Apple Salud"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Importer depuis Apple Santé"
+          }
+        }
+      }
+    },
     "Importa un PDF di biglietto (Trenitalia, Italo, Ryanair, cinema, concerti…)" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -39334,6 +39139,28 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Montant (facultatif)"
+          }
+        }
+      }
+    },
+    "Importo le misure…" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Importing readings…"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Importando mediciones…"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Importation des mesures…"
           }
         }
       }
@@ -39894,6 +39721,29 @@
         }
       }
     },
+    "In attesa della misura da Apple Salute…" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Waiting for the reading from Apple Health…"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Esperando la medición de Apple Salud…"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "En attente de la mesure d'Apple Santé…"
+          }
+        }
+      }
+    },
     "In attesa di lettura…" : {
       "localizations" : {
         "en" : {
@@ -40047,6 +39897,28 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Dans le chat"
+          }
+        }
+      }
+    },
+    "In che condizioni stai misurando?" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Under what conditions are you measuring?"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "¿En qué condiciones te estás midiendo?"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dans quelles conditions prenez-vous la mesure ?"
           }
         }
       }
@@ -41440,6 +41312,28 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Coupures, restrictions et urgences d'eau et d'électricité près de chez vous"
+          }
+        }
+      }
+    },
+    "Intervallo" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Range"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rango"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Plage"
           }
         }
       }
@@ -43278,6 +43172,28 @@
         }
       }
     },
+    "L'ultima misura di Apple Salute è già salvata in KidBox." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The latest Apple Health reading is already saved in KidBox."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La última medición de Apple Salud ya está guardada en KidBox."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La dernière mesure d'Apple Santé est déjà enregistrée dans KidBox."
+          }
+        }
+      }
+    },
     "La chat di famiglia" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -43924,6 +43840,28 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "La liste se met à jour toute seule"
+          }
+        }
+      }
+    },
+    "La media del periodo è al limite: tienila d'occhio e parlane con il medico." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The average for this period is borderline: keep an eye on it and talk to your doctor."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La media del periodo está en el límite: vigílala y háblalo con tu médico."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La moyenne de la période est limite : surveillez-la et parlez-en à votre médecin."
           }
         }
       }
@@ -45692,6 +45630,29 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Lecture du calendrier…"
+          }
+        }
+      }
+    },
+    "Letta da Apple Salute" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Read from Apple Health"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Leída de Apple Salud"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lue depuis Apple Santé"
           }
         }
       }
@@ -47562,6 +47523,28 @@
         }
       }
     },
+    "Media di %1$lld letture: %2$@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Average of %1$lld readings: %2$@"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Promedio de %1$lld lecturas: %2$@"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Moyenne de %1$lld relevés : %2$@"
+          }
+        }
+      }
+    },
     "Media di %lld" : {
       "localizations" : {
         "en" : {
@@ -48781,6 +48764,28 @@
         }
       }
     },
+    "Misurazioni importate: %lld" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Readings imported: %lld"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mediciones importadas: %lld"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mesures importées : %lld"
+          }
+        }
+      }
+    },
     "Misurazioni per sessione" : {
       "localizations" : {
         "en" : {
@@ -48799,6 +48804,28 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Mesures par séance"
+          }
+        }
+      }
+    },
+    "Misurazioni: %lld" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Readings: %lld"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mediciones: %lld"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mesures : %lld"
           }
         }
       }
@@ -49420,6 +49447,28 @@
         }
       }
     },
+    "Modifica scadenza" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Edit deadline"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Editar vencimiento"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Modifier l'échéance"
+          }
+        }
+      }
+    },
     "Modifica seduta" : {
       "localizations" : {
         "en" : {
@@ -49776,6 +49825,28 @@
         }
       }
     },
+    "Mostra le misurazioni (%lld)" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Show readings (%lld)"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mostrar las mediciones (%lld)"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Afficher les mesures (%lld)"
+          }
+        }
+      }
+    },
     "Mostra password" : {
       "localizations" : {
         "en" : {
@@ -50108,6 +50179,28 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Masquer les premières étapes"
+          }
+        }
+      }
+    },
+    "Nascondi le misurazioni" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hide readings"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ocultar las mediciones"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Masquer les mesures"
           }
         }
       }
@@ -51414,6 +51507,28 @@
         }
       }
     },
+    "Nessuna nuova misura da importare." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No new readings to import."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No hay mediciones nuevas que importar."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aucune nouvelle mesure à importer."
+          }
+        }
+      }
+    },
     "Nessun’altra voce nella famiglia usa la stessa password." : {
       "localizations" : {
         "en" : {
@@ -51897,6 +52012,28 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Aucune métrique dans Santé"
+          }
+        }
+      }
+    },
+    "Nessuna misura di pressione in Apple Salute nelle ultime 24 ore." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No blood pressure readings in Apple Health in the last 24 hours."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No hay mediciones de presión en Apple Salud en las últimas 24 horas."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aucune mesure de tension dans Apple Santé au cours des dernières 24 heures."
           }
         }
       }
@@ -53199,6 +53336,28 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Nom du produit"
+          }
+        }
+      }
+    },
+    "Nome scadenza" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Deadline name"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nombre del vencimiento"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nom de l'échéance"
           }
         }
       }
@@ -54538,6 +54697,28 @@
         }
       }
     },
+    "Non sono riuscito a creare il PDF" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Couldn't create the PDF"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No se pudo crear el PDF"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Impossible de créer le PDF"
+          }
+        }
+      }
+    },
     "Non sono riuscito a leggere il documento. Riprova con una foto più nitida." : {
       "comment" : "Assistant document import",
       "localizations" : {
@@ -54649,6 +54830,28 @@
         }
       }
     },
+    "Non trovo misure in Apple Salute. Se ce ne sono, controlla che KidBox possa leggerle: in Salute tocca la tua foto, poi App e KidBox." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "I can't find any readings in Apple Health. If there are some, check that KidBox can read them: in Health, tap your picture, then Apps and KidBox."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No encuentro mediciones en Apple Salud. Si las hay, comprueba que KidBox pueda leerlas: en Salud, toca tu foto, luego Apps y KidBox."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Je ne trouve aucune mesure dans Apple Santé. S'il y en a, vérifiez que KidBox peut les lire : dans Santé, touchez votre photo, puis Apps et KidBox."
+          }
+        }
+      }
+    },
     "Non trovo più «%@»: ti apro la sezione." : {
       "localizations" : {
         "en" : {
@@ -54756,6 +54959,28 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Note (facultatif)"
+          }
+        }
+      }
+    },
+    "Nota: %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Note: %@"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nota: %@"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Note : %@"
           }
         }
       }
@@ -57525,6 +57750,28 @@
         }
       }
     },
+    "Ogni" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Every"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cada"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tous les"
+          }
+        }
+      }
+    },
     "Ogni %lld anni" : {
       "localizations" : {
         "en" : {
@@ -57587,6 +57834,28 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Tous les %lld mois"
+          }
+        }
+      }
+    },
+    "Ogni %lld settimane" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Every %lld weeks"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cada %lld semanas"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Toutes les %lld semaines"
           }
         }
       }
@@ -58970,6 +59239,28 @@
         }
       }
     },
+    "Pagina %1$lld di %2$lld" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Page %1$lld of %2$lld"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Página %1$lld de %2$lld"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Page %1$lld sur %2$lld"
+          }
+        }
+      }
+    },
     "Pagine scansionate (%lld)" : {
       "localizations" : {
         "en" : {
@@ -59055,6 +59346,28 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Aperçu"
+          }
+        }
+      }
+    },
+    "Panoramica · %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Overview · %@"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Resumen · %@"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aperçu · %@"
           }
         }
       }
@@ -60940,6 +61253,28 @@
         }
       }
     },
+    "Periodo del rapporto" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Report period"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Periodo del informe"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Période du rapport"
+          }
+        }
+      }
+    },
     "Periodo personalizzato" : {
       "localizations" : {
         "en" : {
@@ -61333,6 +61668,28 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Personnaliser pour %@"
+          }
+        }
+      }
+    },
+    "Personalizzata" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Custom"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Personalizada"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Personnalisée"
           }
         }
       }
@@ -63049,6 +63406,50 @@
         }
       }
     },
+    "Pressione (mmHg)" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pressure (mmHg)"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tensión (mmHg)"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tension (mmHg)"
+          }
+        }
+      }
+    },
+    "Pressione sanguigna" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Blood pressure"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tensión arterial"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tension artérielle"
+          }
+        }
+      }
+    },
     "Pressione: %@ mmHg" : {
       "localizations" : {
         "en" : {
@@ -64090,6 +64491,28 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Rappels Wallet désactivés."
+          }
+        }
+      }
+    },
+    "Promemoria: %@: %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reminder: %@: %@"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Recordatorio: %@: %@"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rappel : %@ : %@"
           }
         }
       }
@@ -65352,6 +65775,28 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Quand"
+          }
+        }
+      }
+    },
+    "Quando apri questa scheda porto qui le misure degli ultimi 30 giorni. Entrano nel diario della pressione, che vede anche la tua famiglia." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "When you open this screen I bring in the readings from the last 30 days. They go into the blood pressure log, which your family can see too."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cuando abres esta pantalla traigo las mediciones de los últimos 30 días. Entran en el registro de tensión, que también ve tu familia."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Quand vous ouvrez cet écran, j'importe les mesures des 30 derniers jours. Elles entrent dans le carnet de tension, que votre famille voit aussi."
           }
         }
       }
@@ -67066,6 +67511,28 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Rayon"
+          }
+        }
+      }
+    },
+    "Rapporto sulla pressione" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Blood pressure report"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Informe de tensión arterial"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rapport de tension artérielle"
           }
         }
       }
@@ -69594,6 +70061,28 @@
         }
       }
     },
+    "Ripeti" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Repeat"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Repetir"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Répéter"
+          }
+        }
+      }
+    },
     "Riposo" : {
       "comment" : "Therapy type: rest",
       "localizations" : {
@@ -71078,6 +71567,28 @@
         }
       }
     },
+    "Salvando aggiorni la scadenza già impostata." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Saving updates the deadline you already set."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Al guardar actualizas el vencimiento ya configurado."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "En enregistrant, vous mettez à jour l'échéance déjà définie."
+          }
+        }
+      }
+    },
     "Salvando, questi prodotti escono dalla lista e restano nello storico. Viene creata anche una spesa nella sezione Spese." : {
       "localizations" : {
         "en" : {
@@ -72469,6 +72980,28 @@
         }
       }
     },
+    "Scegli le date" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Choose dates"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Elegir fechas"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Choisir les dates"
+          }
+        }
+      }
+    },
     "Scegli le date del viaggio" : {
       "localizations" : {
         "en" : {
@@ -73350,6 +73883,29 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Si vous avez fait autre chose que ce qui était prévu, indiquez-le ici : le bilan de fin de semaine en tiendra compte."
+          }
+        }
+      }
+    },
+    "Se il misuratore scrive in Salute (per esempio Withings con Health Mate), i valori compaiono qui da soli. Altrimenti inseriscili a mano." : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "If your monitor writes to Health (for example Withings with Health Mate), the values show up here on their own. Otherwise enter them by hand."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Si tu tensiómetro escribe en Salud (por ejemplo Withings con Health Mate), los valores aparecen aquí solos. Si no, introdúcelos a mano."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Si votre tensiomètre écrit dans Santé (par exemple Withings avec Health Mate), les valeurs apparaissent ici toutes seules. Sinon, saisissez-les à la main."
           }
         }
       }
@@ -74423,6 +74979,28 @@
         }
       }
     },
+    "Senza connessione non importo: riprovo alla prossima apertura della scheda." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "I don't import without a connection: I'll try again the next time you open this screen."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sin conexión no importo: lo intentaré de nuevo la próxima vez que abras esta pantalla."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sans connexion, je n'importe pas : je réessaierai à la prochaine ouverture de cet écran."
+          }
+        }
+      }
+    },
     "Senza fine — cura permanente" : {
       "localizations" : {
         "en" : {
@@ -74982,6 +75560,28 @@
         }
       }
     },
+    "Settimane" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Weeks"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Semanas"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Semaines"
+          }
+        }
+      }
+    },
     "Settore, fila, posto (opzionale)" : {
       "localizations" : {
         "en" : {
@@ -75355,6 +75955,28 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Symboles"
+          }
+        }
+      }
+    },
+    "Sincronizza da Apple Salute" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sync from Apple Health"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sincronizar desde Apple Salud"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Synchroniser depuis Apple Santé"
           }
         }
       }
@@ -80656,6 +81278,28 @@
         }
       }
     },
+    "Tutte le misurazioni" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "All readings"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Todas las mediciones"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Toutes les mesures"
+          }
+        }
+      }
+    },
     "Tutte le spese" : {
       "localizations" : {
         "en" : {
@@ -81293,6 +81937,28 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Dernier contrôle : %@."
+          }
+        }
+      }
+    },
+    "Ultimo mese" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Last month"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Último mes"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dernier mois"
           }
         }
       }
@@ -82846,6 +83512,28 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Valeurs les plus élevées"
+          }
+        }
+      }
+    },
+    "Valori presi da Apple Salute" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Values taken from Apple Health"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Valores tomados de Apple Salud"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Valeurs reprises d'Apple Santé"
           }
         }
       }
@@ -84810,556 +85498,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Zones d'arrivée"
-          }
-        }
-      }
-    },
-    "Rapporto sulla pressione" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Blood pressure report"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Informe de tensión arterial"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Rapport de tension artérielle"
-          }
-        }
-      }
-    },
-    "Cuore" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Heart"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Corazón"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Cœur"
-          }
-        }
-      }
-    },
-    "Pressione sanguigna" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Blood pressure"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Tensión arterial"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Tension artérielle"
-          }
-        }
-      }
-    },
-    "Misurazioni: %lld" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Readings: %lld"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Mediciones: %lld"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Mesures : %lld"
-          }
-        }
-      }
-    },
-    "Tutte le misurazioni" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "All readings"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Todas las mediciones"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Toutes les mesures"
-          }
-        }
-      }
-    },
-    "delle misurazioni" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "of readings"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "de las mediciones"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "des mesures"
-          }
-        }
-      }
-    },
-    "Battito durante le misurazioni" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Pulse during readings"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Pulso durante las mediciones"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Pouls pendant les mesures"
-          }
-        }
-      }
-    },
-    "Intervallo" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Range"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Rango"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Plage"
-          }
-        }
-      }
-    },
-    "Fasce indicative per adulti, in mmHg. Alta: sistolica da 160 o diastolica da 100. Elevata: sistolica da 130 o diastolica da 85. Bassa: sistolica sotto 90 o diastolica sotto 60. Nella norma: tutte le altre." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Indicative ranges for adults, in mmHg. High: systolic 160 or more, or diastolic 100 or more. Elevated: systolic 130 or more, or diastolic 85 or more. Low: systolic below 90 or diastolic below 60. Normal: all others."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Rangos orientativos para adultos, en mmHg. Alta: sistólica desde 160 o diastólica desde 100. Elevada: sistólica desde 130 o diastólica desde 85. Baja: sistólica inferior a 90 o diastólica inferior a 60. Normal: todas las demás."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Plages indicatives pour les adultes, en mmHg. Haute : systolique à partir de 160 ou diastolique à partir de 100. Élevée : systolique à partir de 130 ou diastolique à partir de 85. Basse : systolique inférieure à 90 ou diastolique inférieure à 60. Normale : toutes les autres."
-          }
-        }
-      }
-    },
-    "Pressione (mmHg)" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Pressure (mmHg)"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Tensión (mmHg)"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Tension (mmHg)"
-          }
-        }
-      }
-    },
-    "Battito (bpm)" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Pulse (bpm)"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Pulso (lpm)"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Pouls (bpm)"
-          }
-        }
-      }
-    },
-    "Fascia" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Category"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Categoría"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Catégorie"
-          }
-        }
-      }
-    },
-    "Elenco delle misurazioni" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "List of readings"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Lista de mediciones"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Liste des mesures"
-          }
-        }
-      }
-    },
-    "Media di %1$lld letture: %2$@" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Average of %1$lld readings: %2$@"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Promedio de %1$lld lecturas: %2$@"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Moyenne de %1$lld relevés : %2$@"
-          }
-        }
-      }
-    },
-    "Nota: %@" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Note: %@"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Nota: %@"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Note : %@"
-          }
-        }
-      }
-    },
-    "Panoramica · %@" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Overview · %@"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Resumen · %@"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Aperçu · %@"
-          }
-        }
-      }
-    },
-    "Generato con KidBox il %@" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Created with KidBox on %@"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Generado con KidBox el %@"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Créé avec KidBox le %@"
-          }
-        }
-      }
-    },
-    "Pagina %1$lld di %2$lld" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Page %1$lld of %2$lld"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Página %1$lld de %2$lld"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Page %1$lld sur %2$lld"
-          }
-        }
-      }
-    },
-    "Periodo del rapporto" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Report period"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Periodo del informe"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Période du rapport"
-          }
-        }
-      }
-    },
-    "Ultimo mese" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Last month"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Último mes"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Dernier mois"
-          }
-        }
-      }
-    },
-    "Scegli le date" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Choose dates"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Elegir fechas"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Choisir les dates"
-          }
-        }
-      }
-    },
-    "Crea rapporto PDF" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Create PDF report"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Crear informe en PDF"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Créer le rapport PDF"
-          }
-        }
-      }
-    },
-    "Il PDF contiene medie, valori più alti e tutte le misurazioni con giorno e ora. Dall'anteprima puoi inviarlo al medico, stamparlo o salvarlo." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "The PDF contains averages, highest values and every reading with its date and time. From the preview you can send it to your doctor, print it or save it."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "El PDF incluye promedios, valores más altos y todas las mediciones con fecha y hora. Desde la vista previa puedes enviarlo al médico, imprimirlo o guardarlo."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Le PDF contient les moyennes, les valeurs les plus élevées et toutes les mesures avec date et heure. Depuis l'aperçu, vous pouvez l'envoyer au médecin, l'imprimer ou l'enregistrer."
-          }
-        }
-      }
-    },
-    "Esporta rapporto" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Export report"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Exportar informe"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Exporter le rapport"
-          }
-        }
-      }
-    },
-    "Non sono riuscito a creare il PDF" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Couldn't create the PDF"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "No se pudo crear el PDF"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Impossible de créer le PDF"
           }
         }
       }

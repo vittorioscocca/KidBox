@@ -254,7 +254,9 @@ struct TreatmentDetailView: View {
                 treatmentId: treatment.id
             )
         }
-        .sheet(isPresented: $showExtendSheet) { ExtendTreatmentSheet(treatment: treatment) }
+        .sheet(isPresented: $showExtendSheet) {
+            ExtendTreatmentSheet(treatment: treatment, childName: subjectDisplayName)
+        }
         .sheet(isPresented: $showTimeEditor)  { EditScheduleTimesSheet(treatment: treatment) }
         .sheet(item: $showConfirmDose) { ctx in
             ConfirmDoseSheet(treatment: treatment, childName: subjectDisplayName, context: ctx) { takenAt in
@@ -353,6 +355,10 @@ struct TreatmentDetailView: View {
                         let end = dateForOffset(totalDays - 1)
                         Text("\(localizedDayMonthYear(treatment.startDate)) – \(localizedDayMonthYear(end))")
                             .font(.caption).foregroundStyle(.secondary)
+                        if let months = KBTreatmentDuration.wholeMonths(days: treatment.durationDays, from: treatment.startDate) {
+                            Text(verbatim: KBTreatmentDuration.monthsLabel(months))
+                                .font(.caption).foregroundStyle(.secondary)
+                        }
                         Text("\(takenCount)/\(totalDoseCount) Dosi totali")
                             .font(.caption).foregroundStyle(.secondary)
                     }
@@ -1132,37 +1138,74 @@ private func localizedHourMinute(_ date: Date) -> String {
 struct ExtendTreatmentSheet: View {
     
     @Bindable var treatment: KBTreatment
+    /// Serve al testo dei promemoria, da riprogrammare sulla nuova fine.
+    let childName: String
     @Environment(\.modelContext) private var modelContext
     @Environment(\.dismiss)      private var dismiss
     @Environment(\.colorScheme) private var colorScheme
     
-    @State private var customDays = ""
+    @State private var customAmount = ""
     @State private var showCustom = false
+    @State private var inMonths = false
     
     private let tint    = KBTheme.tint
     private let green   = KBTheme.green
-    private let presets = [3, 5, 7, 10]
+    private var presets: [Int] { inMonths ? [1, 2, 3, 6] : [3, 5, 7, 10] }
     
     var body: some View {
         NavigationStack {
-            VStack(spacing: 32) {
-                VStack(spacing: 8) {
-                    ZStack {
-                        Circle().fill(green.opacity(0.1)).frame(width: 64, height: 64)
-                        Image(systemName: "calendar.badge.plus").font(.title).foregroundStyle(green)
-                    }
-                    Text("Estendi Cura").font(.title3.bold())
-                    Text("Di quanti giorni vuoi estendere il trattamento?")
+            ScrollView {
+                VStack(spacing: 24) {
+                    VStack(spacing: 8) {
+                        ZStack {
+                            Circle().fill(green.opacity(0.1)).frame(width: 64, height: 64)
+                            Image(systemName: "calendar.badge.plus").font(.title).foregroundStyle(green)
+                        }
+                        Text("Estendi Cura").font(.title3.bold())
+                        Group {
+                            if inMonths {
+                                Text("Di quanti mesi vuoi estendere il trattamento?")
+                            } else {
+                                Text("Di quanti giorni vuoi estendere il trattamento?")
+                            }
+                        }
                         .font(.subheadline).foregroundStyle(.secondary).multilineTextAlignment(.center)
-                }
-                .padding(.top)
+                    }
+                    .padding(.top)
                 
-                LazyVGrid(columns: [GridItem(.flexible()), GridItem(.flexible()), GridItem(.flexible())], spacing: 12) {
-                    ForEach(presets, id: \.self) { days in
-                        Button { extend(by: days) } label: {
+                    Picker("Durata", selection: $inMonths) {
+                        Text("Giorni").tag(false)
+                        Text("Mesi").tag(true)
+                    }
+                    .pickerStyle(.segmented)
+                    .padding(.horizontal)
+                    .onChange(of: inMonths) { _, _ in customAmount = "" }
+                
+                    LazyVGrid(columns: [GridItem(.flexible()), GridItem(.flexible()), GridItem(.flexible())], spacing: 12) {
+                        ForEach(presets, id: \.self) { amount in
+                            Button { extend(by: amount) } label: {
+                                VStack(spacing: 2) {
+                                    Text("\(amount)").font(.title2.bold())
+                                    Group {
+                                        if !inMonths { Text("giorni") }
+                                        else if amount == 1 { Text("mese") }
+                                        else { Text("mesi") }
+                                    }
+                                    .font(.caption).foregroundStyle(.secondary)
+                                }
+                                .frame(maxWidth: .infinity).padding(.vertical, 18)
+                                .background(
+                                    RoundedRectangle(cornerRadius: 14)
+                                        .fill(KBTheme.cardBackground(colorScheme))
+                                        .shadow(color: KBTheme.shadow(colorScheme), radius: 4)
+                                )
+                            }
+                            .buttonStyle(.plain)
+                        }
+                        Button { showCustom = true } label: {
                             VStack(spacing: 2) {
-                                Text("\(days)").font(.title2.bold())
-                                Text("giorni").font(.caption).foregroundStyle(.secondary)
+                                Image(systemName: "ellipsis").font(.title2.bold())
+                                Text("Altro").font(.caption).foregroundStyle(.secondary)
                             }
                             .frame(maxWidth: .infinity).padding(.vertical, 18)
                             .background(
@@ -1173,39 +1216,34 @@ struct ExtendTreatmentSheet: View {
                         }
                         .buttonStyle(.plain)
                     }
-                    Button { showCustom = true } label: {
-                        VStack(spacing: 2) {
-                            Image(systemName: "ellipsis").font(.title2.bold())
-                            Text("Altro").font(.caption).foregroundStyle(.secondary)
-                        }
-                        .frame(maxWidth: .infinity).padding(.vertical, 18)
-                        .background(
-                            RoundedRectangle(cornerRadius: 14)
-                                .fill(KBTheme.cardBackground(colorScheme))
-                                .shadow(color: KBTheme.shadow(colorScheme), radius: 4)
-                        )
-                    }
-                    .buttonStyle(.plain)
-                }
-                .padding(.horizontal)
+                    .padding(.horizontal)
                 
-                if showCustom {
-                    HStack {
-                        TextField("Numero giorni", text: $customDays).keyboardType(.numberPad)
+                    if showCustom {
+                        HStack {
+                            Group {
+                                if inMonths {
+                                    TextField("Numero mesi", text: $customAmount)
+                                } else {
+                                    TextField("Numero giorni", text: $customAmount)
+                                }
+                            }
+                            .keyboardType(.numberPad)
                             .padding(12)
                             .background(KBTheme.inputBackground(colorScheme))
                             .clipShape(RoundedRectangle(cornerRadius: 10))
-                        Button("Aggiungi") {
-                            if let d = Int(customDays), d > 0 { extend(by: d) }
+                            Button("Aggiungi") {
+                                if let n = Int(customAmount), n > 0 {
+                                    extend(by: inMonths ? min(n, KBTreatmentDuration.maxMonths) : n)
+                                }
+                            }
+                            .padding(12)
+                            .background(RoundedRectangle(cornerRadius: 10).fill(green))
+                            .foregroundStyle(.white).buttonStyle(.plain)
                         }
-                        .padding(12)
-                        .background(RoundedRectangle(cornerRadius: 10).fill(green))
-                        .foregroundStyle(.white).buttonStyle(.plain)
+                        .padding(.horizontal)
                     }
-                    .padding(.horizontal)
                 }
-                
-                Spacer()
+                .padding(.bottom)
             }
             .background(KBTheme.background(colorScheme).ignoresSafeArea())
             .navigationTitle("Estendi Cura")
@@ -1214,17 +1252,27 @@ struct ExtendTreatmentSheet: View {
                 ToolbarItem(placement: .topBarLeading) { Button("Annulla") { dismiss() } }
             }
         }
-        .presentationDetents([.medium])
+        .presentationDetents([.medium, .large])
     }
     
-    private func extend(by days: Int) {
+    private func extend(by amount: Int) {
         let uid = Auth.auth().currentUser?.uid ?? "local"
+        let days = inMonths
+            ? KBTreatmentDuration.days(extending: treatment.durationDays, byMonths: amount,
+                                       from: treatment.startDate) - treatment.durationDays
+            : amount
         treatment.durationDays += days
         if let end = treatment.endDate {
             treatment.endDate = Calendar.current.date(byAdding: .day, value: days, to: end)
         }
         treatment.updatedAt = Date(); treatment.updatedBy = uid
+        treatment.syncState = .pendingUpsert; treatment.lastSyncError = nil
         try? modelContext.save()
+        if treatment.reminderEnabled && treatment.isActive {
+            TreatmentNotificationManager.schedule(treatment: treatment, childName: childName)
+        }
+        SyncCenter.shared.enqueueTreatmentUpsert(treatmentId: treatment.id, familyId: treatment.familyId, modelContext: modelContext)
+        SyncCenter.shared.flushGlobal(modelContext: modelContext)
         dismiss()
     }
 }

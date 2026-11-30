@@ -155,4 +155,78 @@ extension KBTreatment {
         let day  = days + 1
         return (1...durationDays).contains(day) ? day : nil
     }
+
+    /// Durata di una cura a termine: «2 mesi» oppure «10 giorni».
+    var durationDisplayLabel: String {
+        KBTreatmentDuration.label(days: durationDays, from: startDate)
+    }
+}
+
+// MARK: - Durata in mesi
+
+/// La durata di una cura espressa in mesi di calendario.
+///
+/// I mesi non sono un campo salvato: si scrive sempre `durationDays`, che leggono
+/// notifiche, calendario delle dosi, widget, web e build vecchie. «2 mesi»
+/// diventa i giorni che coprono due mesi di calendario da `startDate`, e da lì
+/// si riconosce. Allineato ad Android `TreatmentDuration`.
+enum KBTreatmentDuration {
+    static let maxMonths = 24
+
+    /// Gregoriano sempre: con un calendario del telefono diverso (islamico,
+    /// ebraico) i mesi darebbero giorni diversi sullo stesso dato.
+    private static var calendar: Calendar {
+        var cal = Calendar(identifier: .gregorian)
+        cal.timeZone = .current
+        return cal
+    }
+
+    /// Mezzogiorno, così il cambio dell'ora non sposta il conto dei giorni.
+    private static func noon(_ date: Date) -> Date {
+        calendar.date(bySettingHour: 12, minute: 0, second: 0, of: date) ?? date
+    }
+
+    /// Giorni coperti da `months` mesi di calendario a partire da `start`.
+    static func days(months: Int, from start: Date) -> Int {
+        let first = noon(start)
+        guard let end = calendar.date(byAdding: .month, value: months, to: first),
+              let days = calendar.dateComponents([.day], from: first, to: end).day
+        else { return months * 30 }
+        return days
+    }
+
+    /// I mesi, se `days` copre esattamente dei mesi di calendario interi da `start`.
+    static func wholeMonths(days: Int, from start: Date) -> Int? {
+        let months = Int((Double(days) / 30.436875).rounded())
+        guard months >= 1, self.days(months: months, from: start) == days else { return nil }
+        return months
+    }
+
+    /// Nuova durata in giorni dopo aver aggiunto `months` mesi in coda alla cura.
+    static func days(extending days: Int, byMonths months: Int, from start: Date) -> Int {
+        // Una cura già in mesi si ricalcola dall'inizio, così resta in mesi:
+        // 31 gen + 1 mese + 1 mese si ferma al 28 marzo, 31 gen + 2 mesi no.
+        if let current = wholeMonths(days: days, from: start) {
+            return self.days(months: current + months, from: start)
+        }
+        let first = noon(start)
+        guard let currentEnd = calendar.date(byAdding: .day, value: days, to: first),
+              let newEnd = calendar.date(byAdding: .month, value: months, to: currentEnd),
+              let total = calendar.dateComponents([.day], from: first, to: newEnd).day
+        else { return days + months * 30 }
+        return total
+    }
+
+    static func label(days: Int, from start: Date) -> String {
+        if let months = wholeMonths(days: days, from: start) { return monthsLabel(months) }
+        return daysLabel(days)
+    }
+
+    static func monthsLabel(_ months: Int) -> String {
+        months == 1 ? String(localized: "1 mese") : String(localized: "\(months) mesi")
+    }
+
+    static func daysLabel(_ days: Int) -> String {
+        days == 1 ? String(localized: "1 giorno") : String(localized: "\(days) giorni")
+    }
 }

@@ -1216,7 +1216,7 @@ private struct LinkedTreatmentCard: View {
             VStack(alignment: .leading, spacing: 3) {
                 Text(treatment?.drugName ?? "Farmaco").font(.subheadline.bold())
                 if let t = treatment {
-                    Text("\(t.dosageValue, specifier: "%.0f") \(t.dosageUnit) · \(t.frequencyDisplayLabel) · \(t.isLongTerm ? "lungo termine" : "\(t.durationDays)gg")")
+                    Text("\(t.dosageValue, specifier: "%.0f") \(t.dosageUnit) · \(t.frequencyDisplayLabel) · \(t.isLongTerm ? "lungo termine" : t.durationDisplayLabel)")
                         .font(.caption).foregroundStyle(.secondary)
                 }
             }

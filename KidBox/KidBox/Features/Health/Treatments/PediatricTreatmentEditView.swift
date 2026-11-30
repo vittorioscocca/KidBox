@@ -35,6 +35,10 @@ struct PediatricTreatmentEditView: View {
     @State private var dosageUnit     = "ml"
     @State private var isLongTerm     = false
     @State private var durationDays   = 5
+    /// La durata si scrive in giorni o in mesi: i due valori restano separati,
+    /// così cambiare unità non tocca quello già impostato nell'altra.
+    @State private var durationInMonths = false
+    @State private var durationMonths   = 1
     @State private var dailyFrequency = 1
     /// 0 = uso di `dailyFrequency` (volte al giorno); >0 = una dose ogni N giorni.
     @State private var intervalBetweenDosesDays = 0
@@ -81,16 +85,29 @@ struct PediatricTreatmentEditView: View {
         }
     }
     
+    /// Giorni da salvare, qualunque sia l'unità. In mesi dipendono dalla data d'inizio.
+    private var effectiveDurationDays: Int {
+        durationInMonths
+        ? KBTreatmentDuration.days(months: durationMonths, from: startDate)
+        : durationDays
+    }
+
+    private var durationValueLabel: String {
+        durationInMonths
+        ? KBTreatmentDuration.monthsLabel(durationMonths)
+        : KBTreatmentDuration.daysLabel(durationDays)
+    }
+
     private var endDate: Date {
-        Calendar.current.date(byAdding: .day, value: durationDays - 1, to: startDate) ?? startDate
+        Calendar.current.date(byAdding: .day, value: effectiveDurationDays - 1, to: startDate) ?? startDate
     }
     
     private var totalDoses: Int {
         if intervalBetweenDosesDays > 0 {
             let n = intervalBetweenDosesDays
-            return max(1, (durationDays + n - 1) / n)
+            return max(1, (effectiveDurationDays + n - 1) / n)
         }
-        return dailyFrequency * durationDays
+        return dailyFrequency * effectiveDurationDays
     }
     private var isEditing: Bool { treatmentId != nil }
 
@@ -118,7 +135,7 @@ struct PediatricTreatmentEditView: View {
         return KBHandoffDraft(kind: .treatment, fields: [
             "childId": childId, "drug": drugName, "ingredient": activeIngredient,
             "dosage": dosageValue > 0 ? String(dosageValue) : nil, "unit": dosageUnit,
-            "longTerm": isLongTerm ? "1" : nil, "days": String(durationDays),
+            "longTerm": isLongTerm ? "1" : nil, "days": String(effectiveDurationDays),
             "perDay": String(dailyFrequency), "start": KBHandoffDraft.dateString(startDate),
             "times": times.joined(separator: " "), "notes": notes,
             "step": String(currentStep),
@@ -132,9 +149,10 @@ struct PediatricTreatmentEditView: View {
         if let v = d.fields["dosage"].flatMap(Double.init) { dosageValue = v }
         if let u = d.fields["unit"] { dosageUnit = u }
         isLongTerm = d.fields["longTerm"] == "1"
-        if let v = d.fields["days"].flatMap(Int.init), v > 0 { durationDays = v }
         if let v = d.fields["perDay"].flatMap(Int.init), v > 0 { dailyFrequency = v }
         if let date = d.date("start") { startDate = date }
+        // Dopo la data d'inizio: serve a riconoscere se sono mesi interi.
+        if let v = d.fields["days"].flatMap(Int.init), v > 0 { adoptDuration(days: v) }
         if let t = d.fields["times"]?.split(separator: " ").map(String.init), !t.isEmpty { times = t }
         notes = d.fields["notes"] ?? ""
         if let step = d.fields["step"].flatMap(Int.init) { currentStep = max(0, step) }
@@ -310,26 +328,7 @@ struct PediatricTreatmentEditView: View {
             }
             
             // ── Durata ───────────────────────────────────────────────────────
-            styledGroupBox {
-                VStack(alignment: .leading, spacing: 12) {
-                    Label("Durata", systemImage: "calendar")
-                        .font(.subheadline.bold()).foregroundStyle(.orange)
-                    Toggle("Cura a lungo termine", isOn: $isLongTerm)
-                    if !isLongTerm {
-                        HStack {
-                            Button { if durationDays > 1 { durationDays -= 1 } } label: {
-                                Image(systemName: "minus.circle.fill").font(.title2).foregroundStyle(tint)
-                            }
-                            Text("\(durationDays)")
-                                .font(.title2.bold()).foregroundStyle(tint).frame(width: 40)
-                            Button { durationDays += 1 } label: {
-                                Image(systemName: "plus.circle.fill").font(.title2).foregroundStyle(tint)
-                            }
-                            Text("giorni").foregroundStyle(.secondary)
-                        }
-                    }
-                }
-            }
+            treatmentDurationGroup
             
             // ── Frequenza ────────────────────────────────────────────────────
             treatmentFrequencyGroup
@@ -432,26 +431,7 @@ struct PediatricTreatmentEditView: View {
             }
             
             // Durata
-            styledGroupBox {
-                VStack(alignment: .leading, spacing: 12) {
-                    Label("Durata", systemImage: "calendar")
-                        .font(.subheadline.bold()).foregroundStyle(.orange)
-                    Toggle("Cura a lungo termine", isOn: $isLongTerm)
-                    if !isLongTerm {
-                        HStack {
-                            Button { if durationDays > 1 { durationDays -= 1 } } label: {
-                                Image(systemName: "minus.circle.fill").font(.title2).foregroundStyle(tint)
-                            }
-                            Text("\(durationDays)")
-                                .font(.title2.bold()).foregroundStyle(tint).frame(width: 40)
-                            Button { durationDays += 1 } label: {
-                                Image(systemName: "plus.circle.fill").font(.title2).foregroundStyle(tint)
-                            }
-                            Text("giorni").foregroundStyle(.secondary)
-                        }
-                    }
-                }
-            }
+            treatmentDurationGroup
             
             // Frequenza
             treatmentFrequencyGroup
@@ -499,7 +479,7 @@ struct PediatricTreatmentEditView: View {
             
             styledGroupBox(title: "Riepilogo") {
                 VStack(spacing: 6) {
-                    summaryRow(label: "Durata",      value: isLongTerm ? String(localized: "A lungo termine (senza fine)") : String(localized: "\(durationDays) giorni"))
+                    summaryRow(label: "Durata",      value: isLongTerm ? String(localized: "A lungo termine (senza fine)") : durationValueLabel)
                     summaryRow(label: "Data inizio", value: localizedDayMonthYear(startDate))
                     if isLongTerm {
                         summaryRow(label: "Data fine", value: String(localized: "Nessuna — cura permanente"))
@@ -536,7 +516,7 @@ struct PediatricTreatmentEditView: View {
                     }
                     Divider()
                     summaryRow(label: "Dosaggio",  value: "\(dosageValue, default: "%.0f") \(dosageUnit)")
-                    summaryRow(label: "Tipo", value: isLongTerm ? String(localized: "A lungo termine ∞") : String(localized: "\(durationDays) giorni"))
+                    summaryRow(label: "Tipo", value: isLongTerm ? String(localized: "A lungo termine ∞") : durationValueLabel)
                     if isLongTerm {
                         summaryRow(label: "Fine", value: String(localized: "Senza fine — cura permanente"))
                     }
@@ -829,6 +809,67 @@ struct PediatricTreatmentEditView: View {
         .presentationDetents([.medium, .large])
     }
     
+    // MARK: - Durata (comune a wizard e modifica)
+
+    private var treatmentDurationGroup: some View {
+        styledGroupBox {
+            VStack(alignment: .leading, spacing: 12) {
+                Label("Durata", systemImage: "calendar")
+                    .font(.subheadline.bold()).foregroundStyle(.orange)
+                Toggle("Cura a lungo termine", isOn: $isLongTerm)
+                if !isLongTerm {
+                    Picker("Durata", selection: $durationInMonths) {
+                        Text("Giorni").tag(false)
+                        Text("Mesi").tag(true)
+                    }
+                    .pickerStyle(.segmented)
+                    HStack {
+                        Button { stepDuration(by: -1) } label: {
+                            Image(systemName: "minus.circle.fill").font(.title2).foregroundStyle(tint)
+                        }
+                        Text("\(durationInMonths ? durationMonths : durationDays)")
+                            .font(.title2.bold()).foregroundStyle(tint).frame(minWidth: 40)
+                        Button { stepDuration(by: 1) } label: {
+                            Image(systemName: "plus.circle.fill").font(.title2).foregroundStyle(tint)
+                        }
+                        durationUnitText.foregroundStyle(.secondary)
+                    }
+                }
+            }
+        }
+    }
+
+    /// Un `Text` per ramo: con un ternario di letterali SwiftUI non traduce.
+    @ViewBuilder
+    private var durationUnitText: some View {
+        if durationInMonths {
+            if durationMonths == 1 { Text("mese") } else { Text("mesi") }
+        } else {
+            if durationDays == 1 { Text("giorno") } else { Text("giorni") }
+        }
+    }
+
+    private func stepDuration(by delta: Int) {
+        guard durationInMonths else {
+            durationDays = max(1, durationDays + delta)
+            return
+        }
+        // Il tetto vale solo in salita: una cura più lunga non si accorcia da sola.
+        if delta > 0 && durationMonths >= KBTreatmentDuration.maxMonths { return }
+        durationMonths = max(1, durationMonths + delta)
+    }
+
+    /// Riprende una durata già salvata: se copre mesi interi si mostra in mesi.
+    private func adoptDuration(days: Int) {
+        durationDays = days
+        if let months = KBTreatmentDuration.wholeMonths(days: days, from: startDate) {
+            durationInMonths = true
+            durationMonths = months
+        } else {
+            durationInMonths = false
+        }
+    }
+    
     // MARK: - Reusable styled GroupBox
     
     @ViewBuilder
@@ -879,10 +920,10 @@ struct PediatricTreatmentEditView: View {
         dosageValue      = t.dosageValue
         dosageUnit       = t.dosageUnit
         isLongTerm       = t.isLongTerm
-        durationDays     = t.durationDays
         dailyFrequency   = t.dailyFrequency
         intervalBetweenDosesDays = t.intervalBetweenDosesDays
         startDate        = t.startDate
+        adoptDuration(days: t.durationDays)
         times            = t.scheduleTimes.isEmpty ? defaultTimes : t.scheduleTimes
         if intervalBetweenDosesDays > 0 {
             times = Array(times.prefix(1))
@@ -919,7 +960,7 @@ struct PediatricTreatmentEditView: View {
                 drugName: drugName,
                 activeIngredient: activeIngredient.isEmpty ? nil : activeIngredient,
                 dosageValue: dosageValue, dosageUnit: dosageUnit,
-                isLongTerm: isLongTerm, durationDays: durationDays,
+                isLongTerm: isLongTerm, durationDays: effectiveDurationDays,
                 startDate: startDate, endDate: ed,
                 dailyFrequency: dailyFrequency,
                 intervalBetweenDosesDays: intervalBetweenDosesDays,
@@ -973,7 +1014,7 @@ struct PediatricTreatmentEditView: View {
         t.dosageValue      = dosageValue
         t.dosageUnit       = dosageUnit
         t.isLongTerm       = isLongTerm
-        t.durationDays     = durationDays
+        t.durationDays     = effectiveDurationDays
         t.startDate        = startDate
         t.endDate          = endDate
         t.dailyFrequency   = dailyFrequency

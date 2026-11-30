@@ -161,7 +161,7 @@ struct PediatricHomeView: View {
                 date:     t.startDate,
                 kind:     .treatment,
                 title:    t.drugName,
-                subtitle: t.isLongTerm ? "Lungo termine" : (t.durationDays > 0 ? "\(t.durationDays) giorni" : nil)
+                subtitle: t.isLongTerm ? "Lungo termine" : (t.durationDays > 0 ? t.durationDisplayLabel : nil)
             ))
         }
         for v in allVaccines {
@@ -827,7 +827,7 @@ struct PediatricTimelineDestinationView: View {
         }
         for t in allTreatments {
             events.append(HealthTimelineEvent(id: "treatment-\(t.id)", sourceId: t.id, date: t.startDate, kind: .treatment,
-                                              title: t.drugName, subtitle: t.isLongTerm ? NSLocalizedString("Lungo termine", comment: "") : (t.durationDays > 0 ? String(format: NSLocalizedString("%d giorni", comment: ""), t.durationDays) : nil)))
+                                              title: t.drugName, subtitle: t.isLongTerm ? NSLocalizedString("Lungo termine", comment: "") : (t.durationDays > 0 ? t.durationDisplayLabel : nil)))
         }
         for v in allVaccines {
             events.append(HealthTimelineEvent(id: "vaccine-\(v.id)", sourceId: v.id,
