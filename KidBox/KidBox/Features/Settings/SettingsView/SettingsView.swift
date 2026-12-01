@@ -256,6 +256,24 @@ struct SettingsView: View {
                 .listRowBackground(cardBackground)
 
                 NavigationLink {
+                    PermissionsSettingsView()
+                } label: {
+                    HStack(spacing: 12) {
+                        Image(systemName: "checkmark.shield.fill")
+                            .foregroundStyle(KBTheme.bubbleTint)
+                            .frame(width: 22)
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text("Permessi")
+                                .foregroundStyle(.primary)
+                            Text("Posizione, fotocamera, microfono, foto e altro")
+                                .font(.caption)
+                                .foregroundStyle(.secondary)
+                        }
+                    }
+                }
+                .listRowBackground(cardBackground)
+
+                NavigationLink {
                     AutoFillSettingsView()
                 } label: {
                     HStack(spacing: 12) {
