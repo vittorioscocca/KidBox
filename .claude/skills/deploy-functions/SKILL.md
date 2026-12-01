@@ -86,6 +86,16 @@ Redeploy completo (`--only functions`, senza nome) solo per un bump dell'SDK
 passato.
 (`gcloud scheduler jobs list --location=europe-west1 --format='value(name.basename(),state,schedule)'`).
 
+⚠️ **Un redeploy completo può uscire con 0 e lasciare funzioni indietro** (01/12/2026,
+124 funzioni): sopra le ~100 il CLI sbatte sul limite «mutation requests per
+minute per region» (429), ritenta, e su alcune si arrende **senza «Deploy
+complete!» e con codice 0**. Quelle restano `ACTIVE` col codice vecchio. Non
+contare le righe «Successful»: confronta l'`updateTime` su Cloud
+(`gcloud functions list --v2 --regions=europe-west1 --format='value(name.basename(),state,updateTime)'`)
+con l'ora del deploy, e ripubblica scopate quelle rimaste prima. Anche dopo
+`npm audit fix --omit=dev` serve `npm ci`: l'opzione toglie eslint da
+`node_modules` e `npx eslint` scarica un eslint 10 che non legge la config.
+
 ## 3. Dopo il deploy
 
 - Il comando deve chiudere con `Deploy complete!` e la funzione in stato
