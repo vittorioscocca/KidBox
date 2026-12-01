@@ -19,6 +19,19 @@ final class RichTextToolbarModel: ObservableObject {
 
     enum ActiveList: Equatable { case none, bullet, number, checklist }
     @Published var activeList: ActiveList = .none
+
+    /// Lo stato si ricalcola a ogni tasto e a ogni movimento del cursore:
+    /// riassegnare un @Published, anche con lo stesso valore, ridisegna la
+    /// barra. Si pubblica solo ciò che cambia davvero.
+    func update(bold: Bool, italic: Bool, underline: Bool, strikethrough: Bool,
+                list: ActiveList, block: NoteBlockStyle) {
+        if isBold != bold { isBold = bold }
+        if isItalic != italic { isItalic = italic }
+        if isUnderline != underline { isUnderline = underline }
+        if isStrikethrough != strikethrough { isStrikethrough = strikethrough }
+        if activeList != list { activeList = list }
+        if blockStyle != block { blockStyle = block }
+    }
 }
 
 // MARK: - RichTextAccessoryView

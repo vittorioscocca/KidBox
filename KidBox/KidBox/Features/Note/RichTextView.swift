@@ -22,6 +22,14 @@ final class RichUITextView: UITextView {
     @objc private func handleTab()      { onTab?(false) }
     @objc private func handleShiftTab() { onTab?(true) }
     
+    /// ⌘B / ⌘I / ⌘U e il menu di selezione modificano il testo senza passare
+    /// da `textViewDidChange`: lo notifichiamo noi, o la modifica non
+    /// segnerebbe la nota come cambiata.
+    override func toggleBoldface(_ sender: Any?)  { super.toggleBoldface(sender);  notifyChange() }
+    override func toggleItalics(_ sender: Any?)   { super.toggleItalics(sender);   notifyChange() }
+    override func toggleUnderline(_ sender: Any?) { super.toggleUnderline(sender); notifyChange() }
+    private func notifyChange() { delegate?.textViewDidChange?(self) }
+
     override func paste(_ sender: Any?) {
         if let s = UIPasteboard.general.string, !s.isEmpty,
            onPastePlainText?(s) == true { return }
@@ -46,6 +54,9 @@ struct RichTextView: UIViewRepresentable {
         let tv = RichUITextView()
         tv.isEditable    = true
         tv.isSelectable  = true
+        // Come in Note: nel menu della selezione compare «Formato» (grassetto,
+        // corsivo, sottolineato) e funzionano ⌘B ⌘I ⌘U da tastiera.
+        tv.allowsEditingTextAttributes = true
         tv.alwaysBounceVertical = true
         tv.backgroundColor      = .clear
         tv.delegate             = context.coordinator
@@ -156,6 +167,7 @@ struct RichTextView: UIViewRepresentable {
         let selection = uiView.selectedRange
         let offset    = uiView.contentOffset
         uiView.attributedText = attr
+        uiView.undoManager?.removeAllActions()
         let length = uiView.attributedText.length
         let loc    = min(selection.location, length)
         uiView.selectedRange = NSRange(location: loc,
@@ -203,7 +215,9 @@ struct RichTextView: UIViewRepresentable {
         /// Ritardo con cui l'HTML viene rigenerato dopo una modifica.
         /// `toHTML()` costa decine di ms su note lunghe: farlo a ogni tasto
         /// rendeva la digitazione (e lo scroll) a scatti.
-        private let htmlSyncDelay: TimeInterval = 0.35
+        /// Il salvataggio, l'uscita e la condivisione forzano comunque la
+        /// serializzazione (`flushHTML`): qui basta farla nelle pause vere.
+        private let htmlSyncDelay: TimeInterval = 1.2
 
         init(_ parent: RichTextView) { self.parent = parent }
 
@@ -281,61 +295,47 @@ struct RichTextView: UIViewRepresentable {
         /// lista lascia un "buco" (es. 1, 3, 4 invece di 1, 2, 3). Chiamata a
         /// ogni modifica — idempotente: se la numerazione è già corretta non
         /// tocca il textStorage.
+        private static let numberedLineRegex =
+            try? NSRegularExpression(pattern: #"^(\d+)\.[ \t]"#, options: [.anchorsMatchLines])
+
         private func renumberLists(in tv: UITextView) {
-            let ns = (tv.attributedText?.string ?? "") as NSString
+            // Mai durante una composizione (dettatura, tastiere con testo
+            // provvisorio): toccare il testo sotto la composizione la rompe.
+            guard tv.markedTextRange == nil,
+                  let regex = Self.numberedLineRegex else { return }
+            let ns = tv.textStorage.string as NSString
             guard ns.length > 0 else { return }
-            guard let pattern = try? NSRegularExpression(pattern: #"^(\d+)\.[ \t]"#) else { return }
 
-            let ms = NSMutableAttributedString(attributedString: tv.attributedText)
-            let selection = tv.selectedRange
-
-            var idx = 0
-            var expectedNumber = 1
-            var lengthDelta = 0
-            var cursorAdjustment = 0
-            var didChange = false
-
-            while idx < ns.length {
-                let para = ns.paragraphRange(for: NSRange(location: idx, length: 0))
-                guard para.length > 0 else { break }
-                var line = ns.substring(with: para)
-                let hasNL = line.hasSuffix("\n")
-                if hasNL { line.removeLast() }
-                let lineLoc = para.location
-
-                let lineNS = line as NSString
-                if let match = pattern.firstMatch(in: line, range: NSRange(location: 0, length: lineNS.length)) {
-                    let numberRange = match.range(at: 1)
-                    let currentNumberStr = lineNS.substring(with: numberRange)
-                    let expectedStr = String(expectedNumber)
-                    if currentNumberStr != expectedStr {
-                        let absoluteNumberLoc = lineLoc + numberRange.location
-                        let delta = (expectedStr as NSString).length - numberRange.length
-                        let replaceRange = NSRange(location: absoluteNumberLoc + lengthDelta, length: numberRange.length)
-                        ms.replaceCharacters(in: replaceRange, with: expectedStr)
-                        lengthDelta += delta
-                        didChange = true
-                        if absoluteNumberLoc < selection.location {
-                            cursorAdjustment += delta
-                        }
-                    }
-                    expectedNumber += 1
-                } else {
-                    expectedNumber = 1
-                }
-
-                let next = para.location + para.length
-                if next <= idx { break }
-                idx = next
+            // Una sola passata della regex su tutto il testo, senza copiare il
+            // documento: prima a ogni tasto si copiava l'intera nota per
+            // scoprire, quasi sempre, che non c'era niente da rinumerare.
+            var fixes: [(range: NSRange, text: String)] = []
+            var expected = 1
+            var lastParagraphEnd = -1
+            for m in regex.matches(in: ns as String, range: NSRange(location: 0, length: ns.length)) {
+                let para = ns.paragraphRange(for: NSRange(location: m.range.location, length: 0))
+                if para.location != lastParagraphEnd { expected = 1 }
+                let numberRange = m.range(at: 1)
+                let wanted = String(expected)
+                if ns.substring(with: numberRange) != wanted { fixes.append((numberRange, wanted)) }
+                expected += 1
+                lastParagraphEnd = NSMaxRange(para)
             }
+            guard !fixes.isEmpty else { return }
 
-            guard didChange else { return }
-            let offset = tv.contentOffset
-            tv.textStorage.setAttributedString(ms)
-            let newLen = ms.length
+            let selection = tv.selectedRange
+            var cursorAdjustment = 0
+            tv.textStorage.beginEditing()
+            for fix in fixes.reversed() {
+                tv.textStorage.replaceCharacters(in: fix.range, with: fix.text)
+                if fix.range.location < selection.location {
+                    cursorAdjustment += (fix.text as NSString).length - fix.range.length
+                }
+            }
+            tv.textStorage.endEditing()
+            let newLen = tv.textStorage.length
             let loc = min(max(0, selection.location + cursorAdjustment), newLen)
             tv.selectedRange = NSRange(location: loc, length: min(selection.length, newLen - loc))
-            RichTextFormatter.restoreScroll(offset, in: tv)
         }
 
         private func refreshToolbars(in textView: UITextView) {
@@ -512,7 +512,7 @@ struct RichTextView: UIViewRepresentable {
                 ms.addAttribute(.paragraphStyle, value: ps, range: newPara)
             }
             let offset = tv.contentOffset
-            tv.textStorage.setAttributedString(ms)
+            RichTextFormatter.commit(ms, to: tv)
             tv.selectedRange = NSRange(location: min(prLoc, ms.length), length: 0)
             RichTextFormatter.restoreScroll(offset, in: tv)
         }
@@ -573,7 +573,7 @@ struct RichTextView: UIViewRepresentable {
             let len = max(0, min(sel.length, ns.length - loc))
             ms.replaceCharacters(in: NSRange(location: loc, length: len), with: attributed)
             let offset = tv.contentOffset
-            tv.textStorage.setAttributedString(ms)
+            RichTextFormatter.commit(ms, to: tv)
             let newCaret = loc + attributed.length
             tv.selectedRange = NSRange(location: min(newCaret, ms.length), length: 0)
             RichTextFormatter.restoreScroll(offset, in: tv)
@@ -608,7 +608,7 @@ struct RichTextView: UIViewRepresentable {
             ])
             ms.replaceCharacters(in: NSRange(location: loc, length: slen), with: pasteAttr)
             let offset = tv.contentOffset
-            tv.textStorage.setAttributedString(ms)
+            RichTextFormatter.commit(ms, to: tv)
             tv.selectedRange = NSRange(location: loc + (pasted as NSString).length, length: 0)
             RichTextFormatter.restoreScroll(offset, in: tv)
             // Il paste è gestito da noi: notifichiamo, altrimenti il testo

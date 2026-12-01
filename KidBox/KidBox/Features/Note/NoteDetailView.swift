@@ -50,7 +50,9 @@ struct NoteDetailView: View {
     @State private var selectedVisibilityScope = KBVisibilityScope.family
     @State private var selectedVisibilityMemberIds: Set<String> = []
     /// Salvataggio automatico dopo una pausa di scrittura, come in Note.
-    @State private var autosaveTask: Task<Void, Never>? = nil
+    /// ⚠️ Riferimento, non valore: riassegnare uno @State a ogni tasto
+    ///    ridisegnerebbe l'intera schermata a ogni carattere.
+    @State private var autosave = NoteAutosaveTimer()
 
     /// Store per il bridge RichTextView ↔ toolbar Mac Catalyst
     @StateObject private var richTextStore = NoteRichTextStore()
@@ -154,14 +156,14 @@ struct NoteDetailView: View {
         }
         .onDisappear {
             isViewActive = false
-            autosaveTask?.cancel()
+            autosave.cancel()
             handleDisappear()
         }
         // L'app va in secondo piano (o viene chiusa dal multitasking): si salva
         // subito, senza aspettare l'uscita dalla nota.
         .onChange(of: scenePhase) { _, phase in
             if phase != .active, isViewActive, isDirty {
-                autosaveTask?.cancel()
+                autosave.cancel()
                 commitSave()
             }
         }
@@ -346,7 +348,7 @@ struct NoteDetailView: View {
     }
 
     private func saveAndDismiss() {
-        autosaveTask?.cancel()
+        autosave.cancel()
         commitSave()
         hideKeyboard()
     }
@@ -354,10 +356,8 @@ struct NoteDetailView: View {
     /// Salva dopo 4 secondi senza modifiche. Non a ogni tasto: ogni salvataggio
     /// cifra la nota e la sincronizza.
     private func scheduleAutosave() {
-        autosaveTask?.cancel()
-        autosaveTask = Task { @MainActor in
-            try? await Task.sleep(nanoseconds: 4_000_000_000)
-            guard !Task.isCancelled, isViewActive, isDirty else { return }
+        autosave.schedule(after: 4) {
+            guard isViewActive, isDirty else { return }
             commitSave()
         }
     }
@@ -563,6 +563,24 @@ private struct MacNoteFormattingBar: View {
     }
 }
 #endif
+
+// MARK: - Autosave
+
+private final class NoteAutosaveTimer {
+    private var work: DispatchWorkItem?
+
+    func schedule(after seconds: TimeInterval, _ action: @escaping () -> Void) {
+        work?.cancel()
+        let item = DispatchWorkItem(block: action)
+        work = item
+        DispatchQueue.main.asyncAfter(deadline: .now() + seconds, execute: item)
+    }
+
+    func cancel() {
+        work?.cancel()
+        work = nil
+    }
+}
 
 // MARK: - Share
 

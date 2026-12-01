@@ -100,21 +100,21 @@ final class NoteRichTextStore: ObservableObject {
             let maxScan = 2_000
             let len = max(0, min(min(sel.length, maxScan), attr.length - loc))
             let range = NSRange(location: loc, length: len)
-            model.isBold          = hasTrait(.traitBold,   in: range)
-            model.isItalic        = hasTrait(.traitItalic, in: range)
-            model.isUnderline     = hasAttr(.underlineStyle,     in: range)
-            model.isStrikethrough = hasAttr(.strikethroughStyle, in: range)
-            model.activeList      = listState(caret: loc)
-            model.blockStyle      = blockStyle(caret: loc)
+            model.update(bold: hasTrait(.traitBold, in: range),
+                         italic: hasTrait(.traitItalic, in: range),
+                         underline: hasAttr(.underlineStyle, in: range),
+                         strikethrough: hasAttr(.strikethroughStyle, in: range),
+                         list: listState(caret: loc),
+                         block: blockStyle(caret: loc))
         } else {
             let font   = (tv.typingAttributes[.font] as? UIFont) ?? UIFont.preferredFont(forTextStyle: .body)
             let traits = font.fontDescriptor.symbolicTraits
-            model.isBold          = traits.contains(.traitBold)
-            model.isItalic        = traits.contains(.traitItalic)
-            model.isUnderline     = ((tv.typingAttributes[.underlineStyle]     as? Int) ?? 0) != 0
-            model.isStrikethrough = ((tv.typingAttributes[.strikethroughStyle] as? Int) ?? 0) != 0
-            model.activeList      = listState(caret: max(0, min(sel.location, max(0, attr.length - 1))))
-            model.blockStyle      = blockStyle(caret: sel.location)
+            model.update(bold: traits.contains(.traitBold),
+                         italic: traits.contains(.traitItalic),
+                         underline: ((tv.typingAttributes[.underlineStyle] as? Int) ?? 0) != 0,
+                         strikethrough: ((tv.typingAttributes[.strikethroughStyle] as? Int) ?? 0) != 0,
+                         list: listState(caret: max(0, min(sel.location, max(0, attr.length - 1)))),
+                         block: blockStyle(caret: sel.location))
         }
     }
 }
@@ -384,7 +384,7 @@ final class RichTextFormatter {
             text.addAttribute(.paragraphStyle, value: ps, range: pr)
         }
         let offset = tv.contentOffset
-        tv.textStorage.setAttributedString(text)
+        RichTextFormatter.commit(text, to: tv)
         tv.selectedRange = sel
         restoreScroll(offset, in: tv)
     }
@@ -537,7 +537,7 @@ final class RichTextFormatter {
         }
         
         let offset = tv.contentOffset
-        tv.textStorage.setAttributedString(ms)
+        RichTextFormatter.commit(ms, to: tv)
         // Come in Note: il cursore resta sul testo (non finisce davanti al
         // marcatore appena aggiunto) e una selezione resta selezionata.
         let delta = ms.length - fullLen
@@ -613,7 +613,7 @@ final class RichTextFormatter {
 
         ms.insert(insertion, at: caret)
         let offset = tv.contentOffset
-        tv.textStorage.setAttributedString(ms)
+        RichTextFormatter.commit(ms, to: tv)
         tv.selectedRange = NSRange(location: caret + insertion.length, length: 0)
         restoreScroll(offset, in: tv)
 
@@ -726,7 +726,7 @@ final class RichTextFormatter {
         }
         
         let offset = tv.contentOffset
-        tv.textStorage.setAttributedString(ms)
+        RichTextFormatter.commit(ms, to: tv)
         // Ripristina il cursore dove era prima del tap: il tap sul cerchio
         // non deve muovere la selezione né far "lampeggiare" il caret
         // accanto al glifo appena cambiato.
@@ -776,9 +776,75 @@ final class RichTextFormatter {
         // contentOffset: senza questo, applicare un grassetto a metà di una nota
         // lunga riportava l'utente in cima.
         let offset = tv.contentOffset
-        tv.textStorage.setAttributedString(text)
+        RichTextFormatter.commit(text, to: tv)
         tv.selectedRange = selection
         restoreScroll(offset, in: tv)
+    }
+
+    // MARK: - Modifica in place (fluidità + Annulla)
+
+    /// Porta la text view al contenuto `new` toccando **solo il tratto che
+    /// cambia** (stesso prefisso e stesso suffisso, caratteri e attributi,
+    /// restano dove sono). Prima ogni comando faceva `setAttributedString` del
+    /// documento intero: ri-impaginazione completa a ogni Invio in una lista o
+    /// a ogni grassetto, scroll da rimettere a mano e la pila di «Annulla»
+    /// rotta. Ora la modifica si registra anche nell'undo manager: scuotere o
+    /// ⌘Z annulla la formattazione come in Note (e ⇧⌘Z la ripristina).
+    static func commit(_ new: NSAttributedString, to tv: UITextView, undoable: Bool = true) {
+        let storage = tv.textStorage
+        let oldLen = storage.length, newLen = new.length
+        let oldS = storage.string as NSString, newS = new.string as NSString
+        let minLen = min(oldLen, newLen)
+
+        var p = 0
+        while p < minLen, oldS.character(at: p) == newS.character(at: p) { p += 1 }
+
+        // Restringe prefisso e suffisso dove cambiano solo gli attributi.
+        var i = 0
+        while i < p {
+            var ra = NSRange(), rb = NSRange()
+            let da = storage.attributes(at: i, effectiveRange: &ra) as NSDictionary
+            let db = new.attributes(at: i, effectiveRange: &rb)
+            if !da.isEqual(to: db) { break }
+            i = max(i + 1, min(NSMaxRange(ra), NSMaxRange(rb)))
+        }
+        p = min(p, i)
+        var sfx = 0
+        while sfx < minLen - p,
+              oldS.character(at: oldLen - 1 - sfx) == newS.character(at: newLen - 1 - sfx) { sfx += 1 }
+        var j = 0
+        while j < sfx {
+            let ia = oldLen - 1 - j, ib = newLen - 1 - j
+            var ra = NSRange(), rb = NSRange()
+            let da = storage.attributes(at: ia, effectiveRange: &ra) as NSDictionary
+            let db = new.attributes(at: ib, effectiveRange: &rb)
+            if !da.isEqual(to: db) { break }
+            j += max(1, min(ia - ra.location, ib - rb.location) + 1)
+        }
+        sfx = min(sfx, j)
+        sfx = min(sfx, minLen - p)
+
+        let oldRange = NSRange(location: p, length: oldLen - sfx - p)
+        let newRange = NSRange(location: p, length: newLen - sfx - p)
+        guard oldRange.length > 0 || newRange.length > 0 else { return }
+
+        let replaced  = storage.attributedSubstring(from: oldRange)
+        let selection = tv.selectedRange
+        storage.beginEditing()
+        storage.replaceCharacters(in: oldRange, with: new.attributedSubstring(from: newRange))
+        storage.endEditing()
+
+        guard undoable, let um = tv.undoManager else { return }
+        um.registerUndo(withTarget: tv) { tv in
+            let cur = NSMutableAttributedString(attributedString: tv.textStorage)
+            guard NSMaxRange(newRange) <= cur.length else { return }
+            cur.replaceCharacters(in: newRange, with: replaced)
+            commit(cur, to: tv)            // registra a sua volta il «Ripristina»
+            let loc = min(selection.location, cur.length)
+            tv.selectedRange = NSRange(location: loc, length: min(selection.length, cur.length - loc))
+            tv.delegate?.textViewDidChange?(tv)
+            tv.scrollRangeToVisible(tv.selectedRange)
+        }
     }
 
     /// Rimette lo scroll dov'era, clampato ai limiti attuali del contenuto.
