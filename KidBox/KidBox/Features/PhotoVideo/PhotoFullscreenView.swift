@@ -36,6 +36,9 @@ struct PhotoFullscreenView: View {
     @State private var imageCache:      [String: UIImage] = [:]
     @State private var imageCacheOrder: [String]          = []
     @State private var videoURLCache:   [String: URL]     = [:]
+    /// Foto che stanno arrivando dalla rete: solo queste mostrano la rotellina.
+    /// Una foto già sul telefono mostra la miniatura finché è pronta.
+    @State private var downloading:     Set<String>       = []
     @State private var editorImagePath: IdentifiableImagePath? = nil
     
     @State private var showChrome:      Bool    = true
@@ -95,8 +98,9 @@ struct PhotoFullscreenView: View {
                     let p = allPhotos[i]
                     PhotoFullscreenCell(
                         photo:     p,
-                        image:     imageCache[p.id],
+                        image:     imageCache[p.id] ?? PhotoDisplayCache.image(for: p.id),
                         videoURL:  videoURLCache[p.id],
+                        isDownloading: downloading.contains(p.id),
                         isCurrent: i == currentIndex,
                         onToggleChrome: {
                             withAnimation(.easeInOut(duration: 0.2)) { showChrome.toggle() }
@@ -415,6 +419,11 @@ struct PhotoFullscreenView: View {
         let isVideo = photo.isVideo
         if isVideo  && videoURLCache[photo.id] != nil { return }
         if !isVideo && imageCache[photo.id]    != nil { return }
+        if !isVideo, let shared = PhotoDisplayCache.image(for: photo.id) {
+            addToImageCache(id: photo.id, image: shared)
+            return
+        }
+        let maxPx = Self.displayMaxPixels()
         
         let cacheDir = FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask)[0]
             .appendingPathComponent("KBPhotos", isDirectory: true)
@@ -424,13 +433,16 @@ struct PhotoFullscreenView: View {
         if FileManager.default.fileExists(atPath: localURL.path) {
             if isVideo {
                 await MainActor.run { videoURLCache[photo.id] = localURL }
-            } else if let img = downscaleForDisplayFromURL(localURL) {
+            } else if let img = await Self.downscaled(localURL, maxPx: maxPx) {
+                PhotoDisplayCache.store(img, for: photo.id)
                 await MainActor.run { addToImageCache(id: photo.id, image: img) }
             }
             return
         }
         
         guard !photo.storagePath.isEmpty else { return }
+        downloading.insert(photo.id)
+        defer { downloading.remove(photo.id) }
         do {
             let data = try await SyncCenter.photoRemote.download(
                 storagePath: photo.storagePath, familyId: familyId, userId: userId)
@@ -472,7 +484,8 @@ struct PhotoFullscreenView: View {
                 }
             } else {
                 try? data.write(to: localURL, options: .atomic)
-                if let img = downscaleForDisplayFromURL(localURL) {
+                if let img = await Self.downscaled(localURL, maxPx: maxPx) {
+                    PhotoDisplayCache.store(img, for: photo.id)
                     await MainActor.run { addToImageCache(id: photo.id, image: img) }
                 }
             }
@@ -495,19 +508,26 @@ struct PhotoFullscreenView: View {
     
     // MARK: - Downscale helpers
     
-    private func downscaleForDisplayFromURL(_ url: URL) -> UIImage? {
-        guard let src = CGImageSourceCreateWithURL(url as CFURL, nil) else { return nil }
-        return Self.downscaleSource(src)
+    /// Lato lungo in pixel a cui ridurre una foto per lo schermo intero.
+    private static func displayMaxPixels() -> CGFloat {
+        let screen = UIScreen.main.bounds.size
+        return max(screen.width, screen.height) * UIScreen.main.scale * 1.5
     }
-    
-    private static func downscaleSource(_ src: CGImageSource) -> UIImage? {
+
+    /// Legge e riduce la foto FUORI dal main thread: un originale da 12 MP
+    /// impiega centinaia di millisecondi, e sul main bloccava anche lo swipe.
+    private static func downscaled(_ url: URL, maxPx: CGFloat) async -> UIImage? {
+        await Task.detached(priority: .userInitiated) {
+            guard let src = CGImageSourceCreateWithURL(url as CFURL, nil) else { return nil }
+            return downscaleSource(src, target: maxPx)
+        }.value
+    }
+
+    nonisolated private static func downscaleSource(_ src: CGImageSource, target: CGFloat) -> UIImage? {
         let props   = CGImageSourceCopyPropertiesAtIndex(src, 0, nil) as? [CFString: Any]
         let origW   = (props?[kCGImagePropertyPixelWidth]  as? CGFloat) ?? 0
         let origH   = (props?[kCGImagePropertyPixelHeight] as? CGFloat) ?? 0
         let origMax = max(origW, origH)
-        let screen  = UIScreen.main.bounds.size
-        let scale   = UIScreen.main.scale
-        let target  = max(screen.width, screen.height) * scale * 1.5
         let maxPx   = origMax > 0 ? min(target, origMax) : target
         let opts: [CFString: Any] = [
             kCGImageSourceThumbnailMaxPixelSize:          maxPx,
@@ -528,6 +548,7 @@ private struct PhotoFullscreenCell: View {
     let photo:    KBFamilyPhoto
     let image:    UIImage?
     let videoURL: URL?
+    let isDownloading: Bool
     /// `false` quando la pagina non è quella visibile: serve a riportare lo
     /// zoom a 1 uscendo, altrimenti tornando indietro la foto resta ingrandita.
     let isCurrent: Bool
@@ -573,7 +594,9 @@ private struct PhotoFullscreenCell: View {
                     )
                 } else {
                     thumbnailView
-                        .overlay(ProgressView().tint(.white))
+                        .overlay {
+                            if isDownloading { ProgressView().tint(.white) }
+                        }
                         .contentShape(Rectangle())
                         .onTapGesture { onToggleChrome() }
                 }

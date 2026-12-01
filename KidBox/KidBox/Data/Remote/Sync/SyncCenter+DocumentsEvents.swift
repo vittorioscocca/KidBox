@@ -200,6 +200,20 @@ extension SyncCenter {
                     local.categoryId?.isEmpty == true
                     
                     if isPlaceholder || dto.updatedAt == nil || remoteStamp >= localStamp {
+                        // Il file sul server è cambiato (percorso diverso): la copia sul
+                        // telefono è del file vecchio e si butta, così la prossima
+                        // apertura riscarica. Se non è cambiato si resta in locale.
+                        // Non si confronta fileSize: non è detto che locale e server
+                        // misurino lo stesso (in chiaro / cifrato), e una differenza
+                        // finta butterebbe la copia a ogni sync.
+                        let fileChanged =
+                            !local.storagePath.isEmpty && !dto.storagePath.isEmpty &&
+                            local.storagePath != dto.storagePath
+                        if fileChanged, let lp = local.localPath, !lp.isEmpty, lp != "__missing__" {
+                            DocumentLocalCache.deleteFile(localPath: lp)
+                            local.localPath = nil
+                            KBLog.sync.kbInfo("Documento cambiato sul server, copia locale scartata docId=\(local.id)")
+                        }
                         local.familyId = dto.familyId
                         local.childId = dto.childId
                         local.categoryId = dto.categoryId

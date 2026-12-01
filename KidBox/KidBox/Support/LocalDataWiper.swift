@@ -86,6 +86,7 @@ enum LocalDataWiper {
             // Filesystem cache
             try wipeLocalFiles(familyId: fid)
             PhotoPreviewCache.clearAll()
+            PhotoDisplayCache.clearAll()
 
             KBLog.persistence.kbInfo("Local wipe completed for familyId=\(fid)")
         } catch {
@@ -159,6 +160,7 @@ enum LocalDataWiper {
             
             try context.save()
             PhotoPreviewCache.clearAll()
+            PhotoDisplayCache.clearAll()
             KBLog.persistence.kbInfo("Local FULL wipe completed")
         } catch {
             KBLog.persistence.kbError("Local FULL wipe failed: \(error.localizedDescription)")

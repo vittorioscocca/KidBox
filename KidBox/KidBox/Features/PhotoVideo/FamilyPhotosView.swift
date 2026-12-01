@@ -1821,6 +1821,33 @@ private struct VideoPlayerCell: UIViewControllerRepresentable {
     }
 }
 
+// MARK: - PhotoDisplayCache
+
+/// Foto già ridotte per lo schermo intero, in memoria e condivise fra le
+/// aperture del visore (dal 01/12/2026). Prima la vista teneva le sue tre
+/// immagini in uno `@State` che si svuotava alla chiusura: riaprendo la stessa
+/// foto la rileggeva e riduceva dal disco, con miniatura e rotellina.
+/// `NSCache` libera da sé sotto pressione di memoria; il disco resta la copia.
+enum PhotoDisplayCache {
+    private static let cache: NSCache<NSString, UIImage> = {
+        let c = NSCache<NSString, UIImage>()
+        c.totalCostLimit = 200 * 1024 * 1024   // byte decompressi
+        return c
+    }()
+
+    static func image(for photoId: String) -> UIImage? {
+        cache.object(forKey: photoId as NSString)
+    }
+
+    static func store(_ image: UIImage, for photoId: String) {
+        let px = image.size.width * image.scale * image.size.height * image.scale
+        cache.setObject(image, forKey: photoId as NSString, cost: Int(px) * 4)
+    }
+
+    /// Logout / uscita dalla famiglia.
+    static func clearAll() { cache.removeAllObjects() }
+}
+
 // MARK: - PhotoPreviewCache
 // Cache su disco per le anteprime a risoluzione media generate on-demand.
 // Chiave: photoId + bucket di risoluzione. I file vivono nella Caches dir.

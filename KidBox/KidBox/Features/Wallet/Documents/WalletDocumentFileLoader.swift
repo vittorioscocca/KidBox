@@ -13,12 +13,14 @@
 import Foundation
 import UIKit
 import PDFKit
+import SwiftData
 import FirebaseAuth
 import FirebaseStorage
 
 enum WalletDocumentFileLoader {
 
     /// Restituisce i bytes in chiaro del documento.
+    @MainActor
     static func decryptedData(for document: KBDocument) async throws -> Data {
         let userId = Auth.auth().currentUser?.uid ?? "local"
         let isPlain = DocumentCryptoService.storedKBDocumentPayloadIsPlaintext(
@@ -38,6 +40,18 @@ enum WalletDocumentFileLoader {
             }
             let ref = Storage.storage().reference(withPath: document.storagePath)
             cipherData = try await ref.data(maxSize: 50 * 1024 * 1024)
+            // Copia cifrata sul telefono, come Documenti e allegati: dalla
+            // seconda apertura niente rete (prima si riscaricava ogni volta il
+            // documento caricato da un altro membro). Best effort.
+            if let rel = try? DocumentLocalCache.write(
+                familyId: document.familyId,
+                docId: document.id,
+                fileName: document.fileName.isEmpty ? document.id : document.fileName,
+                data: cipherData
+            ) {
+                document.localPath = rel
+                try? document.modelContext?.save()
+            }
         }
 
         return try DocumentCryptoService.decryptStoredKBDocumentPayload(
