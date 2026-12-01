@@ -1,0 +1,51 @@
+# Novità iOS 2.5.2 — testi «Novità» per App Store Connect
+
+Limite App Store: 4000 caratteri per lingua. Scritti il 01/12/2026 sui commit iOS dal 19/11 al 01/12 (la 2.5.1 è uscita: niente da cumulare). Esclusi di proposito: l'anello antiorario e i ritocchi di scorrimento delle capsule (dettagli della stessa scheda e dello stesso filtro).
+
+## it
+
+• Salute: nuova scheda Pressione. La misurazione guidata ti fa riposare 5 minuti, poi prende le letture con un minuto di pausa fra l'una e l'altra (il conto alla rovescia è sull'anello) e salva la media da sola. Puoi annotare le condizioni della misura (caffè, sforzo, pasto). Grafico per settimana, mese e anno con un giudizio a parole sulla media, e un programma di misurazione con promemoria urgenti che suonano come una sveglia.
+• Pressione e Apple Salute: aprendo la tua scheda, le misure degli ultimi 30 giorni arrivano da sole, senza doppioni. Si può spegnere.
+• Rapporto per il medico: in fondo alla scheda Pressione scegli il periodo e crei un PDF con media, fasce, battito e tutte le misurazioni con giorno e ora, da inviare o stampare.
+• Calendario: filtro per categoria su tutte le viste, con le scelte che restano come le hai lasciate e la capsula Importati per i calendari del telefono e quelli iscritti. Giorno e Settimana più leggibili, pallini colorati per categoria nel Mese.
+• Garage: il «+» del veicolo chiede se aggiungere un intervento o una scadenza. Le scadenze hanno il nome che vuoi e possono ripetersi, anche con un intervallo tuo.
+• Cure: la durata si scrive anche in mesi, e «Estendi cura» arriva anche agli altri dispositivi.
+• Impostazioni: nuova voce Permessi, con lo stato di ogni permesso e il rimando alle Impostazioni di sistema.
+• To-do: con «Membri selezionati» chi è assegnato vede sempre il to-do e riceve la notifica.
+• Documenti: sbloccare un PDF protetto da password ne crea una copia senza protezione.
+
+## en-GB
+
+• Health: new Blood pressure card. The guided measurement has you rest for 5 minutes, then takes the readings with a one-minute pause between them (the countdown is on the ring) and saves the average for you. You can note the conditions of the measurement (coffee, exercise, a meal). A chart by week, month and year with a plain-words verdict on the average, and a measuring schedule with urgent reminders that ring like an alarm.
+• Blood pressure and Apple Health: when you open your own card, the readings from the last 30 days come in on their own, with no duplicates. You can turn it off.
+• A report for your doctor: at the bottom of the Blood pressure card choose the period and create a PDF with the average, ranges, pulse and every reading with its date and time, ready to send or print.
+• Calendar: category filter on every view, with your choices kept as you left them and an Imported chip for your phone's calendars and subscribed ones. Clearer Day and Week views, and coloured dots by category in Month.
+• Garage: the vehicle's "+" asks whether to add a service record or a deadline. Deadlines take any name you like and can repeat, including at an interval of your own.
+• Treatments: duration can also be set in months, and "Extend treatment" now reaches your other devices too.
+• Settings: new Permissions entry, showing the status of each permission with a shortcut to the system Settings.
+• To-dos: with "Selected members", the person assigned always sees the to-do and gets the notification.
+• Documents: unlocking a password-protected PDF creates an unprotected copy.
+
+## es-ES
+
+• Salud: nueva ficha Tensión. La medición guiada te hace descansar 5 minutos, luego toma las lecturas con un minuto de pausa entre una y otra (la cuenta atrás está en el anillo) y guarda la media sola. Puedes anotar las condiciones de la medición (café, esfuerzo, comida). Gráfico por semana, mes y año con una valoración en palabras de la media, y un programa de mediciones con recordatorios urgentes que suenan como una alarma.
+• Tensión y Apple Salud: al abrir tu ficha, las mediciones de los últimos 30 días llegan solas, sin duplicados. Se puede desactivar.
+• Informe para el médico: al final de la ficha Tensión eliges el periodo y creas un PDF con la media, los rangos, el pulso y todas las mediciones con fecha y hora, para enviarlo o imprimirlo.
+• Calendario: filtro por categoría en todas las vistas, con las opciones que se quedan como las dejaste y la cápsula Importados para los calendarios del teléfono y los suscritos. Día y Semana más legibles, y puntos de colores por categoría en Mes.
+• Garaje: el «+» del vehículo pregunta si quieres añadir una intervención o un vencimiento. Los vencimientos llevan el nombre que quieras y pueden repetirse, también con un intervalo propio.
+• Tratamientos: la duración también se indica en meses, y «Prolongar tratamiento» llega ahora a los demás dispositivos.
+• Ajustes: nueva opción Permisos, con el estado de cada permiso y el acceso a los Ajustes del sistema.
+• Tareas: con «Miembros seleccionados», la persona asignada siempre ve la tarea y recibe la notificación.
+• Documentos: desbloquear un PDF protegido con contraseña crea una copia sin protección.
+
+## fr-FR
+
+• Santé : nouvelle fiche Tension. La mesure guidée vous fait vous reposer 5 minutes, puis prend les lectures avec une minute de pause entre chacune (le compte à rebours est sur l'anneau) et enregistre la moyenne toute seule. Vous pouvez noter les conditions de la mesure (café, effort, repas). Un graphique par semaine, mois et année avec une appréciation en mots de la moyenne, et un programme de mesures avec des rappels urgents qui sonnent comme un réveil.
+• Tension et Apple Santé : quand vous ouvrez votre fiche, les mesures des 30 derniers jours arrivent toutes seules, sans doublons. Vous pouvez le désactiver.
+• Un rapport pour le médecin : en bas de la fiche Tension, choisissez la période et créez un PDF avec la moyenne, les plages, le pouls et toutes les mesures avec date et heure, à envoyer ou imprimer.
+• Calendrier : filtre par catégorie sur toutes les vues, avec vos choix conservés tels que vous les avez laissés et la pastille Importés pour les calendriers du téléphone et ceux auxquels vous êtes abonné. Vues Jour et Semaine plus lisibles, et points de couleur par catégorie dans Mois.
+• Garage : le « + » du véhicule demande s'il faut ajouter une intervention ou une échéance. Les échéances portent le nom que vous voulez et peuvent se répéter, y compris à un intervalle de votre choix.
+• Traitements : la durée peut aussi s'indiquer en mois, et « Prolonger le traitement » arrive désormais sur vos autres appareils.
+• Réglages : nouvelle rubrique Autorisations, avec l'état de chaque autorisation et un raccourci vers les Réglages du système.
+• Tâches : avec « Membres sélectionnés », la personne assignée voit toujours la tâche et reçoit la notification.
+• Documents : déverrouiller un PDF protégé par mot de passe en crée une copie sans protection.
