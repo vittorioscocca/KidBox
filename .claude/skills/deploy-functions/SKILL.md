@@ -173,4 +173,5 @@ regola larga che tocca la produzione, dillo.
 - Non deployare per «vedere se funziona»: prima i tre controlli del punto 1.
 - Non toccare `functions/plans.json` a mano per cambiare un piano.
 - Non aggiornare `firebase-admin` di major insieme ad altro: sessione dedicata.
+- Dal 01/12/2026 c'è `firebase-admin` 14: niente `admin.firestore()`, `admin.messaging()`, `admin.firestore.FieldValue`… Solo import modulari (`const {getFirestore, FieldValue} = require("firebase-admin/firestore")`). Il vecchio stile esplode solo quando la riga gira, non al caricamento del modulo.
 - Non lanciare `firebase deploy` senza `--only`.
