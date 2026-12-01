@@ -17,7 +17,8 @@ app**. Da lì:
 
 - il **backend** applica le quote (`functions/plansConfig.js`, cache 60 s);
 - **iOS e Android** leggono lo stesso documento per mostrarle;
-- la **landing** lo legge anche lei, via REST, senza login (`assets/plans.js`).
+- la **landing** lo legge anche lei, senza login, da `/api/plans` (funzione
+  `landingPlans`, dal 01/12/2026; prima REST diretta di Firestore).
 
 `functions/plans.json`, impacchettato col deploy, è la **rete di sicurezza**: si
 usa quando il documento manca, non è leggibile o non supera la validazione.
@@ -92,9 +93,15 @@ listino. Il JSON non fa pagare niente a nessuno.
 
 1. le card sono **generate al deploy** dentro i marcatori `PLANS:START/END` —
    primo paint immediato, contenuto nel sorgente per i motori di ricerca;
-2. `assets/plans.js` le **riallinea a runtime** leggendo `config/plans` con una
-   `fetch` alla REST di Firestore (nessun SDK: ~4 KB in tutto), con cache di
-   sessione di 6 ore. Se la rete non risponde o JS è spento, restano le card
+2. `assets/plans.js` le **riallinea a runtime** con una `fetch` a `/api/plans`
+   (rewrite di Hosting → funzione `landingPlans`, che legge `config/plans` con
+   l'Admin SDK; nessun SDK in pagina e nessuna chiave), con cache di sessione di
+   6 ore. La CDN di Hosting tiene la risposta 5 minuti (`s-maxage=300`, regola
+   `/api/plans` in `firebase.json` della landing, **dopo** `**/!(*.*)` che
+   altrimenti la riscrive in `no-cache`): un listino cambiato da console compare
+   sulla landing entro 5 minuti. Era REST diretta di Firestore fino al
+   01/12/2026: con l'enforcement di App Check su Firestore sarebbe stata
+   rifiutata, perché la landing non ha App Check. Se la rete non risponde o JS è spento, restano le card
    generate al deploy.
 
 Lo stesso file è il renderer usato da `scripts/render-landing-plans.js`: HTML

@@ -8,8 +8,8 @@ description: Riallineare il repo al listino Free/Pro/Max dopo una modifica fatta
 **`config/plans` su Firestore è la fonte di verità**, e si modifica dalla console
 admin (*Piani → Listino piani*) **senza deploy e senza release delle app**: il
 backend applica le quote (`functions/plansConfig.js`, cache 60 s), iOS e Android
-le leggono (`KBPlanCatalog`), la landing le legge a runtime via REST
-(`assets/plans.js`). `functions/plans.json` è la **rete di sicurezza** deployata,
+le leggono (`KBPlanCatalog`), la landing le legge a runtime da `/api/plans`
+(`assets/plans.js` → funzione `landingPlans`, CDN 5 minuti). `functions/plans.json` è la **rete di sicurezza** deployata,
 usata solo se il documento manca o non passa la validazione.
 
 Quindi: quando l'utente cambia il listino, **il cambio è già attivo ovunque**.

@@ -1249,6 +1249,13 @@
         }
       },
       {
+        "source": "/api/plans",
+        "function": {
+          "functionId": "landingPlans",
+          "region": "europe-west1"
+        }
+      },
+      {
         "source": "/api/like",
         "function": {
           "functionId": "landingLike",
@@ -1366,6 +1373,15 @@
           {
             "key": "Cache-Control",
             "value": "no-cache"
+          }
+        ]
+      },
+      {
+        "source": "/api/plans",
+        "headers": [
+          {
+            "key": "Cache-Control",
+            "value": "public, max-age=60, s-maxage=300"
           }
         ]
       }

@@ -140,33 +140,13 @@ if (typeof document !== "undefined") {
   (function () {
     "use strict";
 
-    var PROJECT = "kidbox-42cd7";
-    // Chiave web pubblica: identifica il progetto, non autorizza nulla. La
-    // lettura di `config/plans` è aperta perché il documento contiene solo
-    // listino e testi di marketing — le rules chiudono tutto il resto.
-    var API_KEY = "AIzaSyC7mDpJ1LadjvhhcoospAp2f0xuawCOOFk";
-    var URL_DOC = "https://firestore.googleapis.com/v1/projects/" + PROJECT +
-      "/databases/(default)/documents/config/plans?key=" + API_KEY;
+    // Il listino arriva dalla funzione `landingPlans` attraverso il rewrite di
+    // Hosting: stessa origine, nessuna chiave in pagina, e funziona anche con
+    // l'enforcement di App Check su Firestore (la vecchia lettura REST diretta
+    // di `config/plans` lì verrebbe rifiutata). La CDN la tiene 5 minuti.
+    var URL_PLANS = "/api/plans";
     var CACHE_KEY = "kb_plans_v1";
     var CACHE_TTL_MS = 6 * 60 * 60 * 1000;
-
-    /** Converte i valori tipizzati della REST di Firestore in oggetti normali. */
-    function fromFirestore(v) {
-      if (!v || typeof v !== "object") return null;
-      if ("integerValue" in v) return parseInt(v.integerValue, 10);
-      if ("doubleValue" in v) return Number(v.doubleValue);
-      if ("stringValue" in v) return v.stringValue;
-      if ("booleanValue" in v) return v.booleanValue;
-      if ("nullValue" in v) return null;
-      if ("mapValue" in v) {
-        var out = {};
-        var fields = v.mapValue.fields || {};
-        for (var k in fields) if (Object.prototype.hasOwnProperty.call(fields, k)) out[k] = fromFirestore(fields[k]);
-        return out;
-      }
-      if ("arrayValue" in v) return (v.arrayValue.values || []).map(fromFirestore);
-      return null;
-    }
 
     function cached() {
       try {
@@ -193,11 +173,11 @@ if (typeof document !== "undefined") {
       var locale = cached();
       if (locale) applica(locale);
 
-      fetch(URL_DOC, {cache: "no-store"})
+      fetch(URL_PLANS)
           .then(function (r) { return r.ok ? r.json() : null; })
-          .then(function (doc) {
-            if (!doc || !doc.fields || !doc.fields.plans) return;
-            var plans = fromFirestore(doc.fields.plans);
+          .then(function (body) {
+            var plans = body && body.plans;
+            if (!plans) return;
             try {
               sessionStorage.setItem(CACHE_KEY, JSON.stringify({at: Date.now(), plans: plans}));
             } catch (e) { /* private browsing: pazienza, si rilegge */ }

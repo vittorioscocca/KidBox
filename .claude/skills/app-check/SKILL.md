@@ -111,6 +111,14 @@ si spegne dalla console con effetto immediato.
 Non accendere «tanto per provare»: una richiesta `INVALID` a enforcement acceso
 non è un avviso, è un'app che non funziona.
 
+**La landing non ha App Check, e va bene così** (dal 01/12/2026): non legge più
+Firestore dal browser. Il listino arriva da `/api/plans` (funzione
+`landingPlans`, Admin SDK), likes, chat, richieste `/r` e ping passano tutti da
+funzioni `onRequest` dietro rewrite, che `enforceAppCheck` non tocca. Prima di
+accendere l'enforcement su Firestore si ricontrolla che nessuna pagina della
+landing sia tornata a chiamare `firestore.googleapis.com`:
+`grep -rn "googleapis.com" KidboxLanding/public` deve dare solo i font.
+
 ## Le due trappole già pagate
 
 **Play Integrity vuole lo SHA-256 della chiave di App Signing di Play** — non lo

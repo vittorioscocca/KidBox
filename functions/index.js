@@ -9004,6 +9004,8 @@ exports.reportSnapshotStoreDaily = require("./reportSnapshots").reportSnapshotSt
 // «Mi piace l'idea» della landing: un like per IP, IP mai salvato. Il perché in
 // `landingLikes.js`.
 exports.landingLike = require("./landingLikes").landingLike;
+// Listino per la landing al rewrite /api/plans (lettura senza App Check lato pagina).
+exports.landingPlans = require("./landingPlans").landingPlans;
 
 // Calendari iscritti (feed ICS da URL): vedi calendarFeeds.js.
 const calendarFeeds = require("./calendarFeeds");
