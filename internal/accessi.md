@@ -54,7 +54,7 @@ Dopo un deploy delle funzioni: warning ed errori recenti con
 | Segreto | Usato da | Note |
 |---|---|---|
 | `ANTHROPIC_API_KEY` | funzioni AI, chat della landing, Notizie | `defineSecret` in `functions/` |
-| `GOOGLE_PLACES_API_KEY` | luoghi e viaggi | `defineSecret` |
+| `GOOGLE_PLACES_API_KEY` | `searchTravelDestinations`, `searchTravelPlaces`, `getTravelPlaceDetails` | dal 01/12/2026 chiave **solo server** «Places server (Functions)», limitata a `places.googleapis.com`; mai nei client (versione 1 = la vecchia chiave condivisa con Android) |
 | `ALEXA_SKILL_ID` | skill Alexa | `defineSecret` |
 | `GEMINI_API_KEY` | elencato in `functions/ARCHITECTURE.md`; non l'ho trovato referenziato nel codice | da verificare prima di toccarlo |
 | `GOOGLE_PLAY_SERVICE_ACCOUNT` | presente in Secret Manager; nel codice non trovo una `defineSecret` con questo nome | da verificare: la validazione ricevute Play usa il service account `play-purchase-validator` |
@@ -91,6 +91,18 @@ Nessun file JSON di service account esiste né deve esistere.
   pubblici delle app, non segreti.
 - Chiavi Android locali: `KidBoxAndroid/local.properties` (non tracciato)
   con `MAPS_API_KEY`. Senza, la build Android si ferma con un messaggio chiaro.
+  È la «Chiave API 4» della console Google Cloud e finisce **nell'APK**,
+  quindi chiunque può estrarla: dal 01/12/2026 vale solo per
+  `it.vittorioscocca.kidbox` con le tre SHA-1 registrate in Firebase (debug di
+  questo Mac + le due firme di caricamento e Play) e solo per Maps SDK for
+  Android. Fino a quel giorno era la stessa chiave del server, senza
+  restrizioni d'app, e apriva Places, Routes e Geocoding a chi la estraeva.
+  **Una firma nuova** (keystore nuovo, altro Mac) → mappe bianche finché la
+  sua SHA-1 non si aggiunge alla chiave (`gcloud services api-keys update
+  … --allowed-application=sha1_fingerprint=…,package_name=it.vittorioscocca.kidbox`,
+  ripetendo anche le tre esistenti: il flag sostituisce l'elenco).
+  Una funzione Android che volesse Places va fatta passare dal server, non
+  aprendo Places su questa chiave.
 - App Check attivo sui quattro client, enforcement spento (cancello in
   `/app-check`).
 - Cancellazioni su Firestore: solo `scripts/firestore-delete-doc.js`
