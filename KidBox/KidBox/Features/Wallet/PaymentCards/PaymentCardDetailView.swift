@@ -52,6 +52,11 @@ struct PaymentCardDetailView: View {
     private var currentUid: String? { Auth.auth().currentUser?.uid }
 
     var body: some View {
+        kbProtectedBody.kbPrivacyCover()
+    }
+
+    /// Contenuto della schermata; `body` lo copre nel multitasking (`KBPrivacyCover`).
+    @ViewBuilder private var kbProtectedBody: some View {
         Group {
             if let card {
                 if card.isVisible(to: currentUid) {

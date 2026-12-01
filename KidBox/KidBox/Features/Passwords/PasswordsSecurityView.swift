@@ -66,6 +66,11 @@ struct PasswordsSecurityView: View {
     }
 
     var body: some View {
+        kbProtectedBody.kbPrivacyCover()
+    }
+
+    /// Contenuto della schermata; `body` lo copre nel multitasking (`KBPrivacyCover`).
+    @ViewBuilder private var kbProtectedBody: some View {
         List {
             if let scanMessage, !scanMessage.isEmpty {
                 Section {

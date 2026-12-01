@@ -57,6 +57,11 @@ struct PaymentCardFormView: View {
     private var canSave: Bool { numberDigits.count >= 12 && !isSaving }
 
     var body: some View {
+        kbProtectedBody.kbPrivacyCover()
+    }
+
+    /// Contenuto della schermata; `body` lo copre nel multitasking (`KBPrivacyCover`).
+    @ViewBuilder private var kbProtectedBody: some View {
         NavigationStack {
             Form {
                 Section {

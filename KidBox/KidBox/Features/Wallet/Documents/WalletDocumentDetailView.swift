@@ -111,6 +111,11 @@ struct WalletDocumentDetailView: View {
     }
 
     var body: some View {
+        kbProtectedBody.kbPrivacyCover()
+    }
+
+    /// Contenuto della schermata; `body` lo copre nel multitasking (`KBPrivacyCover`).
+    @ViewBuilder private var kbProtectedBody: some View {
         Group {
             if let document {
                 ScrollView {
