@@ -729,3 +729,12 @@ Presidi già riverificati (vedi sopra): a posto. **Niente acceso**: l'ordine
 proposto all'utente è Storage → Firestore dopo qualche giorno → Authentication
 → Functions per ultime; la riga «Google Identity for iOS» va esclusa. Da fare
 dopo Storage: prova dell'apertura a freddo dell'app.
+
+### 01/12/2026 09:32 — Storage in ENFORCED
+
+Acceso dall'utente in console; verificato via API
+(`firebaseappcheck.googleapis.com/v1/projects/kidbox-42cd7/services`):
+`firebasestorage.googleapis.com` → `ENFORCED`, `updateTime`
+2026-12-01T08:32:02Z. Tutti gli altri servizi restano `UNENFORCED`. Da guardare:
+`result=DENY` su Storage nel report dei prossimi giorni e l'apertura a freddo
+provata dall'utente. Rollback: console → App Check → API → Storage → Non applicare.
