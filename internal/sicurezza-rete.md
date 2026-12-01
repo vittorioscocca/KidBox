@@ -201,10 +201,14 @@ sviluppatore». **Deciso di non farlo.**
 
 ## Cosa resta aperto, in ordine di valore
 
-1. Endpoint di report CSP (3.4.7): servirebbe una funzione che riceve i report;
-   costo e rumore da valutare.
-2. Preload HSTS di `kidboxapp.com` (3.7.4): solo quando si è sicuri che nessun
+1. Preload HSTS di `kidboxapp.com` (3.7.4): solo quando si è sicuri che nessun
    sottodominio futuro nascerà in http.
+
+Scartato il 01/12/2026: **endpoint di report CSP** (3.4.7). La rottura che
+segnalerebbe (uno script inline cambiato senza rigenerare l'hash) la ferma già
+`build_csp.py --check` prima del deploy; la landing non ha login né dati
+dell'utente; e i report arrivano in gran parte dalle estensioni del browser,
+cioè rumore, con in più una funzione pubblica senza autenticazione da tenere.
 
 ## Oltre la rete: altri controlli del 01/12/2026
 
@@ -220,6 +224,7 @@ Stessa logica: requisito, stato, prova. Il dettaglio operativo sta dove indicato
 | Dati sensibili nei log (MASVS-STORAGE-2) | ✅ dal 01/12 (vedi sotto) | `KBLog.swift`, `KBLog.kt` |
 | Schermate sensibili (MASVS-PLATFORM-3) | ✅ dal 01/12: Password, carte di pagamento e documenti del Wallet. iOS `.kbPrivacyCover()` copre la schermata nel multitasking e durante la registrazione dello schermo (gli screenshot su iOS non si possono impedire); Android `SecureWindow()` (`FLAG_SECURE`, con contatore: passando da una schermata protetta all'altra la vecchia non toglie il flag alla nuova) blocca screenshot, registrazione e anteprima nelle recenti. Una schermata sensibile nuova va aggiunta a mano | `KBPrivacyCover.swift`, `ui/components/SecureWindow.kt` |
 | Chiave di famiglia sul telefono (MASVS-STORAGE-1) | ✅ iOS Portachiavi (sincronizzato iCloud, voluto); Android Keystore + EncryptedSharedPreferences, Block Store per il recupero | `/cifratura` |
+| Domini autorizzati di Firebase Auth | ✅ dal 01/12 `localhost` non c'è più: restano `kidboxapp.com`, `app.kidboxapp.com` e i domini Firebase (`kidbox-42cd7.firebaseapp.com`, `kidbox-42cd7.web.app`, `kidbox-webapp.web.app`). Con `localhost` qualunque pagina aperta in locale poteva avviare il login Google/Apple/Facebook sul nostro progetto. Costo: dalla web app o dalla console avviate in locale quei tre accessi non funzionano più (email/password e gli emulatori sì); per provarli si usa `app.kidboxapp.com`, o si rimette `localhost` per il tempo della prova da Authentication → Impostazioni → Domini autorizzati | console Firebase |
 | Backup | ✅ Android `allowBackup=false`; iOS: la cache dei documenti contiene solo testo cifrato, il decifrato va solo in file temporanei | `DocumentLocalCache.swift` |
 
 **Log.** Il file di log dei client va nel backup e, a ogni crash, sale su
