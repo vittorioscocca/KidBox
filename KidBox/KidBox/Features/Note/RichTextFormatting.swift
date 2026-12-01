@@ -20,6 +20,10 @@ final class NoteRichTextStore: ObservableObject {
     /// potrebbero non essere ancora nel binding.
     var flushPendingHTML: (() -> String?)?
 
+    /// Vero mentre il corpo della nota ha il focus (tastiera o pannello
+    /// Formato a schermo): il ✓ in alto resta visibile come «Fine» in Note.
+    @Published var isEditingBody = false
+
     func execute(_ cmd: RichTextCommand) {
         guard let tv = textView else { return }
         RichTextFormatter.toggle(cmd, in: tv)
@@ -54,6 +58,26 @@ final class NoteRichTextStore: ObservableObject {
             }
             return has
         }
+        func blockStyle(caret: Int) -> NoteBlockStyle {
+            // Riga vuota o fine testo: conta lo stile con cui si sta scrivendo.
+            let typingFont = tv.typingAttributes[.font] as? UIFont
+            guard attr.length > 0 else {
+                return NoteBlockStyle.classify(pointSize: typingFont?.pointSize ?? NoteBlockStyle.baseSize)
+            }
+            let ns = attr.string as NSString
+            let idx = max(0, min(caret, attr.length - 1))
+            let para = ns.paragraphRange(for: NSRange(location: idx, length: 0))
+            if caret >= attr.length || para.length == 0 || ns.substring(with: NSRange(location: idx, length: 1)) == "\n",
+               let typingFont, sel.length == 0 {
+                return NoteBlockStyle.classify(pointSize: typingFont.pointSize)
+            }
+            // Salta il cerchio della checklist, che ha un font suo.
+            var probe = para.location
+            let first = ns.substring(with: NSRange(location: probe, length: 1))
+            if (first == "○" || first == "◉"), para.length > 2 { probe += 2 }
+            let f = attr.attribute(.font, at: min(probe, attr.length - 1), effectiveRange: nil) as? UIFont
+            return NoteBlockStyle.classify(pointSize: f?.pointSize ?? NoteBlockStyle.baseSize)
+        }
         func listState(caret: Int) -> RichTextToolbarModel.ActiveList {
             guard attr.length > 0 else { return .none }
             let idx  = max(0, min(caret, attr.length - 1))
@@ -81,6 +105,7 @@ final class NoteRichTextStore: ObservableObject {
             model.isUnderline     = hasAttr(.underlineStyle,     in: range)
             model.isStrikethrough = hasAttr(.strikethroughStyle, in: range)
             model.activeList      = listState(caret: loc)
+            model.blockStyle      = blockStyle(caret: loc)
         } else {
             let font   = (tv.typingAttributes[.font] as? UIFont) ?? UIFont.preferredFont(forTextStyle: .body)
             let traits = font.fontDescriptor.symbolicTraits
@@ -89,6 +114,7 @@ final class NoteRichTextStore: ObservableObject {
             model.isUnderline     = ((tv.typingAttributes[.underlineStyle]     as? Int) ?? 0) != 0
             model.isStrikethrough = ((tv.typingAttributes[.strikethroughStyle] as? Int) ?? 0) != 0
             model.activeList      = listState(caret: max(0, min(sel.location, max(0, attr.length - 1))))
+            model.blockStyle      = blockStyle(caret: sel.location)
         }
     }
 }
@@ -97,14 +123,59 @@ final class NoteRichTextStore: ObservableObject {
 
 enum RichTextCommand {
     case bold, italic, underline, strikethrough
+    case title          // Titolo
     case heading        // Intestazione
-    case subheading     // Sottointestazione
+    case subheading     // Sottotitolo
     case body
     case bullet         // • lista puntata
     case number         // 1. lista numerata
     case checklist      // ○ checklist
     case quote
     case indentMore, indentLess
+}
+
+// MARK: - Stili di paragrafo (come Note di Apple)
+
+/// Titolo / Intestazione / Sottotitolo / Corpo. Le dimensioni sono relative al
+/// corpo (Dynamic Type) e sono le stesse che `fromHTML` dà a `<h1>/<h2>/<h3>`:
+/// `toHTML` riconosce i paragrafi da queste soglie e li scrive come `<hN>`,
+/// così lo stile sopravvive al salvataggio (prima diventava un semplice `<b>`,
+/// perché la dimensione stava solo nel `<style>` che il sanitizer toglie).
+enum NoteBlockStyle: Equatable {
+    case title, heading, subheading, body
+
+    static var baseSize: CGFloat { UIFont.preferredFont(forTextStyle: .body).pointSize }
+
+    func pointSize(base: CGFloat = NoteBlockStyle.baseSize) -> CGFloat {
+        switch self {
+        case .title:      return (base * 1.65).rounded()
+        case .heading:    return (base * 1.3).rounded()
+        case .subheading: return (base * 1.12).rounded()
+        case .body:       return base
+        }
+    }
+
+    func font(italic: Bool = false, base: CGFloat = NoteBlockStyle.baseSize) -> UIFont {
+        let size = pointSize(base: base)
+        var font: UIFont = self == .body
+            ? UIFont.systemFont(ofSize: size)
+            : UIFont.systemFont(ofSize: size, weight: .bold)
+        if italic {
+            var traits = font.fontDescriptor.symbolicTraits
+            traits.insert(.traitItalic)
+            if let d = font.fontDescriptor.withSymbolicTraits(traits) { font = UIFont(descriptor: d, size: size) }
+        }
+        return font
+    }
+
+    /// Classifica dalla sola dimensione (le soglie stanno a metà fra i livelli).
+    static func classify(pointSize: CGFloat, base: CGFloat = NoteBlockStyle.baseSize) -> NoteBlockStyle {
+        let r = pointSize / max(1, base)
+        if r >= 1.5  { return .title }
+        if r >= 1.21 { return .heading }
+        if r >= 1.06 { return .subheading }
+        return .body
+    }
 }
 
 // MARK: - Shared constants
@@ -145,9 +216,10 @@ final class RichTextFormatter {
         case .italic:        toggleFontTrait(.traitItalic, in: tv)
         case .underline:     toggleUnderline(in: tv)
         case .strikethrough: toggleStrikethrough(in: tv)
-        case .heading:       applyHeader(level: 1, in: tv)
-        case .subheading:    applyHeader(level: 2, in: tv)
-        case .body:          applyBody(in: tv)
+        case .title:         applyBlockStyle(.title, in: tv)
+        case .heading:       applyBlockStyle(.heading, in: tv)
+        case .subheading:    applyBlockStyle(.subheading, in: tv)
+        case .body:          applyBlockStyle(.body, in: tv)
         case .bullet:        toggleExclusiveList(.bullet, in: tv)
         case .number:        toggleExclusiveList(.number, in: tv)
         case .checklist:     toggleExclusiveList(.checklist, in: tv)
@@ -227,25 +299,43 @@ final class RichTextFormatter {
     
     // MARK: - Headers / Body
     
-    private static func applyHeader(level: Int, in tv: UITextView) {
-        let font = UIFont.systemFont(ofSize: level == 1 ? 26 : 20, weight: .bold)
+    /// Come in Note: lo stile vale per i **paragrafi interi** toccati dalla
+    /// selezione o, senza selezione, per quello del cursore — non solo per il
+    /// testo che si scriverà dopo (prima, senza selezione, non cambiava nulla
+    /// di visibile). Corsivo, sottolineato e barrato restano; il grassetto lo
+    /// decide lo stile. Il cerchio della checklist tiene la sua dimensione.
+    private static func applyBlockStyle(_ style: NoteBlockStyle, in tv: UITextView) {
         let range = tv.selectedRange
-        if range.length == 0 { tv.typingAttributes[.font] = font; return }
-        let text = mutableCopy(tv)
-        forEachParagraph(in: text, selection: range) { pr in text.addAttribute(.font, value: font, range: pr) }
-        apply(text, to: tv, selection: range)
-    }
-    
-    private static func applyBody(in tv: UITextView) {
-        let font = UIFont.preferredFont(forTextStyle: .body)
-        let range = tv.selectedRange
-        if range.length == 0 { tv.typingAttributes[.font] = font; return }
-        let text = mutableCopy(tv)
+        let text  = mutableCopy(tv)
+        let ns    = text.string as NSString
+        var touched = false
         forEachParagraph(in: text, selection: range) { pr in
-            text.addAttribute(.font, value: font, range: pr)
-            text.addAttribute(.foregroundColor, value: UIColor.richTextPrimary, range: pr)
+            touched = true
+            text.enumerateAttribute(.font, in: pr) { val, sub, _ in
+                if sub.location == pr.location, sub.length >= 1 {
+                    let first = ns.substring(with: NSRange(location: pr.location, length: 1))
+                    if first == "○" || first == "◉" {
+                        if sub.length > 1 {
+                            let rest = NSRange(location: sub.location + 1, length: sub.length - 1)
+                            let italic = ((val as? UIFont)?.fontDescriptor.symbolicTraits.contains(.traitItalic)) ?? false
+                            text.addAttribute(.font, value: style.font(italic: italic), range: rest)
+                        }
+                        return
+                    }
+                }
+                let italic = ((val as? UIFont)?.fontDescriptor.symbolicTraits.contains(.traitItalic)) ?? false
+                text.addAttribute(.font, value: style.font(italic: italic), range: sub)
+            }
+        }
+        var typing = tv.typingAttributes
+        let typingItalic = ((typing[.font] as? UIFont)?.fontDescriptor.symbolicTraits.contains(.traitItalic)) ?? false
+        typing[.font] = style.font(italic: typingItalic)
+        guard touched, text.length > 0 else {
+            tv.typingAttributes = typing
+            return
         }
         apply(text, to: tv, selection: range)
+        tv.typingAttributes = typing
     }
     
     // MARK: - Quote / Indent
@@ -448,7 +538,20 @@ final class RichTextFormatter {
         
         let offset = tv.contentOffset
         tv.textStorage.setAttributedString(ms)
-        tv.selectedRange = NSRange(location: max(0, min(sel.location, ms.length)), length: 0)
+        // Come in Note: il cursore resta sul testo (non finisce davanti al
+        // marcatore appena aggiunto) e una selezione resta selezionata.
+        let delta = ms.length - fullLen
+        let firstLoc = paragraphs[0].location
+        if sel.length > 0 {
+            let loc = max(0, min(firstLoc, ms.length))
+            let end = max(loc, min(sel.location + sel.length + delta, ms.length))
+            tv.selectedRange = NSRange(location: loc, length: end - loc)
+        } else {
+            let shifted = sel.location + (paragraphs.count == 1 ? delta : 0)
+            let lineStart = firstLoc + (shouldRemove ? 0 : prefixLength(kind: kind, number: 1))
+            let loc = max(min(shifted, ms.length), min(lineStart, ms.length), 0)
+            tv.selectedRange = NSRange(location: loc, length: 0)
+        }
         restoreScroll(offset, in: tv)
     }
     

@@ -19,6 +19,7 @@ struct NoteDetailView: View {
     @Environment(\.modelContext) private var modelContext
     @Environment(\.dismiss)      private var dismiss
     @Environment(\.colorScheme)  private var colorScheme
+    @Environment(\.scenePhase)   private var scenePhase
     
     // MARK: - Dynamic theme (same as LoginView)
     
@@ -48,6 +49,8 @@ struct NoteDetailView: View {
     @State private var showVisibilityLockedAlert = false
     @State private var selectedVisibilityScope = KBVisibilityScope.family
     @State private var selectedVisibilityMemberIds: Set<String> = []
+    /// Salvataggio automatico dopo una pausa di scrittura, come in Note.
+    @State private var autosaveTask: Task<Void, Never>? = nil
 
     /// Store per il bridge RichTextView ↔ toolbar Mac Catalyst
     @StateObject private var richTextStore = NoteRichTextStore()
@@ -90,7 +93,9 @@ struct NoteDetailView: View {
                 //    quando la nota viene letta da SwiftData (in `onAppear` e sui
                 //    refresh remoti). Marcarla "modificata" lì dentro faceva
                 //    risalvare — e risincronizzare — ogni nota solo per averla aperta.
-                .onChange(of: titleText) { if titleText != loadedTitle { isDirty = true } }
+                .onChange(of: titleText) {
+                    if titleText != loadedTitle { isDirty = true; scheduleAutosave() }
+                }
                 
                 // ── Corpo ─────────────────────────────────────────────────────
                 // ✅ La UITextView gestisce lo scroll internamente tramite contentInset.
@@ -101,7 +106,10 @@ struct NoteDetailView: View {
                              store: richTextStore,
                              // La serializzazione HTML è debounced: il flag "modificato"
                              // arriva comunque subito, al primo tasto.
-                             onEdit: { if !isDirty { isDirty = true } })
+                             onEdit: {
+                                 if !isDirty { isDirty = true }
+                                 scheduleAutosave()
+                             })
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
                 .padding(.top, 12)
                 .ignoresSafeArea(.keyboard)
@@ -146,7 +154,16 @@ struct NoteDetailView: View {
         }
         .onDisappear {
             isViewActive = false
+            autosaveTask?.cancel()
             handleDisappear()
+        }
+        // L'app va in secondo piano (o viene chiusa dal multitasking): si salva
+        // subito, senza aspettare l'uscita dalla nota.
+        .onChange(of: scenePhase) { _, phase in
+            if phase != .active, isViewActive, isDirty {
+                autosaveTask?.cancel()
+                commitSave()
+            }
         }
         // Handoff: la nota passa col suo id e l'altro dispositivo la apre;
         // il testo è quello già salvato e sincronizzato.
@@ -183,15 +200,18 @@ struct NoteDetailView: View {
                     //    viene valutato a ogni ricalcolo del body.
                     .disabled(isNoteEmpty)
 
-                    if isDirty {
+                    // Come «Fine» in Note: c'è mentre si scrive (anche con le
+                    // modifiche già salvate in automatico) e chiude la tastiera.
+                    if isDirty || richTextStore.isEditingBody {
                         Button { saveAndDismiss() } label: {
                             Image(systemName: "checkmark").font(.headline)
                         }
                         .buttonStyle(.plain)
+                        .accessibilityLabel(Text("Fatto"))
                         .transition(.opacity)
                     }
                 }
-                .animation(.easeInOut(duration: 0.15), value: isDirty)
+                .animation(.easeInOut(duration: 0.15), value: isDirty || richTextStore.isEditingBody)
             }
         }
         .sheet(item: $shareItem) { item in
@@ -326,8 +346,20 @@ struct NoteDetailView: View {
     }
 
     private func saveAndDismiss() {
+        autosaveTask?.cancel()
         commitSave()
         hideKeyboard()
+    }
+
+    /// Salva dopo 4 secondi senza modifiche. Non a ogni tasto: ogni salvataggio
+    /// cifra la nota e la sincronizza.
+    private func scheduleAutosave() {
+        autosaveTask?.cancel()
+        autosaveTask = Task { @MainActor in
+            try? await Task.sleep(nanoseconds: 4_000_000_000)
+            guard !Task.isCancelled, isViewActive, isDirty else { return }
+            commitSave()
+        }
     }
 
     // MARK: - Save
@@ -478,26 +510,31 @@ private struct MacNoteFormattingBar: View {
                 .kerning(0.7)
 
             HStack(spacing: 8) {
-                styleCard("T", "Intestazione", .bold,     22) { store.execute(.heading);    showStylePanel = false }
-                styleCard("T", "Sottoint.",    .semibold, 17) { store.execute(.subheading); showStylePanel = false }
-                styleCard("T", "Corpo",        .regular,  14) { store.execute(.body);       showStylePanel = false }
+                styleCard("T", "Titolo",       .bold,     24, .title)      { store.execute(.title);      showStylePanel = false }
+                styleCard("T", "Intestazione", .bold,     20, .heading)    { store.execute(.heading);    showStylePanel = false }
+                styleCard("T", "Sottotitolo",  .bold,     16, .subheading) { store.execute(.subheading); showStylePanel = false }
+                styleCard("T", "Corpo",        .regular,  14, .body)       { store.execute(.body);       showStylePanel = false }
             }
         }
         .padding(14)
-        .frame(width: 300)
+        .frame(width: 380)
     }
 
-    private func styleCard(_ preview: String, _ label: String,
+    private func styleCard(_ preview: String, _ label: LocalizedStringKey,
                            _ weight: Font.Weight, _ size: CGFloat,
+                           _ style: NoteBlockStyle,
                            action: @escaping () -> Void) -> some View {
-        Button(action: action) {
+        let on = model.blockStyle == style
+        return Button(action: action) {
             VStack(spacing: 2) {
-                Text(preview).font(.system(size: size, weight: weight)).foregroundStyle(Color.primary)
+                Text(verbatim: preview).font(.system(size: size, weight: weight))
+                    .foregroundStyle(on ? Color.accentColor : Color.primary)
                 Text(label).font(.system(size: 10)).foregroundStyle(.secondary).lineLimit(1).minimumScaleFactor(0.7)
             }
             .frame(maxWidth: .infinity)
             .padding(.vertical, 8)
-            .background(RoundedRectangle(cornerRadius: 10, style: .continuous).fill(Color.primary.opacity(0.055)))
+            .background(RoundedRectangle(cornerRadius: 10, style: .continuous)
+                .fill(on ? Color.accentColor.opacity(0.13) : Color.primary.opacity(0.055)))
             .overlay(RoundedRectangle(cornerRadius: 10, style: .continuous).strokeBorder(Color.primary.opacity(0.07), lineWidth: 0.5))
         }
         .buttonStyle(.plain)

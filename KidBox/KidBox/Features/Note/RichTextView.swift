@@ -171,6 +171,15 @@ struct RichTextView: UIViewRepresentable {
     }
     
     func makeCoordinator() -> Coordinator { Coordinator(self) }
+
+    /// Uscendo dall'editor il pannello Formato non deve sopravvivere.
+    static func dismantleUIView(_ uiView: UITextView, coordinator: Coordinator) {
+        (uiView.inputAccessoryView as? RichTextAccessoryView)?.collapseForEndEditing()
+        // Fuori dal ciclo di aggiornamento della view che sta smontando l'editor.
+        if let store = coordinator.store {
+            DispatchQueue.main.async { if store.isEditingBody { store.isEditingBody = false } }
+        }
+    }
     
     // MARK: - Coordinator
     
@@ -215,6 +224,7 @@ struct RichTextView: UIViewRepresentable {
         // MARK: - Editing lifecycle
 
         func textViewDidBeginEditing(_ textView: UITextView) {
+            if store?.isEditingBody == false { store?.isEditingBody = true }
             guard isShowingPlaceholder else { return }
             isShowingPlaceholder = false
             textView.text = ""
@@ -224,6 +234,10 @@ struct RichTextView: UIViewRepresentable {
         }
 
         func textViewDidEndEditing(_ textView: UITextView) {
+            // Salvataggio, tastiera chiusa o uscita: il pannello Formato se ne va
+            // con la tastiera e al prossimo tocco torna la tastiera, non lui.
+            (textView.inputAccessoryView as? RichTextAccessoryView)?.collapseForEndEditing()
+            if store?.isEditingBody == true { store?.isEditingBody = false }
             flushHTML(from: textView)
             if textView.attributedText.string.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty,
                !parent.placeholder.isEmpty {
@@ -252,6 +266,10 @@ struct RichTextView: UIViewRepresentable {
             parent.onEdit?()
             refreshToolbars(in: textView)
             scheduleHTMLSync(from: textView)
+            // Le modifiche fatte da noi (Invio nelle liste, stili, incolla)
+            // rimettono lo scroll dov'era: se la riga nuova è finita sotto la
+            // tastiera, la riportiamo in vista come fa UIKit con la digitazione.
+            DispatchQueue.main.async { [weak self] in self?.scrollCaretIntoViewIfNeeded() }
         }
 
         // MARK: - Rinumerazione liste
@@ -430,6 +448,23 @@ struct RichTextView: UIViewRepresentable {
                 }
                 insertPlainContinuation(tv, prefix: "\(curNum + 1). ", paragraphRange: para)
                 return false
+            }
+
+            // --- Titolo / intestazione / sottotitolo ---
+            // Come in Note: Invio alla fine di un titolo fa tornare al Corpo.
+            // A metà riga invece lo divide e le due parti restano titolo.
+            let lineEnd = para.location + (line as NSString).length
+            if range.length == 0, loc == lineEnd, !trimmed.isEmpty, full.length > 0 {
+                let probe = max(para.location, min(lineEnd - 1, full.length - 1))
+                if let f = full.attribute(.font, at: probe, effectiveRange: nil) as? UIFont,
+                   NoteBlockStyle.classify(pointSize: f.pointSize, base: parent.baseFont.pointSize) != .body {
+                    var nlAttrs = full.attributes(at: probe, effectiveRange: nil)
+                    nlAttrs[.strikethroughStyle] = nil
+                    nlAttrs[.underlineStyle] = nil
+                    insertAtCaret(tv, attributed: NSAttributedString(string: "\n", attributes: nlAttrs))
+                    tv.typingAttributes = NSAttributedString.defaultTypingAttributes(font: parent.baseFont)
+                    return false
+                }
             }
             
             return true
@@ -679,7 +714,7 @@ struct RichTextView: UIViewRepresentable {
         /// sta scorrendo a mano, non tocchiamo il contentOffset. Prima uno
         /// `scrollRangeToVisible` incondizionato (ritardato) riportava la nota sul
         /// cursore mentre l'utente stava scrollando, sembrando uno scroll bloccato.
-        private func scrollCaretIntoViewIfNeeded() {
+        fileprivate func scrollCaretIntoViewIfNeeded() {
             guard let tv = observedTextView,
                   tv.isFirstResponder,
                   !tv.isDragging, !tv.isDecelerating,
@@ -749,9 +784,10 @@ extension NSAttributedString {
             color: #1A1A1A;
             line-height: 1.45;
           }
-          h1 { font-size: \(Int(fallbackFont.pointSize * 1.9))px; font-weight: bold; }
-          h2 { font-size: \(Int(fallbackFont.pointSize * 1.45))px; font-weight: bold; }
-          h3 { font-size: \(Int(fallbackFont.pointSize * 1.2))px; font-weight: 600; }
+          h1, h2, h3 { margin: 0; font-weight: bold; }
+          h1 { font-size: \(Int(NoteBlockStyle.title.pointSize(base: fallbackFont.pointSize)))px; }
+          h2 { font-size: \(Int(NoteBlockStyle.heading.pointSize(base: fallbackFont.pointSize)))px; }
+          h3 { font-size: \(Int(NoteBlockStyle.subheading.pointSize(base: fallbackFont.pointSize)))px; }
         </style>
         </head><body>\(trimmed)</body></html>
         """
@@ -886,6 +922,7 @@ extension NSAttributedString {
         // così che Android (HtmlCompat.fromHtml) possa renderizzarlo senza
         // mostrare il CSS come testo. I tag base (b/i/u/p/br/ul/li/span style…)
         // rimangono, così il rendering è equivalente anche su iOS.
-        return NoteHtmlSanitizer.sanitizeCrossPlatform(raw)
+        return NoteHtmlSanitizer.sanitizeCrossPlatform(
+            NoteHtmlSanitizer.promoteHeadings(raw, baseSize: NoteBlockStyle.baseSize))
     }
 }

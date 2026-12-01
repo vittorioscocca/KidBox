@@ -111,6 +111,51 @@ enum NoteHtmlSanitizer {
         source.range(of: pattern, options: options)
     }
 
+    // MARK: - Titoli: dal CSS di Cocoa a <h1>/<h2>/<h3>
+
+    /// `NSAttributedString` scrive la dimensione di un paragrafo solo nel
+    /// blocco `<style>` (`p.p1 {… font: 28.0px …}`), che `sanitizeCrossPlatform`
+    /// toglie: un Titolo salvato tornava Corpo in grassetto. Prima di sanificare
+    /// i paragrafi grandi diventano `<h1>/<h2>/<h3>` — tag che `fromHTML`, la
+    /// web app e `HtmlCompat` di Android già leggono come titoli. Il resto
+    /// dell'HTML non cambia.
+    static func promoteHeadings(_ html: String, baseSize: CGFloat) -> String {
+        guard html.contains("<style"),
+              let cssRe = try? NSRegularExpression(pattern: #"p\.(p\d+)\s*\{([^}]*)\}"#),
+              let sizeRe = try? NSRegularExpression(pattern: #"font(?:-size)?\s*:\s*(?:[a-z-]+\s+)*?([0-9.]+)px"#),
+              let pRe = try? NSRegularExpression(pattern: #"<p class="(p\d+)"[^>]*>([\s\S]*?)</p>"#)
+        else { return html }
+
+        let ns = html as NSString
+        var levelByClass: [String: Int] = [:]
+        for m in cssRe.matches(in: html, range: NSRange(location: 0, length: ns.length)) {
+            let cls  = ns.substring(with: m.range(at: 1))
+            let body = ns.substring(with: m.range(at: 2))
+            let bns  = body as NSString
+            guard let sm = sizeRe.firstMatch(in: body, range: NSRange(location: 0, length: bns.length)),
+                  let size = Double(bns.substring(with: sm.range(at: 1))) else { continue }
+            switch NoteBlockStyle.classify(pointSize: CGFloat(size), base: baseSize) {
+            case .title:      levelByClass[cls] = 1
+            case .heading:    levelByClass[cls] = 2
+            case .subheading: levelByClass[cls] = 3
+            case .body:       break
+            }
+        }
+        guard !levelByClass.isEmpty else { return html }
+
+        let out = NSMutableString(string: html)
+        for m in pRe.matches(in: html, range: NSRange(location: 0, length: ns.length)).reversed() {
+            let cls = ns.substring(with: m.range(at: 1))
+            guard let level = levelByClass[cls] else { continue }
+            let inner = ns.substring(with: m.range(at: 2))
+            // Righe vuote a dimensione di titolo: restano paragrafi.
+            let text = inner.replacingOccurrences(of: "<[^>]+>", with: "", options: .regularExpression)
+            guard !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else { continue }
+            out.replaceCharacters(in: m.range, with: "<h\(level)>\(inner)</h\(level)>")
+        }
+        return out as String
+    }
+
     // MARK: - HTML → testo semplice
     //
     // ⚠️ Volutamente NON usa `NSAttributedString(data:options:)` con

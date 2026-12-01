@@ -5,7 +5,7 @@
 //  Contiene tutta la UI della toolbar:
 //    • LiquidPressStyle      – stile bottone spring
 //    • NoteLiquidBarView     – barra 44pt fissa (vive in inputAccessoryView)
-//    • NoteLiquidPanelView   – pannello stili flottante (aggiunto sulla window)
+//    • NoteLiquidPanelView   – pannello «Formato» (prende il posto della tastiera)
 //
 
 import SwiftUI
@@ -40,9 +40,13 @@ struct NoteLiquidBarView: View {
                 HStack(spacing: 2) {
                     // Inline
                     icon("bold",          on: model.isBold)          { onCommand(.bold) }
+                        .accessibilityLabel(Text("Grassetto"))
                     icon("italic",        on: model.isItalic)        { onCommand(.italic) }
+                        .accessibilityLabel(Text("Corsivo"))
                     icon("underline",     on: model.isUnderline)     { onCommand(.underline) }
+                        .accessibilityLabel(Text("Sottolineato"))
                     icon("strikethrough", on: model.isStrikethrough) { onCommand(.strikethrough) }
+                        .accessibilityLabel(Text("Barrato"))
                     sep()
                     // Liste (mutuamente esclusive)
                     icon("list.bullet",
@@ -71,6 +75,7 @@ struct NoteLiquidBarView: View {
                     .frame(width: btnSize, height: btnSize)
             }
             .buttonStyle(LiquidPressStyle())
+            .accessibilityLabel(Text("Chiudi tastiera"))
             .padding(.trailing, 6)
         }
         .frame(height: 44)
@@ -98,6 +103,7 @@ struct NoteLiquidBarView: View {
                 }
         }
         .buttonStyle(LiquidPressStyle())
+        .accessibilityLabel(Text("Formato"))
         .padding(.horizontal, 2)
     }
     
@@ -127,83 +133,141 @@ struct NoteLiquidBarView: View {
     }
 }
 
-// MARK: - NoteLiquidPanelView  (flottante sulla window, sopra la tastiera)
+// MARK: - NoteLiquidPanelView  (pannello «Formato» al posto della tastiera)
 
+/// Come il pannello Aa di Note: stili di paragrafo in cima, poi grassetto /
+/// corsivo / sottolineato / barrato, poi elenchi e rientro. Prende il posto
+/// della tastiera (vedi `RichTextFormatInputView`); la ✕ riporta la tastiera.
 struct NoteLiquidPanelView: View {
     @ObservedObject var model: RichTextToolbarModel
     let onCommand: (RichTextCommand) -> Void
-    
+    let onClose: () -> Void
+
     var body: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            
-            // Header
+        VStack(alignment: .leading, spacing: 12) {
             HStack {
-                Text("Stile testo")
-                    .font(.system(size: 11, weight: .semibold))
-                    .foregroundStyle(.tertiary)
-                    .textCase(.uppercase)
-                    .kerning(0.7)
+                Text("Formato")
+                    .font(.system(size: 17, weight: .semibold))
                 Spacer()
-                Button { model.isExpanded = false } label: {
+                Button(action: onClose) {
                     Image(systemName: "xmark.circle.fill")
-                        .font(.system(size: 19))
+                        .font(.system(size: 24))
                         .symbolRenderingMode(.hierarchical)
                         .foregroundStyle(.secondary)
                 }
                 .buttonStyle(.plain)
+                .accessibilityLabel(Text("Chiudi"))
             }
-            
-            // Card stili
-            HStack(spacing: 8) {
-                styleCard("T", "Intestazione", .bold,     22) { onCommand(.heading) }
-                styleCard("T", "Sottoint.",    .semibold, 17) { onCommand(.subheading) }
-                styleCard("T", "Corpo",        .regular,  14) { onCommand(.body) }
+
+            ScrollView(.horizontal, showsIndicators: false) {
+                HStack(spacing: 8) {
+                    styleChip(.title)      { Text("Titolo").font(.system(size: 20, weight: .bold)) }
+                    styleChip(.heading)    { Text("Intestazione").font(.system(size: 17, weight: .bold)) }
+                    styleChip(.subheading) { Text("Sottotitolo").font(.system(size: 15, weight: .bold)) }
+                    styleChip(.body)       { Text("Corpo").font(.system(size: 15)) }
+                }
+            }
+
+            HStack(spacing: 10) {
+                group {
+                    toggle(on: model.isBold, label: Text("Grassetto")) {
+                        Text(verbatim: "B").font(.system(size: 18, weight: .bold))
+                    } action: { onCommand(.bold) }
+                    toggle(on: model.isItalic, label: Text("Corsivo")) {
+                        Text(verbatim: "I").font(.system(size: 18).italic())
+                    } action: { onCommand(.italic) }
+                    toggle(on: model.isUnderline, label: Text("Sottolineato")) {
+                        Text(verbatim: "U").font(.system(size: 18)).underline()
+                    } action: { onCommand(.underline) }
+                    toggle(on: model.isStrikethrough, label: Text("Barrato")) {
+                        Text(verbatim: "S").font(.system(size: 18)).strikethrough()
+                    } action: { onCommand(.strikethrough) }
+                }
+            }
+
+            HStack(spacing: 10) {
+                group {
+                    toggle(on: model.activeList == .bullet, label: Text("Elenco puntato")) {
+                        Image(systemName: "list.bullet")
+                    } action: { onCommand(.bullet) }
+                    toggle(on: model.activeList == .number, label: Text("Elenco numerato")) {
+                        Image(systemName: "list.number")
+                    } action: { onCommand(.number) }
+                    toggle(on: model.activeList == .checklist, label: Text("Checklist")) {
+                        Image(systemName: "checklist")
+                    } action: { onCommand(.checklist) }
+                }
+                group {
+                    toggle(on: false, label: Text("Riduci rientro")) {
+                        Image(systemName: "decrease.indent")
+                    } action: { onCommand(.indentLess) }
+                    toggle(on: false, label: Text("Aumenta rientro")) {
+                        Image(systemName: "increase.indent")
+                    } action: { onCommand(.indentMore) }
+                }
             }
         }
-        .padding(12)
-        .background {
-            RoundedRectangle(cornerRadius: 16, style: .continuous)
-                .fill(.regularMaterial)
-        }
-        .overlay {
-            RoundedRectangle(cornerRadius: 16, style: .continuous)
-                .strokeBorder(
-                    LinearGradient(
-                        colors: [.white.opacity(0.30), Color.primary.opacity(0.06)],
-                        startPoint: .topLeading,
-                        endPoint: .bottomTrailing
-                    ),
-                    lineWidth: 0.5
-                )
-        }
-        .shadow(color: .black.opacity(0.13), radius: 16, x: 0, y: 4)
+        .padding(.horizontal, 16)
+        .padding(.top, 14)
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
     }
-    
-    private func styleCard(_ preview: String, _ label: String,
-                           _ weight: Font.Weight, _ size: CGFloat,
-                           action: @escaping () -> Void) -> some View {
-        Button(action: action) {
-            VStack(spacing: 2) {
-                Text(preview)
-                    .font(.system(size: size, weight: weight))
-                    .foregroundStyle(Color.primary)
-                Text(label)
-                    .font(.system(size: 10))
-                    .foregroundStyle(.secondary)
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.7)
-            }
-            .frame(maxWidth: .infinity)
-            .padding(.vertical, 8)
-            .background {
-                RoundedRectangle(cornerRadius: 10, style: .continuous)
-                    .fill(Color.primary.opacity(0.055))
-            }
-            .overlay {
-                RoundedRectangle(cornerRadius: 10, style: .continuous)
-                    .strokeBorder(Color.primary.opacity(0.07), lineWidth: 0.5)
-            }
+
+    // MARK: Helpers
+
+    private func styleChip<L: View>(_ style: NoteBlockStyle,
+                                    @ViewBuilder label: () -> L) -> some View {
+        let on = model.blockStyle == style
+        return Button { onCommand(command(for: style)) } label: {
+            label()
+                .foregroundStyle(on ? Color.accentColor : Color.primary)
+                .lineLimit(1)
+                .padding(.horizontal, 14)
+                .frame(height: 44)
+                .background {
+                    RoundedRectangle(cornerRadius: 10, style: .continuous)
+                        .fill(on ? Color.accentColor.opacity(0.15) : Color.primary.opacity(0.06))
+                }
         }
         .buttonStyle(LiquidPressStyle())
+        .accessibilityAddTraits(on ? .isSelected : [])
+    }
+
+    private func command(for style: NoteBlockStyle) -> RichTextCommand {
+        switch style {
+        case .title:      return .title
+        case .heading:    return .heading
+        case .subheading: return .subheading
+        case .body:       return .body
+        }
+    }
+
+    private func group<C: View>(@ViewBuilder _ content: () -> C) -> some View {
+        HStack(spacing: 0) { content() }
+            .background {
+                RoundedRectangle(cornerRadius: 10, style: .continuous)
+                    .fill(Color.primary.opacity(0.06))
+            }
+    }
+
+    private func toggle<L: View>(on: Bool, label: Text,
+                                 @ViewBuilder content: () -> L,
+                                 action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            content()
+                .font(.system(size: 17, weight: .medium))
+                .foregroundStyle(on ? Color.accentColor : Color.primary)
+                .frame(maxWidth: .infinity)
+                .frame(height: 42)
+                .background {
+                    if on {
+                        RoundedRectangle(cornerRadius: 10, style: .continuous)
+                            .fill(Color.accentColor.opacity(0.15))
+                    }
+                }
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(LiquidPressStyle())
+        .accessibilityLabel(label)
+        .accessibilityAddTraits(on ? .isSelected : [])
     }
 }
