@@ -50,7 +50,7 @@
 // Disegno e numeri in internal/notizie.md.
 // ─────────────────────────────────────────────────────────────────────────────
 
-const admin = require("firebase-admin");
+const {getFirestore, FieldValue, Timestamp} = require("firebase-admin/firestore");
 const crypto = require("node:crypto");
 const {onCall, HttpsError} = require("firebase-functions/v2/https");
 const {onDocumentCreated} = require("firebase-functions/v2/firestore");
@@ -151,7 +151,7 @@ async function loadNewsConfig() {
   if (configCache.cfg && now - configCache.at < CONFIG_TTL_MS) return configCache.cfg;
   const cfg = {...DEFAULTS};
   try {
-    const snap = await admin.firestore().collection("config").doc("news").get();
+    const snap = await getFirestore().collection("config").doc("news").get();
     const d = snap.exists ? snap.data() || {} : {};
     if (d.enabled === false) cfg.enabled = false;
     for (const [key, [min, max]] of Object.entries(BOUNDS)) {
@@ -353,7 +353,7 @@ function millis(t) {
  * @return {object}
  */
 function build(deps) {
-  const db = () => admin.firestore();
+  const db = () => getFirestore();
 
   /**
    * Il cancello comune alle due callable: login, famiglia, piano, interruttore.
@@ -398,7 +398,7 @@ function build(deps) {
     const used = await db().runTransaction(async (tx) => {
       const snap = await tx.get(ref);
       if (snap.exists) return snap.data();
-      tx.set(ref, {dateKey, seen: false, at: admin.firestore.FieldValue.serverTimestamp()});
+      tx.set(ref, {dateKey, seen: false, at: FieldValue.serverTimestamp()});
       return null;
     });
     if (!used || used.dateKey === dateKey) return "open";
@@ -442,7 +442,7 @@ function build(deps) {
    * @return {Promise<void>}
    */
   async function recordSpend(dateKey, kind, costUsd, searches) {
-    const inc = admin.firestore.FieldValue.increment;
+    const inc = FieldValue.increment;
     const monthKey = new Date().toLocaleDateString("sv-SE", {timeZone: "Europe/Rome"}).slice(0, 7);
     await Promise.all([
       db().collection(USAGE).doc(dateKey).set({
@@ -452,14 +452,14 @@ function build(deps) {
         // Mappa annidata e non «byKind.x»: con set+merge il punto crea un campo
         // che si chiama davvero «byKind.x» (la trappola del contatore storage).
         byKind: {[kind]: inc(costUsd)},
-        updatedAt: admin.firestore.FieldValue.serverTimestamp(),
+        updatedAt: FieldValue.serverTimestamp(),
       }, {merge: true}),
       db().collection("ai_costs").doc(monthKey).set({
         calls: inc(1),
         costUsd: inc(costUsd),
         newsCostUsd: inc(costUsd),
         newsSearches: inc(searches),
-        updatedAt: admin.firestore.FieldValue.serverTimestamp(),
+        updatedAt: FieldValue.serverTimestamp(),
       }, {merge: true}),
     ]).catch((e) => logger.warn("news: registrazione spesa fallita", {error: e.message}));
   }
@@ -503,7 +503,7 @@ function build(deps) {
         if (attempts >= MAX_ATTEMPTS) return false;
         if (Date.now() - (millis(snap.get("failedAt")) || 0) < RETRY_AFTER_MS) return false;
       }
-      const now = admin.firestore.FieldValue.serverTimestamp();
+      const now = FieldValue.serverTimestamp();
       tx.set(ref, {
         status: "queued",
         queuedAt: now,
@@ -516,13 +516,13 @@ function build(deps) {
         place: scope.place,
         attempts,
         readers: snap.exists ? snap.get("readers") || 0 : 0,
-        expireAt: admin.firestore.Timestamp.fromMillis(Date.now() + 120 * DAY_MS),
+        expireAt: Timestamp.fromMillis(Date.now() + 120 * DAY_MS),
       }, {merge: true});
       tx.set(db().collection(JOBS).doc(`${editionId}_${attempts + 1}`), {
         editionId,
         reason,
         createdAt: now,
-        expireAt: admin.firestore.Timestamp.fromMillis(Date.now() + 7 * DAY_MS),
+        expireAt: Timestamp.fromMillis(Date.now() + 7 * DAY_MS),
       });
       return true;
     });
@@ -609,8 +609,8 @@ function build(deps) {
           priceUsd: t.edition.priceUsd || 0,
           status: "pending",
           uid,
-          at: admin.firestore.FieldValue.serverTimestamp(),
-          expireAt: admin.firestore.Timestamp.fromMillis(Date.now() + 40 * DAY_MS),
+          at: FieldValue.serverTimestamp(),
+          expireAt: Timestamp.fromMillis(Date.now() + 40 * DAY_MS),
         });
         claimed.push(t);
       } catch (e) {
@@ -631,14 +631,14 @@ function build(deps) {
         throw e;
       }
       const batch = db().batch();
-      const now = admin.firestore.FieldValue.serverTimestamp();
+      const now = FieldValue.serverTimestamp();
       // `lastReadAt` fa preparare la zona ogni mattina (prepareNewsEditions):
       // né chi ha un uso solo né gli account di test devono tenerla accesa.
       const keepsZoneAlive = quota.period !== "trial" && !(await isInternalUser(uid));
       for (const t of claimed) {
         batch.update(t.ref, {status: "paid"});
         batch.update(db().collection(EDITIONS).doc(t.edition.id), {
-          readers: admin.firestore.FieldValue.increment(1),
+          readers: FieldValue.increment(1),
           ...(keepsZoneAlive ? {lastReadAt: now} : {}),
         });
       }
@@ -933,8 +933,8 @@ function build(deps) {
           if (!snap.exists || snap.get("status") !== "queued") return null;
           tx.update(ref, {
             status: "generating",
-            startedAt: admin.firestore.FieldValue.serverTimestamp(),
-            attempts: admin.firestore.FieldValue.increment(1),
+            startedAt: FieldValue.serverTimestamp(),
+            attempts: FieldValue.increment(1),
           });
           return snap.data();
         });
@@ -945,8 +945,8 @@ function build(deps) {
           await ref.update({
             ...result,
             status: "ready",
-            generatedAt: admin.firestore.FieldValue.serverTimestamp(),
-            error: admin.firestore.FieldValue.delete(),
+            generatedAt: FieldValue.serverTimestamp(),
+            error: FieldValue.delete(),
           });
           await recordSpend(ed.dateKey, ed.scope, result.costUsd, result.searches);
           logger.info("news: edizione pronta", {
@@ -957,7 +957,7 @@ function build(deps) {
           logger.error("news: generazione fallita", {editionId, error: e.message});
           await ref.update({
             status: "failed",
-            failedAt: admin.firestore.FieldValue.serverTimestamp(),
+            failedAt: FieldValue.serverTimestamp(),
             error: String(e.message || e).slice(0, 300),
           }).catch(() => {});
           // Una generazione fallita dopo le ricerche le ha pagate lo stesso.
@@ -1056,7 +1056,7 @@ function build(deps) {
           familyId,
           uid,
           briefHash,
-          generatedAt: admin.firestore.FieldValue.serverTimestamp(),
+          generatedAt: FieldValue.serverTimestamp(),
         });
         logger.info("news: offerte pronte", {
           uid, familyId, offers: offers.length, dropped: dropped.map((x) => x.reason), costUsd: costUsd.toFixed(4),
@@ -1078,7 +1078,7 @@ function build(deps) {
         const cfg = await loadNewsConfig();
         if (!cfg.enabled) return;
         if (!(await aiEnabled())) return;
-        const cutoff = admin.firestore.Timestamp.fromMillis(Date.now() - DAY_MS);
+        const cutoff = Timestamp.fromMillis(Date.now() - DAY_MS);
         const snap = await db().collection(EDITIONS).where("lastReadAt", ">=", cutoff).get();
         const scopes = new Map();
         for (const doc of snap.docs) {

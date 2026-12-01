@@ -31,7 +31,7 @@ const tls = require("tls");
 const {onCall, onRequest, HttpsError} = require("firebase-functions/v2/https");
 const {defineSecret} = require("firebase-functions/params");
 const logger = require("firebase-functions/logger");
-const admin = require("firebase-admin");
+const {getFirestore, FieldValue, Timestamp} = require("firebase-admin/firestore");
 
 /**
  * Application id della skill (`amzn1.ask.skill.…`), dalla console Amazon.
@@ -648,7 +648,7 @@ function isActiveMemberData(data) {
  * @return {Promise<boolean>}
  */
 async function isActiveMemberOrOwner(familyId, uid) {
-  const familyRef = admin.firestore().collection("families").doc(familyId);
+  const familyRef = getFirestore().collection("families").doc(familyId);
   const memberSnap = await familyRef.collection("members").doc(uid).get();
   if (isActiveMemberData(memberSnap.exists ? memberSnap.data() : null)) return true;
   const familySnap = await familyRef.get();
@@ -670,7 +670,7 @@ async function isActiveMemberOrOwner(familyId, uid) {
  * @return {Promise<{uid: string, familyId: string}|null>}
  */
 async function resolveLink(alexaUserId) {
-  const ref = admin.firestore().collection("alexaLinks").doc(linkKey(alexaUserId));
+  const ref = getFirestore().collection("alexaLinks").doc(linkKey(alexaUserId));
   const snap = await ref.get();
   if (!snap.exists) return null;
   const data = snap.data();
@@ -698,7 +698,7 @@ async function resolveLink(alexaUserId) {
  */
 async function resolveVoiceUid(personId, familyId) {
   if (!personId) return null;
-  const snap = await admin.firestore().collection("alexaPersonLinks").doc(linkKey(personId)).get();
+  const snap = await getFirestore().collection("alexaPersonLinks").doc(linkKey(personId)).get();
   if (!snap.exists) return null;
   const data = snap.data();
   // Il vincolo sulla famiglia non è formale: senza, una voce registrata in
@@ -724,7 +724,7 @@ async function resolveVoiceUid(personId, familyId) {
  * @return {Promise<boolean>} true se il tentativo va rifiutato a priori.
  */
 async function isRateLimited(alexaUserId) {
-  const ref = admin.firestore().collection("alexaLinkAttempts").doc(linkKey(alexaUserId));
+  const ref = getFirestore().collection("alexaLinkAttempts").doc(linkKey(alexaUserId));
   const snap = await ref.get();
   const now = Date.now();
   const data = snap.exists ? snap.data() : null;
@@ -742,16 +742,16 @@ async function isRateLimited(alexaUserId) {
  * @return {Promise<void>}
  */
 async function recordFailedAttempt(alexaUserId) {
-  const ref = admin.firestore().collection("alexaLinkAttempts").doc(linkKey(alexaUserId));
+  const ref = getFirestore().collection("alexaLinkAttempts").doc(linkKey(alexaUserId));
   const now = Date.now();
-  await admin.firestore().runTransaction(async (tx) => {
+  await getFirestore().runTransaction(async (tx) => {
     const snap = await tx.get(ref);
     const data = snap.exists ? snap.data() : null;
     const windowStart = data?.windowStart?.toMillis ? data.windowStart.toMillis() : 0;
     if (data && now - windowStart < PAIRING_ATTEMPT_WINDOW_MS) {
       tx.update(ref, {count: (data.count || 0) + 1});
     } else {
-      tx.set(ref, {count: 1, windowStart: admin.firestore.Timestamp.fromMillis(now)});
+      tx.set(ref, {count: 1, windowStart: Timestamp.fromMillis(now)});
     }
   });
 }
@@ -764,7 +764,7 @@ async function recordFailedAttempt(alexaUserId) {
  * @return {Promise<boolean>} true se il codice era valido.
  */
 async function consumePairingCode(alexaUserId, code, personId = null) {
-  const db = admin.firestore();
+  const db = getFirestore();
   const pairingRef = db.collection("alexaPairings").doc(code);
   const linkRef = db.collection("alexaLinks").doc(linkKey(alexaUserId));
 
@@ -784,7 +784,7 @@ async function consumePairingCode(alexaUserId, code, personId = null) {
       tx.set(db.collection("alexaPersonLinks").doc(linkKey(personId)), {
         uid: data.uid,
         familyId: data.familyId,
-        createdAt: admin.firestore.FieldValue.serverTimestamp(),
+        createdAt: FieldValue.serverTimestamp(),
       });
     }
 
@@ -792,12 +792,12 @@ async function consumePairingCode(alexaUserId, code, personId = null) {
       alexaUserId,
       uid: data.uid,
       familyId: data.familyId,
-      createdAt: admin.firestore.FieldValue.serverTimestamp(),
-      lastUsedAt: admin.firestore.FieldValue.serverTimestamp(),
+      createdAt: FieldValue.serverTimestamp(),
+      lastUsedAt: FieldValue.serverTimestamp(),
     });
     // Il codice si brucia all'uso: resta come traccia (chi/quando) finché non
     // lo raccoglie la pulizia, ma non è più spendibile.
-    tx.update(pairingRef, {usedAt: admin.firestore.FieldValue.serverTimestamp(), usedByAlexa: linkKey(alexaUserId)});
+    tx.update(pairingRef, {usedAt: FieldValue.serverTimestamp(), usedByAlexa: linkKey(alexaUserId)});
     return true;
   });
 }
@@ -816,7 +816,7 @@ async function consumePairingCode(alexaUserId, code, personId = null) {
  * @return {FirebaseFirestore.CollectionReference}
  */
 function groceriesRef(familyId) {
-  return admin.firestore().collection("families").doc(familyId).collection("groceries");
+  return getFirestore().collection("families").doc(familyId).collection("groceries");
 }
 
 /**
@@ -879,8 +879,8 @@ async function addItem(link, rawName) {
     isDeleted: false,
     purchasedAt: null,
     purchasedBy: null,
-    createdAt: admin.firestore.FieldValue.serverTimestamp(),
-    updatedAt: admin.firestore.FieldValue.serverTimestamp(),
+    createdAt: FieldValue.serverTimestamp(),
+    updatedAt: FieldValue.serverTimestamp(),
     createdBy: link.authorUid,
     updatedBy: link.authorUid,
   });
@@ -902,7 +902,7 @@ async function removeItem(link, rawName) {
   await groceriesRef(link.familyId).doc(match.id).set({
     isDeleted: true,
     updatedBy: link.authorUid,
-    updatedAt: admin.firestore.FieldValue.serverTimestamp(),
+    updatedAt: FieldValue.serverTimestamp(),
   }, {merge: true});
   return {removed: true, name: match.name};
 }
@@ -921,10 +921,10 @@ async function checkItem(link, rawName) {
 
   await groceriesRef(link.familyId).doc(match.id).set({
     isPurchased: true,
-    purchasedAt: admin.firestore.FieldValue.serverTimestamp(),
+    purchasedAt: FieldValue.serverTimestamp(),
     purchasedBy: link.authorUid,
     updatedBy: link.authorUid,
-    updatedAt: admin.firestore.FieldValue.serverTimestamp(),
+    updatedAt: FieldValue.serverTimestamp(),
   }, {merge: true});
   return {checked: true, name: match.name};
 }
@@ -1490,14 +1490,14 @@ const LEADING_PREPOSITION = /^(?:a|ad|al|allo|alla|ai|agli|alle|per|to|for)\s+/;
  * @return {Promise<Array<{uid: string, name: string}>>}
  */
 async function familyMembers(familyId) {
-  const snap = await admin.firestore()
+  const snap = await getFirestore()
       .collection("families").doc(familyId).collection("members").get();
   const out = [];
   for (const doc of snap.docs) {
     if (!isActiveMemberData(doc.data())) continue;
     let name = doc.get("displayName") || doc.get("name") || "";
     if (!name) {
-      const user = await admin.firestore().collection("users").doc(doc.id).get();
+      const user = await getFirestore().collection("users").doc(doc.id).get();
       name = user.exists ? (user.get("displayName") || user.get("name") || "") : "";
     }
     name = String(name || "").trim();
@@ -1559,7 +1559,7 @@ function matchMember(spoken, members) {
  * @return {Promise<string>}
  */
 async function ensureAlexaTodoList(familyId, authorUid) {
-  const col = admin.firestore()
+  const col = getFirestore()
       .collection("families").doc(familyId).collection("todoLists");
   const snap = await col.where("isDeleted", "==", false).get();
   const wanted = normalizePersonName(ALEXA_TODO_LIST_NAME);
@@ -1573,7 +1573,7 @@ async function ensureAlexaTodoList(familyId, authorUid) {
     name: ALEXA_TODO_LIST_NAME,
     isDeleted: false,
     updatedBy: authorUid,
-    updatedAt: admin.firestore.FieldValue.serverTimestamp(),
+    updatedAt: FieldValue.serverTimestamp(),
   });
   logger.info("alexaSkill: lista Alexa creata", {familyId, listId: id});
   return id;
@@ -1631,16 +1631,16 @@ async function createReminderTodo(link, {title, assignedTo, remindAt}) {
     doneAt: null,
     doneBy: null,
     createdBy: link.authorUid,
-    createdAt: admin.firestore.FieldValue.serverTimestamp(),
+    createdAt: FieldValue.serverTimestamp(),
     updatedBy: link.authorUid,
-    updatedAt: admin.firestore.FieldValue.serverTimestamp(),
+    updatedAt: FieldValue.serverTimestamp(),
   };
   if (remindAt) {
-    payload.remindAt = admin.firestore.Timestamp.fromDate(remindAt);
+    payload.remindAt = Timestamp.fromDate(remindAt);
     payload.remindSentAt = null;
   }
 
-  await admin.firestore()
+  await getFirestore()
       .collection("families").doc(link.familyId)
       .collection("todos").doc(id).set(payload);
   logger.info("alexaSkill: promemoria creato", {
@@ -2164,7 +2164,7 @@ async function assertActiveMember(familyId, uid) {
  * @return {Promise<string>}
  */
 async function allocatePairingCode() {
-  const db = admin.firestore();
+  const db = getFirestore();
   for (let attempt = 0; attempt < 10; attempt++) {
     const code = String(crypto.randomInt(0, 1000000)).padStart(6, "0");
     const snap = await db.collection("alexaPairings").doc(code).get();
@@ -2191,11 +2191,11 @@ exports.createAlexaPairingCode = onCall(
       const code = await allocatePairingCode();
       const expiresAtMs = Date.now() + PAIRING_TTL_MS;
 
-      await admin.firestore().collection("alexaPairings").doc(code).set({
+      await getFirestore().collection("alexaPairings").doc(code).set({
         uid,
         familyId,
-        createdAt: admin.firestore.FieldValue.serverTimestamp(),
-        expiresAt: admin.firestore.Timestamp.fromMillis(expiresAtMs),
+        createdAt: FieldValue.serverTimestamp(),
+        expiresAt: Timestamp.fromMillis(expiresAtMs),
         usedAt: null,
       });
 
@@ -2215,14 +2215,14 @@ exports.createAlexaPairingCode = onCall(
  */
 async function memberName(familyId, uid) {
   try {
-    const memberSnap = await admin.firestore()
+    const memberSnap = await getFirestore()
         .collection("families").doc(familyId)
         .collection("members").doc(uid).get();
     if (memberSnap.exists) {
       const name = memberSnap.get("displayName") || memberSnap.get("name");
       if (name) return name;
     }
-    const userSnap = await admin.firestore().collection("users").doc(uid).get();
+    const userSnap = await getFirestore().collection("users").doc(uid).get();
     if (userSnap.exists) {
       const name = userSnap.get("displayName") || userSnap.get("name");
       if (name) return name;
@@ -2253,7 +2253,7 @@ exports.getAlexaLinkStatus = onCall(
       // un familyId altrui per sapere chi in quella famiglia usa Alexa.
       await assertActiveMember(familyId, uid);
 
-      const db = admin.firestore();
+      const db = getFirestore();
       const [accounts, voices] = await Promise.all([
         db.collection("alexaLinks").where("familyId", "==", familyId).get(),
         db.collection("alexaPersonLinks").where("familyId", "==", familyId).get(),
@@ -2323,7 +2323,7 @@ exports.unlinkAlexa = onCall(
 
       // Tutti i collegamenti dell'utente, non solo il primo: se ha parlato da
       // due account Amazon diversi, "scollega" deve scollegare davvero tutto.
-      const db = admin.firestore();
+      const db = getFirestore();
       // Anche i legami di voce: lasciarli sarebbe peggio che inutile, perché
       // continuerebbero ad attribuire articoli a un account scollegato.
       const [accounts, voices] = await Promise.all([

@@ -10,7 +10,7 @@
  * Il valore resta in memoria 30 secondi per istanza. Documento assente =
  * acceso; lettura fallita = ultimo valore letto (acceso se non ce n'è uno).
  */
-const admin = require("firebase-admin");
+const {getFirestore} = require("firebase-admin/firestore");
 const logger = require("firebase-functions/logger");
 const {HttpsError} = require("firebase-functions/v2/https");
 
@@ -22,7 +22,7 @@ async function aiEnabled() {
   const now = Date.now();
   if (cache.loaded && now - cache.at < TTL_MS) return cache.enabled;
   try {
-    const snap = await admin.firestore().collection("config").doc("ai").get();
+    const snap = await getFirestore().collection("config").doc("ai").get();
     const off = snap.exists && snap.get("enabled") === false;
     cache = {at: now, enabled: !off, loaded: true};
   } catch (e) {

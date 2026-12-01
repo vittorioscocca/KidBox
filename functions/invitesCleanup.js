@@ -24,7 +24,9 @@
 // proprio a cavallo della scadenza.
 // ─────────────────────────────────────────────────────────────────────────────
 
-const admin = require("firebase-admin");
+const {
+  getFirestore, FieldValue, Timestamp,
+} = require("firebase-admin/firestore");
 
 /** Campi che servono solo a sbloccare la chiave di famiglia. */
 const INVITE_CRYPTO_FIELDS = [
@@ -58,14 +60,14 @@ const BATCH_SIZE = 400;
  *                   complete: boolean}>}
  */
 async function stripExpiredInviteSecrets({
-  db = admin.firestore(),
+  db = getFirestore(),
   nowMs = Date.now(),
   deadlineAt = Infinity,
   dryRun = false,
 } = {}) {
-  const cutoff = admin.firestore.Timestamp.fromMillis(nowMs - EXPIRY_GRACE_MS);
+  const cutoff = Timestamp.fromMillis(nowMs - EXPIRY_GRACE_MS);
   const clear = Object.fromEntries(
-      INVITE_CRYPTO_FIELDS.map((f) => [f, admin.firestore.FieldValue.delete()]),
+      INVITE_CRYPTO_FIELDS.map((f) => [f, FieldValue.delete()]),
   );
 
   const familyRefs = await db.collection("families").listDocuments();

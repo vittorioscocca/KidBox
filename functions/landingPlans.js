@@ -20,7 +20,7 @@
  */
 
 const {onRequest} = require("firebase-functions/v2/https");
-const admin = require("firebase-admin");
+const {getFirestore} = require("firebase-admin/firestore");
 const logger = require("firebase-functions/logger");
 
 /**
@@ -54,7 +54,7 @@ exports.landingPlans = onRequest(
         return;
       }
       try {
-        const snap = await admin.firestore().collection("config").doc("plans").get();
+        const snap = await getFirestore().collection("config").doc("plans").get();
         const plans = snap.exists ? plain(snap.get("plans")) : null;
         if (!plans) {
           // Niente cache su un vuoto: la pagina tiene le card del deploy.

@@ -21,7 +21,7 @@
  * mano dalla console Firebase, scavalcando le rules con l'Admin SDK.
  */
 
-const admin = require("firebase-admin");
+const {getFirestore} = require("firebase-admin/firestore");
 const logger = require("firebase-functions/logger");
 
 const BUNDLED = require("./plans.json");
@@ -210,7 +210,7 @@ async function loadPlans() {
   if (cache.plans && now - cache.at < CACHE_TTL_MS) return cache;
 
   try {
-    const snap = await admin.firestore().collection("config").doc("plans").get();
+    const snap = await getFirestore().collection("config").doc("plans").get();
     const {ok, errors, plans} = validatePlans(snap.data()?.plans);
     if (ok) {
       cache = {at: now, plans, source: "firestore"};

@@ -10,7 +10,7 @@
  * membro, solo i campi selezionati) + 2 documenti di config/adminStats.
  */
 const {onCall, HttpsError} = require("firebase-functions/v2/https");
-const admin = require("firebase-admin");
+const {getFirestore} = require("firebase-admin/firestore");
 
 const DAY = 24 * 60 * 60 * 1000;
 
@@ -30,7 +30,7 @@ function makeGetKeyVaultStats(adminUids) {
           throw new HttpsError("permission-denied", "Non autorizzato.");
         }
 
-        const db = admin.firestore();
+        const db = getFirestore();
         const [cfgSnap, internalSnap, lastOpenSnap, slotsSnap, backupsSnap] =
           await Promise.all([
             db.collection("config").doc("keyVault").get(),

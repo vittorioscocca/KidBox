@@ -23,7 +23,7 @@
 // (trovate dall'AI, condivise) o `manual_{familyId}` (scelte dall'utente).
 // ─────────────────────────────────────────────────────────────────────────────
 
-const admin = require("firebase-admin");
+const {getFirestore, FieldValue} = require("firebase-admin/firestore");
 const crypto = require("node:crypto");
 const {onCall, HttpsError} = require("firebase-functions/v2/https");
 const {onSchedule} = require("firebase-functions/v2/scheduler");
@@ -298,7 +298,7 @@ async function generateRule(o) {
  * @return {object}
  */
 function build(deps) {
-  const db = () => admin.firestore();
+  const db = () => getFirestore();
 
   /**
    * Parametri da `config/pharmacies`, con i default come rete di sicurezza.
@@ -618,16 +618,16 @@ function build(deps) {
    * @return {Promise<void>}
    */
   async function recordSpend(dateKey, kind, costUsd, searches) {
-    const inc = admin.firestore.FieldValue.increment;
+    const inc = FieldValue.increment;
     const monthKey = dateKey.slice(0, 7);
     await Promise.all([
       db().collection("pharmacy_usage").doc(dateKey).set({
         costUsd: inc(costUsd), searches: inc(searches), runs: inc(1),
-        byKind: {[kind]: inc(costUsd)}, updatedAt: admin.firestore.FieldValue.serverTimestamp(),
+        byKind: {[kind]: inc(costUsd)}, updatedAt: FieldValue.serverTimestamp(),
       }, {merge: true}),
       db().collection("ai_costs").doc(monthKey).set({
         calls: inc(1), costUsd: inc(costUsd), pharmacyCostUsd: inc(costUsd), pharmacySearches: inc(searches),
-        updatedAt: admin.firestore.FieldValue.serverTimestamp(),
+        updatedAt: FieldValue.serverTimestamp(),
       }, {merge: true}),
     ]).catch((e) => logger.warn("pharmacies: registrazione spesa fallita", {error: e.message}));
   }
@@ -841,7 +841,7 @@ L'url deve essere uno dei risultati della ricerca, mai inventato.`;
         // Togliere la scelta manuale: si torna alla fonte automatica.
         if (d.url === null || d.url === "") {
           await Promise.all([
-            familyRef(familyId).set({manual: admin.firestore.FieldValue.delete()}, {merge: true}),
+            familyRef(familyId).set({manual: FieldValue.delete()}, {merge: true}),
             sourceRef(key).delete(),
             shiftsRef(key).delete(),
           ]);

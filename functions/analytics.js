@@ -30,7 +30,9 @@ const {
   onDocumentCreated,
 } = require("firebase-functions/v2/firestore");
 const logger = require("firebase-functions/logger");
-const admin = require("firebase-admin");
+const {
+  getFirestore, FieldValue, Timestamp,
+} = require("firebase-admin/firestore");
 
 const REGION = "europe-west1";
 const EVENTS_COLLECTION = "analyticsEvents";
@@ -74,7 +76,7 @@ const SOURCES = ["manual", "ai", "import", "shareExt"];
 function expiryTimestamp() {
   const d = new Date();
   d.setDate(d.getDate() + RETENTION_DAYS);
-  return admin.firestore.Timestamp.fromDate(d);
+  return Timestamp.fromDate(d);
 }
 
 /**
@@ -98,7 +100,7 @@ async function logEvent(evt) {
       uid: evt.uid,
       familyId: evt.familyId,
       feature: evt.feature,
-      ts: admin.firestore.FieldValue.serverTimestamp(),
+      ts: FieldValue.serverTimestamp(),
       props: evt.props || {},
     };
     if (!evt.persistent) {
@@ -106,7 +108,7 @@ async function logEvent(evt) {
       // la policy su `ts` cancellerebbe ogni evento appena scritto.
       doc.expiresAt = expiryTimestamp();
     }
-    await admin.firestore().collection(EVENTS_COLLECTION).add(doc);
+    await getFirestore().collection(EVENTS_COLLECTION).add(doc);
   } catch (err) {
     logger.warn("logEvent failed", {
       name: evt.name,
@@ -262,7 +264,7 @@ const familyMemberJoined = onDocumentCreated(
       const data = event.data ? event.data.data() : null;
       if (!data || data.isDeleted === true) return;
 
-      const famSnap = await admin.firestore()
+      const famSnap = await getFirestore()
           .collection("families").doc(familyId).get();
       const ownerUid = famSnap.exists ? famSnap.data().ownerUid : null;
       // Senza ownerUid non si distingue il fondatore da un invitato: meglio
@@ -304,13 +306,13 @@ const lastOpen = onDocumentCreated(
       const data = event.data ? event.data.data() : null;
       if (!data || data.name !== "session_start") return;
       if (typeof data.uid !== "string" || !data.uid) return;
-      const ts = data.ts instanceof admin.firestore.Timestamp ?
-        data.ts : admin.firestore.Timestamp.now();
+      const ts = data.ts instanceof Timestamp ?
+        data.ts : Timestamp.now();
       try {
         // set con merge su un oggetto annidato: unisce la mappa invece di
         // sostituirla. Non usare la chiave "byUid.<uid>" con set(): creerebbe
         // un campo col punto nel nome.
-        await admin.firestore()
+        await getFirestore()
             .collection(LAST_OPEN_DOC.coll).doc(LAST_OPEN_DOC.id)
             .set({byUid: {[data.uid]: ts}}, {merge: true});
       } catch (e) {

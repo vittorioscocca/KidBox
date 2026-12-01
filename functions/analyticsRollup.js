@@ -19,7 +19,9 @@
 const {onSchedule} = require("firebase-functions/v2/scheduler");
 const {onCall, HttpsError} = require("firebase-functions/v2/https");
 const logger = require("firebase-functions/logger");
-const admin = require("firebase-admin");
+const {
+  getFirestore, FieldValue, Timestamp,
+} = require("firebase-admin/firestore");
 
 // Duplicato da index.js:3729 — analyticsRollup non può richiedere index.js
 // (index.js richiede questo modulo: sarebbe circolare). Tenere allineati.
@@ -108,7 +110,7 @@ function addDays(dateStr, days) {
  */
 async function internalUids() {
   try {
-    const snap = await admin.firestore()
+    const snap = await getFirestore()
         .collection("config").doc("internalUsers").get();
     const uids = (snap.exists && snap.data().uids) || [];
     const clean = Array.isArray(uids) ?
@@ -128,14 +130,14 @@ async function internalUids() {
  * @return {Promise<Object>} rollup del giorno
  */
 async function buildDaily(dateStr) {
-  const db = admin.firestore();
+  const db = getFirestore();
   const start = localMidnight(dateStr);
   const end = localMidnight(addDays(dateStr, 1));
 
   const [snap, internal] = await Promise.all([
     db.collection(EVENTS_COLLECTION)
-        .where("ts", ">=", admin.firestore.Timestamp.fromDate(start))
-        .where("ts", "<", admin.firestore.Timestamp.fromDate(end))
+        .where("ts", ">=", Timestamp.fromDate(start))
+        .where("ts", "<", Timestamp.fromDate(end))
         .get(),
     internalUids(),
   ]);
@@ -261,7 +263,7 @@ async function buildDaily(dateStr) {
     uids: Array.from(activeUids),
     familyIds: Array.from(activeFamilies),
     creators: Array.from(creatorPairs),
-    updatedAt: admin.firestore.FieldValue.serverTimestamp(),
+    updatedAt: FieldValue.serverTimestamp(),
   };
 }
 
@@ -271,7 +273,7 @@ async function buildDaily(dateStr) {
  * @return {Promise<Array>} snapshot, anche di documenti assenti
  */
 async function previousRollups(dateStr) {
-  const db = admin.firestore();
+  const db = getFirestore();
   const refs = [];
   for (let i = 1; i < MAU_DAYS; i++) {
     refs.push(db.collection(METRICS_COLLECTION).doc(addDays(dateStr, -i)));
@@ -330,7 +332,7 @@ function buildWindows(daily, snaps) {
  * @return {Promise<Object>} funnel
  */
 async function buildFamilyFunnel(daily, snaps, internal) {
-  const db = admin.firestore();
+  const db = getFirestore();
   const [famSnap, memSnap] = await Promise.all([
     db.collection("families").select().get(),
     db.collectionGroup("members").select().get(),
@@ -422,7 +424,7 @@ async function rollupDay(dateStr, opts = {}) {
     }
   }
 
-  await admin.firestore()
+  await getFirestore()
       .collection(METRICS_COLLECTION).doc(dateStr)
       .set(out, {merge: true});
 

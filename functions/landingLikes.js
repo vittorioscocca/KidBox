@@ -24,8 +24,7 @@
  */
 
 const {onRequest} = require("firebase-functions/v2/https");
-const admin = require("firebase-admin");
-const {FieldValue} = require("firebase-admin/firestore");
+const {getFirestore, FieldValue} = require("firebase-admin/firestore");
 const logger = require("firebase-functions/logger");
 const crypto = require("node:crypto");
 
@@ -37,7 +36,7 @@ let secretPromise = null;
  */
 function likeSecret() {
   if (!secretPromise) {
-    const db = admin.firestore();
+    const db = getFirestore();
     const ref = db.collection("landingLikes").doc("secret");
     secretPromise = db.runTransaction(async (tx) => {
       const snap = await tx.get(ref);
@@ -97,7 +96,7 @@ function parseBody(req) {
  * @return {Promise<number>} il totale dopo il like
  */
 async function addLike(key) {
-  const db = admin.firestore();
+  const db = getFirestore();
   const totalRef = db.collection("landingLikes").doc("total");
   const voterRef = db.collection("landingLikeVoters").doc(key);
   return db.runTransaction(async (tx) => {
@@ -130,7 +129,7 @@ exports.landingLike = onRequest(
         return;
       }
       try {
-        const db = admin.firestore();
+        const db = getFirestore();
         const key = voterKey(clientIp(req), await likeSecret());
         if (action === "like") {
           const count = await addLike(key);

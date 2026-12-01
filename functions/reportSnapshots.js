@@ -21,7 +21,7 @@
 
 const {onSchedule} = require("firebase-functions/v2/scheduler");
 const logger = require("firebase-functions/logger");
-const admin = require("firebase-admin");
+const {getFirestore, FieldValue} = require("firebase-admin/firestore");
 const {accessToken, dayAgo} = require("./landingStats")._helpers;
 
 const SA = "ga4-reader@kidbox-42cd7.iam.gserviceaccount.com";
@@ -121,7 +121,7 @@ async function bigQuery(rt, sql) {
  * @param {string} tok
  */
 async function snapshot(source, today, fn, tok) {
-  const ref = admin.firestore().collection(COLLECTION)
+  const ref = getFirestore().collection(COLLECTION)
       .doc(`${source}_${today}`);
   try {
     const {dataThrough, payload} = await fn(tok);
@@ -133,13 +133,13 @@ async function snapshot(source, today, fn, tok) {
       throw new Error(`payload troppo grande (${payloadJson.length} B)`);
     }
     await ref.set({source, day: today, ok: true, dataThrough,
-      computedAt: admin.firestore.FieldValue.serverTimestamp(), payloadJson});
+      computedAt: FieldValue.serverTimestamp(), payloadJson});
     logger.info(`reportSnapshot ${source} ok`, {dataThrough});
   } catch (e) {
     logger.error(`reportSnapshot ${source} fallito`, e);
     await ref.set({source, day: today, ok: false,
       error: String(e.message || e),
-      computedAt: admin.firestore.FieldValue.serverTimestamp()});
+      computedAt: FieldValue.serverTimestamp()});
   }
 }
 

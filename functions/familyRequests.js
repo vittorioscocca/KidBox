@@ -29,7 +29,7 @@
 // documento c'è solo l'impronta SHA-256 (`external.tokenHash`).
 // ─────────────────────────────────────────────────────────────────────────────
 
-const admin = require("firebase-admin");
+const {getFirestore, FieldValue, FieldPath, Timestamp} = require("firebase-admin/firestore");
 const crypto = require("node:crypto");
 const {onCall, onRequest, HttpsError} = require("firebase-functions/v2/https");
 const {onDocumentCreated, onDocumentUpdated} = require("firebase-functions/v2/firestore");
@@ -311,8 +311,7 @@ function publicView(data, requesterName, viewerKey = null) {
  * @return {Promise<{outcome: string, data: object}>}
  */
 async function applyResponse({familyId, requestId, answer, responder}) {
-  const db = admin.firestore();
-  const {FieldValue, FieldPath, Timestamp} = admin.firestore;
+  const db = getFirestore();
   const famRef = db.collection("families").doc(familyId);
   const reqRef = famRef.collection("requests").doc(requestId);
 
@@ -523,7 +522,7 @@ function build(deps) {
             !["yes", "no"].includes(answer)) {
           throw new HttpsError("invalid-argument", "familyId, requestId e answer (yes|no) richiesti.");
         }
-        const memberSnap = await admin.firestore()
+        const memberSnap = await getFirestore()
             .collection("families").doc(familyId)
             .collection("members").doc(uid).get();
         if (!isActiveMember(memberSnap.exists ? memberSnap.data() : null)) {
@@ -583,7 +582,7 @@ function build(deps) {
           return;
         }
 
-        const db = admin.firestore();
+        const db = getFirestore();
         const reqRef = db.collection("families").doc(familyId).collection("requests").doc(requestId);
         const snap = await reqRef.get();
         const data = snap.exists ? snap.data() : null;
@@ -601,7 +600,7 @@ function build(deps) {
 
         if (action === "preview") {
           if (!data.external.openedAt) {
-            await reqRef.update({"external.openedAt": admin.firestore.FieldValue.serverTimestamp()})
+            await reqRef.update({"external.openedAt": FieldValue.serverTimestamp()})
                 .catch((e) => logger.warn("requestPublic: openedAt non scritto", {error: e.message}));
           }
           res.status(200).json({request: publicView(data, requesterName, viewerKey)});
@@ -643,12 +642,12 @@ function build(deps) {
         const data = event.data?.data();
         if (!data || data.status !== "open") return;
 
-        const famRef = admin.firestore().collection("families").doc(familyId);
+        const famRef = getFirestore().collection("families").doc(familyId);
         const asked = [...new Set((Array.isArray(data.recipients) ? data.recipients : [])
             .filter((uid) => typeof uid === "string" && uid && uid !== data.createdBy))];
         if (asked.length === 0) return;
         // Solo membri veri: stesso criterio di `isMember` nelle rules.
-        const memberSnaps = await admin.firestore().getAll(
+        const memberSnaps = await getFirestore().getAll(
             ...asked.map((uid) => famRef.collection("members").doc(uid)));
         const targets = asked.filter((uid, i) =>
           isActiveMember(memberSnaps[i].exists ? memberSnaps[i].data() : null));
@@ -661,7 +660,7 @@ function build(deps) {
         // richieste create dalle build già pubblicate.
         const nudgeAt = computeNudgeAt(msOf(data.createdAt) ?? Date.now(), msOf(data.expiresAt));
         if (nudgeAt) {
-          await event.data.ref.update({nudgeAt: admin.firestore.Timestamp.fromMillis(nudgeAt)})
+          await event.data.ref.update({nudgeAt: Timestamp.fromMillis(nudgeAt)})
               .catch((e) => logger.warn("onFamilyRequestCreated: sollecito non programmato", {requestId, error: e.message}));
         }
 
@@ -715,8 +714,7 @@ function build(deps) {
   const expireFamilyRequests = onSchedule(
       {schedule: "every 15 minutes", timeZone: TZ, region: REGION, timeoutSeconds: 120},
       async () => {
-        const db = admin.firestore();
-        const {FieldValue, Timestamp} = admin.firestore;
+        const db = getFirestore();
         const snap = await db.collectionGroup("requests")
             .where("status", "==", "open")
             .where("expiresAt", "<=", Timestamp.now())
@@ -759,8 +757,7 @@ function build(deps) {
   const nudgeFamilyRequests = onSchedule(
       {schedule: "every 15 minutes", timeZone: TZ, region: REGION, timeoutSeconds: 120},
       async () => {
-        const db = admin.firestore();
-        const {FieldValue, Timestamp} = admin.firestore;
+        const db = getFirestore();
         const snap = await db.collectionGroup("requests")
             .where("status", "==", "open")
             .where("nudgeAt", "<=", Timestamp.now())
@@ -826,8 +823,7 @@ function build(deps) {
   const delegateUnassignedTodos = onSchedule(
       {schedule: "every 15 minutes", timeZone: TZ, region: REGION, timeoutSeconds: 120},
       async () => {
-        const db = admin.firestore();
-        const {FieldValue, Timestamp} = admin.firestore;
+        const db = getFirestore();
         const now = Date.now();
         const snap = await db.collectionGroup("todos")
             .where("assignedTo", "==", "")

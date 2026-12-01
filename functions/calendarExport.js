@@ -35,7 +35,7 @@
 // delle 17 resta alle 17 anche dopo il cambio dell'ora legale, come nell'app.
 // ─────────────────────────────────────────────────────────────────────────────
 
-const admin = require("firebase-admin");
+const {getFirestore, FieldValue} = require("firebase-admin/firestore");
 const crypto = require("node:crypto");
 const {onCall, onRequest, HttpsError} = require("firebase-functions/v2/https");
 const {logger} = require("firebase-functions");
@@ -49,7 +49,7 @@ const PAST_DAYS = 120;
 const FETCH_STAMP_MS = 60 * 60 * 1000;
 const TOKEN_RE = /^[A-Za-z0-9_-]{32}$/;
 
-const db = () => admin.firestore();
+const db = () => getFirestore();
 const exportRef = (uid, familyId) => db().collection("calendarExports").doc(`${uid}_${familyId}`);
 /**
  * Titolo di un evento cifrato (`secure`, titolo in chiaro vuoto) finché un
@@ -368,7 +368,7 @@ exports.calendarExportLink = onCall(
       await ref.set({
         uid, familyId, token,
         tz: validTz(tz) ? tz : (snap.exists && snap.data().tz) || DEFAULT_TZ,
-        createdAt: admin.firestore.FieldValue.serverTimestamp(),
+        createdAt: FieldValue.serverTimestamp(),
         lastFetchAt: null,
       });
       await setCalendarExported(familyId, true);
@@ -419,7 +419,7 @@ exports.calendarExportFeed = onRequest(
         events: evSnap.docs.map((d) => ({id: d.id, data: d.data()})),
       });
       if (!lastFetchAt || nowMs - toMs(lastFetchAt) > FETCH_STAMP_MS) {
-        await doc.ref.update({lastFetchAt: admin.firestore.FieldValue.serverTimestamp()}).catch(() => {});
+        await doc.ref.update({lastFetchAt: FieldValue.serverTimestamp()}).catch(() => {});
         // Il documento famiglia è già letto qui sopra: si scrive solo se il
         // segno manca, nessuna lettura in più.
         if (fam.data().calendarExported !== true) await setCalendarExported(familyId, true);

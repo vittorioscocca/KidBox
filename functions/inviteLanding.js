@@ -25,7 +25,7 @@
  */
 
 const {onRequest} = require("firebase-functions/v2/https");
-const admin = require("firebase-admin");
+const {getFirestore, FieldValue} = require("firebase-admin/firestore");
 const logger = require("firebase-functions/logger");
 
 const EVENTS = new Set(["shown", "store_ios", "store_android", "web"]);
@@ -89,8 +89,7 @@ exports.inviteLandingPing = onRequest(
         return;
       }
       try {
-        const {FieldValue} = admin.firestore;
-        await admin.firestore().collection("inviteLanding").doc(romeDay()).set(
+        await getFirestore().collection("inviteLanding").doc(romeDay()).set(
             {
               [field]: FieldValue.increment(1),
               updatedAt: FieldValue.serverTimestamp(),

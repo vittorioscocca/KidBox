@@ -26,7 +26,7 @@
  * Firestore non deve mai trasformarsi in un blocco dell'AI. Stessa regola di
  * `aiSwitch`.
  */
-const admin = require("firebase-admin");
+const {getFirestore} = require("firebase-admin/firestore");
 const logger = require("firebase-functions/logger");
 const {HttpsError} = require("firebase-functions/v2/https");
 
@@ -38,7 +38,7 @@ async function enforcement() {
   const now = Date.now();
   if (cache.loaded && now - cache.at < TTL_MS) return cache;
   try {
-    const snap = await admin.firestore()
+    const snap = await getFirestore()
         .collection("config").doc("appCheck").get();
     const raw = snap.exists ? snap.get("enforcedFamilyIds") : null;
     const ids = Array.isArray(raw) ?

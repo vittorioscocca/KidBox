@@ -30,7 +30,7 @@
  */
 
 const {onRequest} = require("firebase-functions/v2/https");
-const admin = require("firebase-admin");
+const {getFirestore, FieldValue} = require("firebase-admin/firestore");
 const logger = require("firebase-functions/logger");
 
 const EVENTS = new Set(["view", "engaged", "store"]);
@@ -109,10 +109,9 @@ exports.landingPing = onRequest(
         return;
       }
       try {
-        const {FieldValue} = admin.firestore;
         const update = {updatedAt: FieldValue.serverTimestamp()};
         for (const f of fields) update[f] = FieldValue.increment(1);
-        await admin.firestore().collection("landingTraffic").doc(romeDay())
+        await getFirestore().collection("landingTraffic").doc(romeDay())
             .set(update, {merge: true});
       } catch (e) {
         // Un contatore che non incrementa non deve far fallire nulla lato

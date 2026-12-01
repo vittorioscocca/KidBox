@@ -31,7 +31,7 @@
 // ricontrollati uno per uno, 5 MB e 15 secondi al massimo.
 // ─────────────────────────────────────────────────────────────────────────────
 
-const admin = require("firebase-admin");
+const {getFirestore, FieldValue} = require("firebase-admin/firestore");
 const dns = require("node:dns").promises;
 const net = require("node:net");
 const crypto = require("node:crypto");
@@ -439,7 +439,7 @@ function parseIcs(text, nowMs = Date.now()) {
  * @return {Promise<void>} rifiuta se non è un membro attivo
  */
 async function assertMember(familyId, uid) {
-  const snap = await admin.firestore()
+  const snap = await getFirestore()
       .collection("families").doc(familyId).collection("members").doc(uid).get();
   const d = snap.exists ? snap.data() : null;
   if (!d || d.isDeleted === true || typeof d.role !== "string" || !d.role.trim()) {
@@ -461,7 +461,7 @@ async function refreshFeed(ref, data) {
     const url = normalizeUrl(data.url);
     const res = await download(url, {etag: data.etag, lastModified: data.lastModified});
     if (res.notModified) {
-      await ref.update({lastFetchAt: admin.firestore.FieldValue.serverTimestamp(), lastError: null});
+      await ref.update({lastFetchAt: FieldValue.serverTimestamp(), lastError: null});
       return {ok: true, eventCount: data.eventCount || 0};
     }
     const parsed = parseIcs(res.text, now);
@@ -471,16 +471,16 @@ async function refreshFeed(ref, data) {
       truncated: parsed.truncated,
       etag: res.etag || null,
       lastModified: res.lastModified || null,
-      lastFetchAt: admin.firestore.FieldValue.serverTimestamp(),
+      lastFetchAt: FieldValue.serverTimestamp(),
       lastError: null,
-      updatedAt: admin.firestore.FieldValue.serverTimestamp(),
+      updatedAt: FieldValue.serverTimestamp(),
     });
     return {ok: true, eventCount: parsed.events.length};
   } catch (e) {
     const code = e instanceof FeedError ? e.code : ERR.UNREACHABLE;
     logger.warn("calendarFeeds: aggiornamento fallito", {path: ref.path, code, err: e.message});
     await ref.update({
-      lastFetchAt: admin.firestore.FieldValue.serverTimestamp(),
+      lastFetchAt: FieldValue.serverTimestamp(),
       lastError: code,
     }).catch(() => {});
     return {ok: false, code};
@@ -505,7 +505,7 @@ exports.saveCalendarFeed = onCall(
 
       const cleanName = String(name || "").trim().slice(0, 60);
       const color = COLOR_RE.test(String(colorHex || "")) ? colorHex : "#5B8DEF";
-      const feeds = admin.firestore().collection("families").doc(familyId).collection("calendarFeeds");
+      const feeds = getFirestore().collection("families").doc(familyId).collection("calendarFeeds");
 
       // Modifica di nome e colore: niente download.
       if (feedId) {
@@ -513,7 +513,7 @@ exports.saveCalendarFeed = onCall(
         const ref = feeds.doc(feedId);
         const snap = await ref.get();
         if (!snap.exists) throw new HttpsError("not-found", "Calendario non trovato.");
-        const update = {colorHex: color, updatedAt: admin.firestore.FieldValue.serverTimestamp()};
+        const update = {colorHex: color, updatedAt: FieldValue.serverTimestamp()};
         if (cleanName) update.name = cleanName;
         await ref.update(update);
         return {feedId, eventCount: snap.data().eventCount || 0};
@@ -555,9 +555,9 @@ exports.saveCalendarFeed = onCall(
         url: normalized.toString(),
         colorHex: color,
         createdBy: uid,
-        createdAt: admin.firestore.FieldValue.serverTimestamp(),
-        updatedAt: admin.firestore.FieldValue.serverTimestamp(),
-        lastFetchAt: admin.firestore.FieldValue.serverTimestamp(),
+        createdAt: FieldValue.serverTimestamp(),
+        updatedAt: FieldValue.serverTimestamp(),
+        lastFetchAt: FieldValue.serverTimestamp(),
         lastError: null,
         etag: res.etag || null,
         lastModified: res.lastModified || null,
@@ -590,7 +590,7 @@ exports.uploadCalendarFeedContent = onCall(
       if (Buffer.byteLength(icsText) > MAX_BYTES) {
         throw new HttpsError("failed-precondition", "Calendario troppo grande.", {reason: ERR.TOO_LARGE});
       }
-      const ref = admin.firestore().collection("families").doc(familyId)
+      const ref = getFirestore().collection("families").doc(familyId)
           .collection("calendarFeeds").doc(feedId);
       const snap = await ref.get();
       if (!snap.exists) throw new HttpsError("not-found", "Calendario non trovato.");
@@ -605,9 +605,9 @@ exports.uploadCalendarFeedContent = onCall(
         events: parsed.events,
         eventCount: parsed.events.length,
         truncated: parsed.truncated,
-        lastFetchAt: admin.firestore.FieldValue.serverTimestamp(),
+        lastFetchAt: FieldValue.serverTimestamp(),
         lastError: null,
-        updatedAt: admin.firestore.FieldValue.serverTimestamp(),
+        updatedAt: FieldValue.serverTimestamp(),
       });
       return {feedId, eventCount: parsed.events.length};
     },
@@ -624,7 +624,7 @@ exports.deleteCalendarFeed = onCall(
         throw new HttpsError("invalid-argument", "familyId e feedId richiesti.");
       }
       await assertMember(familyId, uid);
-      await admin.firestore().collection("families").doc(familyId)
+      await getFirestore().collection("families").doc(familyId)
           .collection("calendarFeeds").doc(feedId).delete();
       return {ok: true};
     },
@@ -637,7 +637,7 @@ exports.deleteCalendarFeed = onCall(
 exports.refreshCalendarFeeds = onSchedule(
     {schedule: "every 6 hours", region: REGION, timeoutSeconds: 540, memory: "512MiB"},
     async () => {
-      const snap = await admin.firestore().collectionGroup("calendarFeeds").get();
+      const snap = await getFirestore().collectionGroup("calendarFeeds").get();
       let ok = 0;
       let failed = 0;
       // Pochi alla volta: sono richieste verso siti di scuole e società

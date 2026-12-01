@@ -37,7 +37,7 @@
 
 const {onRequest} = require("firebase-functions/v2/https");
 const {defineSecret} = require("firebase-functions/params");
-const admin = require("firebase-admin");
+const {getFirestore, FieldValue, Timestamp} = require("firebase-admin/firestore");
 const logger = require("firebase-functions/logger");
 const crypto = require("node:crypto");
 const fs = require("node:fs");
@@ -340,11 +340,11 @@ async function callModel({prefix, lang, history, question}) {
  * @return {Promise<string|null>} motivo del blocco, o null se si può procedere
  */
 async function reserveSlot({day, ipKey, sessionKey}) {
-  const db = admin.firestore();
+  const db = getFirestore();
   const dayRef = db.collection("landingChat").doc(day);
   const ipRef = db.collection("landingChatLimits").doc(`${day}_ip_${ipKey}`);
   const sessionRef = db.collection("landingChatLimits").doc(`${day}_s_${sessionKey}`);
-  const expireAt = admin.firestore.Timestamp.fromMillis(Date.now() + 2 * 86400e3);
+  const expireAt = Timestamp.fromMillis(Date.now() + 2 * 86400e3);
   return db.runTransaction(async (tx) => {
     const [daySnap, ipSnap, sessionSnap] = await tx.getAll(dayRef, ipRef, sessionRef);
     if ((daySnap.get("costUsd") || 0) >= DAILY_BUDGET_USD) return "budget";
@@ -363,10 +363,9 @@ async function reserveSlot({day, ipKey, sessionKey}) {
  * @return {Promise<void>}
  */
 function bump(day, fields) {
-  const {FieldValue} = admin.firestore;
   const data = {updatedAt: FieldValue.serverTimestamp()};
   for (const [k, v] of Object.entries(fields)) data[k] = FieldValue.increment(v);
-  return admin.firestore().collection("landingChat").doc(day)
+  return getFirestore().collection("landingChat").doc(day)
       .set(data, {merge: true})
       .catch((e) => logger.warn("landingChat: contatore non aggiornato", {error: e.message}));
 }
@@ -377,14 +376,14 @@ function bump(day, fields) {
  * @return {Promise<void>}
  */
 function recordQuestion({question, lang, source, turn}) {
-  return admin.firestore().collection("landingChatQuestions").add({
+  return getFirestore().collection("landingChatQuestions").add({
     q: question,
     lang,
     source,
     turn,
     day: romeDay(),
-    at: admin.firestore.FieldValue.serverTimestamp(),
-    expireAt: admin.firestore.Timestamp.fromMillis(
+    at: FieldValue.serverTimestamp(),
+    expireAt: Timestamp.fromMillis(
         Date.now() + QUESTIONS_RETENTION_DAYS * 86400e3),
   }).catch((e) => logger.warn("landingChat: domanda non registrata", {error: e.message}));
 }
@@ -412,14 +411,14 @@ async function handleAsk(body, req, res) {
   // Cache solo per la prima domanda: con una storia davanti la stessa frase
   // («e quanto costa?») vuol dire cose diverse.
   const cacheRef = turn === 1 ?
-    admin.firestore().collection("landingChatCache")
+    getFirestore().collection("landingChatCache")
         .doc(sha256(`${version}|${lang}|${normalizeQuestion(question)}`)) :
     null;
   if (cacheRef) {
     const hit = await cacheRef.get();
     if (hit.exists && hit.get("expireAt")?.toMillis() > Date.now()) {
       await Promise.all([
-        cacheRef.update({hits: admin.firestore.FieldValue.increment(1)}),
+        cacheRef.update({hits: FieldValue.increment(1)}),
         bump(day, {questions: 1, source_cache: 1, [`lang_${lang}`]: 1}),
         recordQuestion({question, lang, source: "cache", turn}),
       ]);
@@ -490,8 +489,8 @@ async function handleAsk(body, req, res) {
       answer,
       version,
       hits: 0,
-      createdAt: admin.firestore.FieldValue.serverTimestamp(),
-      expireAt: admin.firestore.Timestamp.fromMillis(
+      createdAt: FieldValue.serverTimestamp(),
+      expireAt: Timestamp.fromMillis(
           Date.now() + ANSWER_CACHE_DAYS * 86400e3),
     }).catch((e) => logger.warn("landingChat: cache non scritta", {error: e.message})));
   }

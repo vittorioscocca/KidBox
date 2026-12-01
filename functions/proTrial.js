@@ -24,7 +24,7 @@
  * client che spiegano la prova siano pubblicati.
  */
 
-const admin = require("firebase-admin");
+const {getFirestore, FieldValue, Timestamp} = require("firebase-admin/firestore");
 const logger = require("firebase-functions/logger");
 
 const DEFAULTS = {
@@ -72,7 +72,7 @@ async function loadTrialConfig() {
   if (cache.cfg && now - cache.at < CACHE_TTL_MS) return cache.cfg;
   let cfg = {...DEFAULTS};
   try {
-    const snap = await admin.firestore().collection("config").doc("trial").get();
+    const snap = await getFirestore().collection("config").doc("trial").get();
     const d = snap.exists ? snap.data() || {} : {};
     cfg = {
       enabled: d.enabled === true,
@@ -143,7 +143,7 @@ async function trialEligibility(familyId, uid) {
   const cfg = await loadTrialConfig();
   const base = {days: cfg.days, aiLimit: cfg.aiLimit, ownerCanStart: false, askedOwner: false};
   if (!cfg.enabled) return {eligible: false, reason: "disabled", ...base};
-  const db = admin.firestore();
+  const db = getFirestore();
   const familyRef = db.collection("families").doc(familyId);
   const [familySnap, trialSnap, memberSnap] = await Promise.all([
     familyRef.get(),
@@ -178,7 +178,7 @@ async function trialEligibility(familyId, uid) {
  * @return {FirebaseFirestore.DocumentReference}
  */
 function trialRequestRef(familyId, uid) {
-  return admin.firestore().collection("trialRequests").doc(`${familyId}_${uid}`);
+  return getFirestore().collection("trialRequests").doc(`${familyId}_${uid}`);
 }
 
 /**
@@ -198,7 +198,7 @@ async function grantTrial(familyId, uid, opts = {}) {
   const cfg = await loadTrialConfig();
   if (!cfg.enabled && opts.force !== true) return {granted: false, reason: "disabled"};
 
-  const db = admin.firestore();
+  const db = getFirestore();
   const familyRef = db.collection("families").doc(familyId);
   const trialRef = db.collection("trials").doc(uid);
   const memberRef = familyRef.collection("members").doc(uid);
@@ -214,12 +214,12 @@ async function grantTrial(familyId, uid, opts = {}) {
 
     const nowMs = Date.now();
     const expiresAtMs = nowMs + cfg.days * DAY_MS;
-    const expiresAt = admin.firestore.Timestamp.fromMillis(expiresAtMs);
+    const expiresAt = Timestamp.fromMillis(expiresAtMs);
 
     tx.set(familyRef, {
       plan: cfg.plan,
       planSource: "trial",
-      planUpdatedAt: admin.firestore.FieldValue.serverTimestamp(),
+      planUpdatedAt: FieldValue.serverTimestamp(),
       planExpiresAt: expiresAt,
     }, {merge: true});
     tx.set(trialRef, {
@@ -227,7 +227,7 @@ async function grantTrial(familyId, uid, opts = {}) {
       plan: cfg.plan,
       days: cfg.days,
       aiLimit: cfg.aiLimit,
-      startedAt: admin.firestore.FieldValue.serverTimestamp(),
+      startedAt: FieldValue.serverTimestamp(),
       expiresAt,
       source: opts.source || "family_created",
     });

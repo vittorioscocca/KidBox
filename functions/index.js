@@ -2,7 +2,11 @@
 const {onCall, HttpsError} = require("firebase-functions/v2/https");
 const {onDocumentCreated, onDocumentDeleted, onDocumentWritten} = require("firebase-functions/v2/firestore");
 const logger = require("firebase-functions/logger");
-const admin = require("firebase-admin");
+const {initializeApp} = require("firebase-admin/app");
+const {getFirestore, FieldValue, Timestamp} = require("firebase-admin/firestore");
+const {getMessaging} = require("firebase-admin/messaging");
+const {getStorage} = require("firebase-admin/storage");
+const {getAuth} = require("firebase-admin/auth");
 const {onSchedule} = require("firebase-functions/v2/scheduler");
 // Analytics utenti attivi — internal/analytics-active-users.md. I trigger di
 // scrittura stanno in analytics.js; qui serve solo per `askAI`, che è l'unica
@@ -41,7 +45,7 @@ const VISIT_PHOTO_ESTIMATE_BYTES = 200 * 1024;
  */
 const BATCH_DELETE_PAGE = 450;
 
-admin.initializeApp();
+initializeApp();
 
 /**
  * Ref al documento stats/storage di una famiglia.
@@ -49,7 +53,7 @@ admin.initializeApp();
  * @return {FirebaseFirestore.DocumentReference}
  */
 function storageStatsRef(familyId) {
-  return admin.firestore()
+  return getFirestore()
       .collection("families").doc(familyId)
       .collection("stats").doc("storage");
 }
@@ -65,8 +69,8 @@ async function updateStorageBytes(familyId, delta, section = null) {
   if (delta === 0) return;
 
   const update = {
-    usedBytes: admin.firestore.FieldValue.increment(delta),
-    lastUpdatedAt: admin.firestore.FieldValue.serverTimestamp(),
+    usedBytes: FieldValue.increment(delta),
+    lastUpdatedAt: FieldValue.serverTimestamp(),
   };
 
   if (section) {
@@ -78,7 +82,7 @@ async function updateStorageBytes(familyId, delta, section = null) {
     // getStorageUsage restava ferma all'ultimo ricalcolo completo.
     // Verificato l'11/09/2026 sul documento reale, che conteneva entrambi.
     update.sections = {
-      [section]: admin.firestore.FieldValue.increment(delta),
+      [section]: FieldValue.increment(delta),
     };
   }
 
@@ -139,7 +143,7 @@ async function resolveWalletPdfBytes(familyId, ticketId, data) {
 
   const path = `families/${familyId}/wallet/${ticketId}/ticket.pdf.kbenc`;
   try {
-    const bucket = admin.storage().bucket(STORAGE_BUCKET);
+    const bucket = getStorage().bucket(STORAGE_BUCKET);
     const [meta] = await bucket.file(path).getMetadata();
     const size = Number(meta?.size || 0);
     if (!Number.isFinite(size) || size <= 0) return 0;
@@ -159,7 +163,7 @@ async function resolveWalletPdfBytes(familyId, ticketId, data) {
 async function computeMediaStorageBytesForFamily(familyId) {
   const kb = 1024;
   const mediaTypes = ["photo", "video", "audio", "document"];
-  const db = admin.firestore();
+  const db = getFirestore();
 
   const [docsSnap, walletSnap, chatSnap, photosSnap, visitsSnap] = await Promise.all([
     db.collection("families").doc(familyId).collection("documents").where("isDeleted", "==", false).get(),
@@ -245,13 +249,13 @@ function sumCounters(data) {
  * @return {Promise<number>}
  */
 async function incrementCounterAndGetBadge({familyId, uid, field}) {
-  const ref = admin.firestore()
+  const ref = getFirestore()
       .collection("families").doc(familyId)
       .collection("counters").doc(uid);
 
-  const now = admin.firestore.FieldValue.serverTimestamp();
+  const now = FieldValue.serverTimestamp();
 
-  return await admin.firestore().runTransaction(async (tx) => {
+  return await getFirestore().runTransaction(async (tx) => {
     const snap = await tx.get(ref);
     const data = snap.exists ? snap.data() : {};
     const counters = sumCounters(data);
@@ -275,7 +279,7 @@ async function incrementCounterAndGetBadge({familyId, uid, field}) {
     if (!Number.isFinite(badge) || badge < 0) badge = 0;
 
     tx.set(ref, {
-      [field]: admin.firestore.FieldValue.increment(1),
+      [field]: FieldValue.increment(1),
       updatedAt: now,
     }, {merge: true});
 
@@ -357,7 +361,7 @@ async function getTokensForUsers(uids, prefField = null, opts = {}) {
   const unique = [...new Set(uids.filter(Boolean))];
   if (unique.length === 0) return out;
 
-  const db = admin.firestore();
+  const db = getFirestore();
   const userRefs = unique.map((uid) => db.collection("users").doc(uid));
 
   // I doc di TUTTI i destinatari in una sola chiamata. Si leggono sempre, anche
@@ -513,7 +517,7 @@ async function chatDataOnlyConfig() {
   let all = false;
   let uids = new Set();
   try {
-    const db = admin.firestore();
+    const db = getFirestore();
     const [push, internal] = await Promise.all([
       db.collection("config").doc("chatPush").get(),
       db.collection("config").doc("internalUsers").get(),
@@ -669,7 +673,7 @@ async function pruneInvalidFcmTokens(uid, tokens, responses, refsByToken = null)
 
   let tokenToRef = refsByToken;
   if (!tokenToRef) {
-    const userRef = admin.firestore().collection("users").doc(uid);
+    const userRef = getFirestore().collection("users").doc(uid);
     const tokensSnap = await userRef.collection("fcmTokens").get();
     tokenToRef = new Map();
     tokensSnap.forEach((t) => {
@@ -678,7 +682,7 @@ async function pruneInvalidFcmTokens(uid, tokens, responses, refsByToken = null)
     });
   }
 
-  const batch = admin.firestore().batch();
+  const batch = getFirestore().batch();
   let removed = 0;
 
   responses.forEach((resp, i) => {
@@ -717,7 +721,7 @@ async function pruneInvalidFcmTokens(uid, tokens, responses, refsByToken = null)
  */
 async function sendMulticastAndPrune(messages, owners, label) {
   const results = await Promise.allSettled(
-      messages.map((msg) => admin.messaging().sendEachForMulticast(msg)),
+      messages.map((msg) => getMessaging().sendEachForMulticast(msg)),
   );
 
   const aligned = Array.isArray(owners) && owners.length === messages.length;
@@ -790,7 +794,7 @@ exports.notifyNewDocument = onDocumentCreated(
         await updateStorageBytes(familyId, docData.fileSize, documentStorageSection(docData));
       }
 
-      const membersSnap = await admin.firestore()
+      const membersSnap = await getFirestore()
           .collection("families").doc(familyId).collection("members").get();
 
       if (membersSnap.empty) {
@@ -957,7 +961,7 @@ exports.notifyNewChatMessage = onDocumentCreated(
 
       logger.info("notifyNewChatMessage triggered", {familyId, messageId, senderUid});
 
-      const membersSnap = await admin.firestore()
+      const membersSnap = await getFirestore()
           .collection("families").doc(familyId).collection("members").get();
 
       if (membersSnap.empty) {
@@ -1292,7 +1296,7 @@ exports.onMedicalVisitWritten = onDocumentWritten(
  * @return {Promise<void>}
  */
 async function deleteLiveLocationIfStopped(familyId, uid) {
-  const db = admin.firestore();
+  const db = getFirestore();
   const locRef = db.collection("families").doc(familyId).collection("locations").doc(uid);
   const liveRef = locRef.collection("live").doc("current");
   try {
@@ -1336,14 +1340,14 @@ exports.notifyLocationSharingChanged = onDocumentWritten(
         await deleteLiveLocationIfStopped(familyId, subjectUid);
       }
 
-      const locRef = admin.firestore()
+      const locRef = getFirestore()
           .collection("families").doc(familyId)
           .collection("locations").doc(subjectUid);
 
       const COOLDOWN_MS = 15 * 1000;
       let shouldSend = false;
 
-      await admin.firestore().runTransaction(async (tx) => {
+      await getFirestore().runTransaction(async (tx) => {
         const snap = await tx.get(locRef);
         const data = snap.exists ? snap.data() : {};
         const last = data?.lastNotifyAt?.toDate ? data.lastNotifyAt.toDate() : null;
@@ -1351,7 +1355,7 @@ exports.notifyLocationSharingChanged = onDocumentWritten(
         const now = new Date();
         if (!last || (now.getTime() - last.getTime()) >= COOLDOWN_MS) {
           shouldSend = true;
-          tx.set(locRef, {lastNotifyAt: admin.firestore.FieldValue.serverTimestamp()}, {merge: true});
+          tx.set(locRef, {lastNotifyAt: FieldValue.serverTimestamp()}, {merge: true});
         }
       });
 
@@ -1362,7 +1366,7 @@ exports.notifyLocationSharingChanged = onDocumentWritten(
 
       const subjectName = after.name || "Qualcuno";
 
-      const membersSnap = await admin.firestore()
+      const membersSnap = await getFirestore()
           .collection("families").doc(familyId).collection("members").get();
 
       if (membersSnap.empty) {
@@ -1440,9 +1444,9 @@ exports.expireTemporaryLocations = onSchedule(
       timeZone: "Europe/Rome",
     },
     async () => {
-      const now = admin.firestore.Timestamp.now();
+      const now = Timestamp.now();
 
-      const q = admin.firestore()
+      const q = getFirestore()
           .collectionGroup("locations")
           .where("isSharing", "==", true)
           .where("mode", "==", "temporary")
@@ -1457,20 +1461,20 @@ exports.expireTemporaryLocations = onSchedule(
       logger.info("expireTemporaryLocations: expiring count=" + snap.size);
 
       const batchSize = 300;
-      let batch = admin.firestore().batch();
+      let batch = getFirestore().batch();
       let i = 0;
 
       for (const doc of snap.docs) {
         batch.set(doc.ref, {
           isSharing: false,
           stoppedReason: "expired",
-          updatedAt: admin.firestore.FieldValue.serverTimestamp(),
+          updatedAt: FieldValue.serverTimestamp(),
         }, {merge: true});
 
         i++;
         if (i % batchSize === 0) {
           await batch.commit();
-          batch = admin.firestore().batch();
+          batch = getFirestore().batch();
         }
       }
 
@@ -1519,11 +1523,11 @@ exports.resumeStaleLocationSharing = onSchedule(
       timeZone: "Europe/Rome",
     },
     async () => {
-      const db = admin.firestore();
+      const db = getFirestore();
       const now = Date.now();
       const stale = await db.collectionGroup("live")
-          .where("lastUpdateAt", "<", admin.firestore.Timestamp.fromMillis(now - LOCATION_RESUME_STALE_MS))
-          .where("lastUpdateAt", ">", admin.firestore.Timestamp.fromMillis(now - LOCATION_RESUME_GIVE_UP_MS))
+          .where("lastUpdateAt", "<", Timestamp.fromMillis(now - LOCATION_RESUME_STALE_MS))
+          .where("lastUpdateAt", ">", Timestamp.fromMillis(now - LOCATION_RESUME_GIVE_UP_MS))
           .get();
       if (stale.empty) return;
 
@@ -1538,7 +1542,7 @@ exports.resumeStaleLocationSharing = onSchedule(
         const familyId = statusRef.parent.parent.id;
         const uid = statusRef.id;
         try {
-          await liveDoc.ref.update({resumeCheckedAt: admin.firestore.FieldValue.serverTimestamp()});
+          await liveDoc.ref.update({resumeCheckedAt: FieldValue.serverTimestamp()});
 
           const status = await statusRef.get();
           if (status.get("isSharing") !== true) continue;
@@ -1553,7 +1557,7 @@ exports.resumeStaleLocationSharing = onSchedule(
           const tokens = [...refsByToken.keys()];
           if (tokens.length === 0) continue;
 
-          const result = await admin.messaging().sendEachForMulticast({
+          const result = await getMessaging().sendEachForMulticast({
             tokens,
             data: {type: LOCATION_RESUME_TYPE, familyId},
             android: {priority: "high", ttl: 10 * 60 * 1000},
@@ -1616,7 +1620,7 @@ async function sendGeofenceNotification({
   let targetUids = [];
 
   if (notifyMembers.length === 0) {
-    const membersSnap = await admin.firestore()
+    const membersSnap = await getFirestore()
         .collection("families").doc(familyId)
         .collection("members")
         .get();
@@ -1683,7 +1687,7 @@ async function sendGeofenceNotification({
   let totalFailure = 0;
 
   for (const msg of messagesToSend) {
-    const result = await admin.messaging().sendEachForMulticast({
+    const result = await getMessaging().sendEachForMulticast({
       tokens: msg.tokens,
       notification: msg.notification,
       data: msg.data,
@@ -1732,7 +1736,7 @@ exports.onGeofenceEvent = onDocumentCreated(
       // client non può aggiornare l'evento (rules), l'Admin SDK sì; l'update
       // non riaccende questo trigger, che osserva solo le creazioni.
       await event.data.ref.update({
-        expireAt: admin.firestore.Timestamp.fromMillis(Date.now() + GEOFENCE_EVENT_RETENTION_MS),
+        expireAt: Timestamp.fromMillis(Date.now() + GEOFENCE_EVENT_RETENTION_MS),
       }).catch((err) => {
         logger.warn("onGeofenceEvent: expireAt non scritto", {familyId, geofenceEventId, err: String(err)});
       });
@@ -1754,7 +1758,7 @@ exports.onGeofenceEvent = onDocumentCreated(
 
       logger.info("onGeofenceEvent triggered", {familyId, geofenceEventId, geofenceId, senderUid, transitionType});
 
-      const geofenceSnap = await admin.firestore()
+      const geofenceSnap = await getFirestore()
           .collection("families").doc(familyId)
           .collection("geofences").doc(geofenceId)
           .get();
@@ -1801,7 +1805,7 @@ exports.onGeofenceEvent = onDocumentCreated(
       // successo (`clientAt`, dalle build che lo scrivono) e sono passati più di
       // GEOFENCE_STALE_MS, lo stato si aggiorna ma l'avviso no — «è uscito»
       // un'ora dopo, a persona già rientrata, è falso quanto un doppione.
-      const stateRef = admin.firestore()
+      const stateRef = getFirestore()
           .collection("families").doc(familyId)
           .collection("geofenceState").doc(`${geofenceId}_${senderUid}`);
       const clientAtMs = typeof eventData.clientAt === "number" ? eventData.clientAt :
@@ -1844,7 +1848,7 @@ exports.onGeofenceEvent = onDocumentCreated(
       // anche dove l'uscita non si avvisa (e quindi non resta in attesa).
       const arriveOnly = transitionType === "arrive" && geofence.notifyOnLeave === false;
       const eventAtMs = clientAtMs ?? Date.now();
-      const outcome = await admin.firestore().runTransaction(async (tx) => {
+      const outcome = await getFirestore().runTransaction(async (tx) => {
         const snap = await tx.get(stateRef);
         const state = snap.exists ? snap.data() : {};
         if (state.lastType === transitionType) {
@@ -1852,7 +1856,7 @@ exports.onGeofenceEvent = onDocumentCreated(
           const lastAtMs = state.lastEventAt?.toMillis?.() ?? state.updatedAt?.toMillis?.() ?? 0;
           if (eventAtMs - lastAtMs < GEOFENCE_ARRIVE_ONLY_DEDUP_MS) {
             if (eventAtMs > lastAtMs) {
-              tx.update(stateRef, {lastEventAt: admin.firestore.Timestamp.fromMillis(eventAtMs)});
+              tx.update(stateRef, {lastEventAt: Timestamp.fromMillis(eventAtMs)});
             }
             return "same";
           }
@@ -1863,15 +1867,15 @@ exports.onGeofenceEvent = onDocumentCreated(
           uid: senderUid,
           lastType: transitionType,
           lastEventId: geofenceEventId,
-          lastEventAt: admin.firestore.Timestamp.fromMillis(eventAtMs),
-          updatedAt: admin.firestore.FieldValue.serverTimestamp(),
+          lastEventAt: Timestamp.fromMillis(eventAtMs),
+          updatedAt: FieldValue.serverTimestamp(),
         };
         if (transitionType === "leave") {
           tx.set(stateRef, {
             ...base,
-            leftAt: admin.firestore.Timestamp.fromMillis(eventAtMs),
+            leftAt: Timestamp.fromMillis(eventAtMs),
             pendingLeaveDueAt: notifiable ?
-              admin.firestore.Timestamp.fromMillis(Date.now() + GEOFENCE_LEAVE_DELAY_MS) : null,
+              Timestamp.fromMillis(Date.now() + GEOFENCE_LEAVE_DELAY_MS) : null,
             pendingDisplayName: notifiable ? displayName : null,
           });
           return notifiable ? "deferred" : "silent";
@@ -1922,8 +1926,8 @@ exports.onGeofenceEvent = onDocumentCreated(
 exports.sendDueGeofenceLeaves = onSchedule(
     {schedule: "every 1 minutes", region: "europe-west1", timeoutSeconds: 120, maxInstances: 1},
     async () => {
-      const db = admin.firestore();
-      const now = admin.firestore.Timestamp.now();
+      const db = getFirestore();
+      const now = Timestamp.now();
       const due = await db.collectionGroup("geofenceState")
           .where("pendingLeaveDueAt", "<=", now)
           .limit(50)
@@ -2021,14 +2025,14 @@ exports.cascadeDeleteTodosOfList = onDocumentWritten(
 
       // Un solo filtro di uguaglianza e `isDeleted` scartato in codice: i to-do
       // di una lista sono pochi, e così non serve alcun indice composito.
-      const db = admin.firestore();
+      const db = getFirestore();
       const snap = await db.collection("families").doc(familyId)
           .collection("todos").where("listId", "==", listId).get();
       const stale = snap.docs.filter((d) => d.get("isDeleted") !== true);
       if (stale.length === 0) return;
 
       const updatedBy = (after?.updatedBy || before.updatedBy || "system").toString();
-      const now = admin.firestore.FieldValue.serverTimestamp();
+      const now = FieldValue.serverTimestamp();
 
       // A blocchi: il limite di un batch Firestore è 500 scritture.
       for (let i = 0; i < stale.length; i += 400) {
@@ -2065,19 +2069,19 @@ async function closeRequestsForSettledTodo(familyId, todoId, before, after) {
   // Preso tramite la richiesta stessa: la transazione l'ha già chiusa.
   if (after.requestId && after.requestId !== before.requestId) return;
 
-  const open = await admin.firestore()
+  const open = await getFirestore()
       .collection("families").doc(familyId).collection("requests")
       .where("sourceTodoId", "==", todoId)
       .get();
   const stillOpen = open.docs.filter((d) => d.get("status") === "open");
   if (!stillOpen.length) return;
-  const batch = admin.firestore().batch();
+  const batch = getFirestore().batch();
   for (const d of stillOpen) {
     batch.update(d.ref, {
       status: "cancelled",
-      cancelledAt: admin.firestore.FieldValue.serverTimestamp(),
-      resolvedAt: admin.firestore.FieldValue.serverTimestamp(),
-      updatedAt: admin.firestore.FieldValue.serverTimestamp(),
+      cancelledAt: FieldValue.serverTimestamp(),
+      resolvedAt: FieldValue.serverTimestamp(),
+      updatedAt: FieldValue.serverTimestamp(),
       closedReason: "source_taken",
     });
   }
@@ -2193,7 +2197,7 @@ exports.notifyTodoAssigned = onDocumentWritten(
         });
       }
 
-      const result = await admin.messaging().sendEachForMulticast(payload);
+      const result = await getMessaging().sendEachForMulticast(payload);
       if (result.failureCount > 0) {
         // `warn` e non `error`: la causa quasi sempre è un token morto (app
         // disinstallata), cioè funzionamento normale. Con `console.error` questo
@@ -2226,7 +2230,7 @@ exports.notifyTodoAssigned = onDocumentWritten(
  */
 async function resolveMemberName(familyId, uid) {
   try {
-    const memberSnap = await admin.firestore()
+    const memberSnap = await getFirestore()
         .collection("families").doc(familyId)
         .collection("members").doc(uid)
         .get();
@@ -2236,7 +2240,7 @@ async function resolveMemberName(familyId, uid) {
       if (name) return name;
     }
 
-    const userSnap = await admin.firestore().collection("users").doc(uid).get();
+    const userSnap = await getFirestore().collection("users").doc(uid).get();
     if (userSnap.exists) {
       const name = userSnap.get("displayName") || userSnap.get("name");
       if (name) return name;
@@ -2277,7 +2281,7 @@ exports.notifyNewGroceryItem = onDocumentCreated(
 
       const creatorName = await resolveMemberName(familyId, creatorUid);
 
-      const membersSnap = await admin.firestore()
+      const membersSnap = await getFirestore()
           .collection("families").doc(familyId).collection("members").get();
 
       if (membersSnap.empty) {
@@ -2329,7 +2333,7 @@ exports.notifyNewGroceryItem = onDocumentCreated(
       }
 
       const results = await Promise.allSettled(
-          messagesToSend.map((m) => admin.messaging().sendEachForMulticast(m.msg)),
+          messagesToSend.map((m) => getMessaging().sendEachForMulticast(m.msg)),
       );
       let totalSuccess = 0; let totalFailure = 0;
       for (const [i, r] of results.entries()) {
@@ -2388,7 +2392,7 @@ exports.notifyNewNote = onDocumentCreated(
 
       const creatorName = await resolveMemberName(familyId, creatorUid);
 
-      const membersSnap = await admin.firestore()
+      const membersSnap = await getFirestore()
           .collection("families").doc(familyId).collection("members").get();
 
       if (membersSnap.empty) {
@@ -2671,7 +2675,7 @@ async function resolveFamilyPlanDetailed(uid, familyId) {
   let expiredByDate = false;
   try {
     if (familyId) {
-      const familySnap = await admin.firestore().collection("families").doc(familyId).get();
+      const familySnap = await getFirestore().collection("families").doc(familyId).get();
       if (familySnap.exists) {
         const d = familySnap.data() || {};
         const ov = d.planOverride;
@@ -2702,7 +2706,7 @@ async function resolveFamilyPlanDetailed(uid, familyId) {
     // fonte-di-verità sulla famiglia. Va saltato quando il piano è appena stato
     // declassato per scadenza, altrimenti resusciterebbe l'abbonamento scaduto.
     if (plan === "free" && uid && !expiredByDate) {
-      const userSnap = await admin.firestore().collection("users").doc(uid).get();
+      const userSnap = await getFirestore().collection("users").doc(uid).get();
       if (userSnap.exists) {
         plan = userSnap.data().plan || "free";
         source = plan === "free" ? source : "user";
@@ -2755,7 +2759,7 @@ const NOT_FAMILY_MEMBER = "not-family-member";
  * @return {Promise<void>}
  */
 async function assertFamilyMember(uid, familyId) {
-  const familyRef = admin.firestore().collection("families").doc(familyId);
+  const familyRef = getFirestore().collection("families").doc(familyId);
   const memberSnap = await familyRef.collection("members").doc(uid).get();
   // Il caso comune costa una lettura sola, come prima: il documento famiglia
   // si legge solo se il documento membro non basta. `getStorageUsage` passa di
@@ -2825,7 +2829,7 @@ async function resolveAIQuota(uid, familyId = null) {
  */
 async function assertFreeBonusLeft(familyId, uid, quota, message, details = {reason: "plan"}) {
   if (quota.period !== "lifetime") return;
-  const {familyRef, userRef} = proTrial.aiUsageRefs(admin.firestore(), familyId, uid, "lifetime", aiTodayKey());
+  const {familyRef, userRef} = proTrial.aiUsageRefs(getFirestore(), familyId, uid, "lifetime", aiTodayKey());
   const [fam, usr] = await Promise.all([familyRef.get(), userRef ? userRef.get() : null]);
   const used = Math.max(fam.exists ? (fam.data().count || 0) : 0, usr && usr.exists ? (usr.data().count || 0) : 0);
   if (quota.limit <= 0 || used >= quota.limit) {
@@ -3056,7 +3060,7 @@ function anthropicReplyText(json) {
  */
 async function refundAIUsage(familyId, uid, quota, units) {
   const delta = Math.max(1, Math.floor(Number(units) || 1));
-  const db = admin.firestore();
+  const db = getFirestore();
   const {familyRef, userRef, monthRef} = proTrial.aiUsageRefs(db, familyId, uid, quota?.period, aiTodayKey());
   const monthlyRef = (quota?.period === "daily" || quota?.period === "trial") &&
     Number(quota?.monthlyLimit) > 0 ? monthRef : null;
@@ -3072,20 +3076,20 @@ async function refundAIUsage(familyId, uid, quota, units) {
       const familyCount = familySnap.exists ? (familySnap.data().count || 0) : 0;
       tx.set(familyRef, {
         count: Math.max(0, familyCount - delta),
-        updatedAt: admin.firestore.FieldValue.serverTimestamp(),
+        updatedAt: FieldValue.serverTimestamp(),
       }, {merge: true});
       if (userRef) {
         const userCount = userSnap && userSnap.exists ? (userSnap.data().count || 0) : 0;
         tx.set(userRef, {
           count: Math.max(0, userCount - delta),
-          updatedAt: admin.firestore.FieldValue.serverTimestamp(),
+          updatedAt: FieldValue.serverTimestamp(),
         }, {merge: true});
       }
       if (monthlyRef) {
         const monthCount = monthSnap && monthSnap.exists ? (monthSnap.data().count || 0) : 0;
         tx.set(monthlyRef, {
           count: Math.max(0, monthCount - delta),
-          updatedAt: admin.firestore.FieldValue.serverTimestamp(),
+          updatedAt: FieldValue.serverTimestamp(),
         }, {merge: true});
       }
     });
@@ -3125,7 +3129,7 @@ async function checkAndIncrementAIUsage(familyId, uid, quota, incrementBy = 1) {
     );
   }
 
-  const db = admin.firestore();
+  const db = getFirestore();
   // Il bonus Free è tracciato anche per utente: chiunque può creare famiglie
   // illimitate (firestore.rules), quindi il solo contatore per famiglia si
   // aggirerebbe creandone una nuova ogni 5 messaggi. Con il contatore per uid
@@ -3161,7 +3165,7 @@ async function recordMonthlyCap(db, familyId, quota) {
   await db.runTransaction(async (tx) => {
     const snap = await tx.get(ref);
     const known = snap.exists ? snap.data().families?.[familyId] : null;
-    const now = admin.firestore.FieldValue.serverTimestamp();
+    const now = FieldValue.serverTimestamp();
     // Oggetti annidati con merge, non chiavi col punto: set({"a.b": v}) crea
     // un campo che si chiama «a.b» (vedi il contatore storage cieco per mesi).
     tx.set(ref, {
@@ -3171,7 +3175,7 @@ async function recordMonthlyCap(db, familyId, quota) {
           monthlyLimit: quota.monthlyLimit || 0,
           firstAt: known?.firstAt || now,
           lastAt: now,
-          hits: admin.firestore.FieldValue.increment(1),
+          hits: FieldValue.increment(1),
         },
       },
       updatedAt: now,
@@ -3243,16 +3247,16 @@ async function incrementAIUsageTx(db, {ref, userRef, monthlyRef, familyId, uid, 
     }
 
     tx.set(ref, {
-      count: admin.firestore.FieldValue.increment(delta),
-      updatedAt: admin.firestore.FieldValue.serverTimestamp(),
+      count: FieldValue.increment(delta),
+      updatedAt: FieldValue.serverTimestamp(),
       familyId,
       lastUid: uid,
     }, {merge: true});
 
     if (userRef) {
       tx.set(userRef, {
-        count: admin.firestore.FieldValue.increment(delta),
-        updatedAt: admin.firestore.FieldValue.serverTimestamp(),
+        count: FieldValue.increment(delta),
+        updatedAt: FieldValue.serverTimestamp(),
         uid,
         lastFamilyId: familyId,
       }, {merge: true});
@@ -3260,8 +3264,8 @@ async function incrementAIUsageTx(db, {ref, userRef, monthlyRef, familyId, uid, 
 
     if (monthlyRef) {
       tx.set(monthlyRef, {
-        count: admin.firestore.FieldValue.increment(delta),
-        updatedAt: admin.firestore.FieldValue.serverTimestamp(),
+        count: FieldValue.increment(delta),
+        updatedAt: FieldValue.serverTimestamp(),
         familyId,
         lastUid: uid,
       }, {merge: true});
@@ -3513,27 +3517,27 @@ exports.askAI = onCall(
           (outputTokens / 1000000) * outputUsdPer1M;
 
         const monthKey = new Date().toLocaleDateString("sv-SE", {timeZone: "Europe/Rome"}).slice(0, 7); // YYYY-MM
-        const costRef = admin.firestore()
+        const costRef = getFirestore()
             .collection("ai_costs").doc(monthKey)
             .collection("families").doc(familyId);
 
         // Fire-and-forget: non blocchiamo la risposta per il tracking
         costRef.set({
-          calls: admin.firestore.FieldValue.increment(1),
-          inputTokens: admin.firestore.FieldValue.increment(inputTokens),
-          outputTokens: admin.firestore.FieldValue.increment(outputTokens),
-          costUsd: admin.firestore.FieldValue.increment(costUsd),
-          updatedAt: admin.firestore.FieldValue.serverTimestamp(),
+          calls: FieldValue.increment(1),
+          inputTokens: FieldValue.increment(inputTokens),
+          outputTokens: FieldValue.increment(outputTokens),
+          costUsd: FieldValue.increment(costUsd),
+          updatedAt: FieldValue.serverTimestamp(),
         }, {merge: true}).catch((e) => logger.warn("ai_costs write failed", {error: e.message}));
 
         // Totale mensile globale (per dashboard)
-        const totalRef = admin.firestore().collection("ai_costs").doc(monthKey);
+        const totalRef = getFirestore().collection("ai_costs").doc(monthKey);
         totalRef.set({
-          calls: admin.firestore.FieldValue.increment(1),
-          inputTokens: admin.firestore.FieldValue.increment(inputTokens),
-          outputTokens: admin.firestore.FieldValue.increment(outputTokens),
-          costUsd: admin.firestore.FieldValue.increment(costUsd),
-          updatedAt: admin.firestore.FieldValue.serverTimestamp(),
+          calls: FieldValue.increment(1),
+          inputTokens: FieldValue.increment(inputTokens),
+          outputTokens: FieldValue.increment(outputTokens),
+          costUsd: FieldValue.increment(costUsd),
+          updatedAt: FieldValue.serverTimestamp(),
         }, {merge: true}).catch((e) => logger.warn("ai_costs total write failed", {error: e.message}));
 
         logger.info("askAI tokens", {
@@ -3994,25 +3998,25 @@ function trackAnthropicCosts(
     (outputTokens / 1000000) * outputUsdPer1M;
   const monthKey = new Date().toLocaleDateString("sv-SE", {timeZone: "Europe/Rome"}).slice(0, 7);
 
-  const costRef = admin.firestore()
+  const costRef = getFirestore()
       .collection("ai_costs").doc(monthKey)
       .collection("families").doc(familyId);
 
   costRef.set({
-    calls: admin.firestore.FieldValue.increment(1),
-    inputTokens: admin.firestore.FieldValue.increment(inputTokens),
-    outputTokens: admin.firestore.FieldValue.increment(outputTokens),
-    costUsd: admin.firestore.FieldValue.increment(costUsd),
-    updatedAt: admin.firestore.FieldValue.serverTimestamp(),
+    calls: FieldValue.increment(1),
+    inputTokens: FieldValue.increment(inputTokens),
+    outputTokens: FieldValue.increment(outputTokens),
+    costUsd: FieldValue.increment(costUsd),
+    updatedAt: FieldValue.serverTimestamp(),
   }, {merge: true}).catch((e) => logger.warn("ai_costs write failed", {error: e.message}));
 
-  const totalRef = admin.firestore().collection("ai_costs").doc(monthKey);
+  const totalRef = getFirestore().collection("ai_costs").doc(monthKey);
   totalRef.set({
-    calls: admin.firestore.FieldValue.increment(1),
-    inputTokens: admin.firestore.FieldValue.increment(inputTokens),
-    outputTokens: admin.firestore.FieldValue.increment(outputTokens),
-    costUsd: admin.firestore.FieldValue.increment(costUsd),
-    updatedAt: admin.firestore.FieldValue.serverTimestamp(),
+    calls: FieldValue.increment(1),
+    inputTokens: FieldValue.increment(inputTokens),
+    outputTokens: FieldValue.increment(outputTokens),
+    costUsd: FieldValue.increment(costUsd),
+    updatedAt: FieldValue.serverTimestamp(),
   }, {merge: true}).catch((e) => logger.warn("ai_costs total write failed", {error: e.message}));
 }
 
@@ -5194,7 +5198,7 @@ exports.getAIUsage = onCall(
       await assertFamilyMember(uid, familyId);
 
       const quota = await resolveAIQuota(uid, familyId);
-      const db = admin.firestore();
+      const db = getFirestore();
       const {familyRef: ref, userRef, monthRef} = proTrial.aiUsageRefs(db, familyId, uid, quota.period, aiTodayKey());
 
       const snap = await ref.get();
@@ -5253,7 +5257,7 @@ exports.notifyNewCalendarEvent = onDocumentCreated(
 
       const creatorName = await resolveMemberName(familyId, creatorUid);
 
-      const membersSnap = await admin.firestore()
+      const membersSnap = await getFirestore()
           .collection("families").doc(familyId).collection("members").get();
 
       if (membersSnap.empty) {
@@ -5364,7 +5368,7 @@ exports.notifyNewExpense = onDocumentCreated(
 
       logger.info("notifyNewExpense triggered", {familyId, expenseId, creatorUid});
 
-      const membersSnap = await admin.firestore()
+      const membersSnap = await getFirestore()
           .collection("families").doc(familyId).collection("members").get();
 
       if (membersSnap.empty) {
@@ -5516,7 +5520,7 @@ async function resolveMediaBytes(familyId, legacy, rawSections) {
   // Annidato, per la stessa ragione spiegata in `updateStorageBytes`.
   const update = {
     sections,
-    mediaReconciledAt: admin.firestore.FieldValue.serverTimestamp(),
+    mediaReconciledAt: FieldValue.serverTimestamp(),
   };
   await storageStatsRef(familyId).set(update, {merge: true})
       .catch((e) => logger.warn("riconciliazione storage non scritta", {familyId, err: String(e)}));
@@ -5547,7 +5551,7 @@ exports.getStorageUsage = onCall(
       const legacyUsed = Math.max(0, Math.round(legacy.usedBytes || 0));
       const rawSections = legacy.sections || {};
 
-      const db = admin.firestore();
+      const db = getFirestore();
       const fam = db.collection("families").doc(familyId);
 
       // Di queste quattro collezioni serve SOLO il conteggio, quindi si usa
@@ -5713,8 +5717,8 @@ exports.initStorageUsage = onCall(
           salute: saluteBytes,
           expenses: expensesBytes,
         },
-        lastUpdatedAt: admin.firestore.FieldValue.serverTimestamp(),
-        initializedAt: admin.firestore.FieldValue.serverTimestamp(),
+        lastUpdatedAt: FieldValue.serverTimestamp(),
+        initializedAt: FieldValue.serverTimestamp(),
         initializedBy: uid,
       }, {merge: false});
 
@@ -5763,7 +5767,7 @@ exports.initStorageUsageAdmin = onCall(
       if (!uid) throw new HttpsError("unauthenticated", "Autenticazione richiesta.");
       if (!ADMIN_UIDS.includes(uid)) throw new HttpsError("permission-denied", "Non autorizzato.");
 
-      const db = admin.firestore();
+      const db = getFirestore();
 
       logger.info("initStorageUsageAdmin: start", {uid});
 
@@ -5795,8 +5799,8 @@ exports.initStorageUsageAdmin = onCall(
             salute: saluteBytes,
             expenses: 0,
           },
-          lastUpdatedAt: admin.firestore.FieldValue.serverTimestamp(),
-          initializedAt: admin.firestore.FieldValue.serverTimestamp(),
+          lastUpdatedAt: FieldValue.serverTimestamp(),
+          initializedAt: FieldValue.serverTimestamp(),
           initializedBy: uid,
         }, {merge: false});
 
@@ -5892,7 +5896,7 @@ const FAMILY_SUBCOLLECTIONS = [
 async function deleteCollection(colRef, batchSize = 300) {
   let snap = await colRef.limit(batchSize).get();
   while (!snap.empty) {
-    const batch = admin.firestore().batch();
+    const batch = getFirestore().batch();
     snap.docs.forEach((d) => batch.delete(d.ref));
     await batch.commit();
     snap = await colRef.limit(batchSize).get();
@@ -5913,7 +5917,7 @@ async function deleteCollection(colRef, batchSize = 300) {
  * @return {Promise<void>}
  */
 async function purgeAnalyticsForUid(uid) {
-  const db = admin.firestore();
+  const db = getFirestore();
 
   // 1) Eventi grezzi. `deleteCollection` accetta anche una Query: ha
   //    `.limit()` e `.get()` come una CollectionReference.
@@ -5932,7 +5936,7 @@ async function purgeAnalyticsForUid(uid) {
   const batch = db.batch();
   snap.docs.forEach((d) => {
     batch.update(d.ref, {
-      uids: admin.firestore.FieldValue.arrayRemove(uid),
+      uids: FieldValue.arrayRemove(uid),
     });
   });
   await batch.commit();
@@ -5946,7 +5950,7 @@ async function purgeAnalyticsForUid(uid) {
  * @return {Promise<void>}
  */
 async function deleteStoragePrefix(prefix) {
-  const bucket = admin.storage().bucket(STORAGE_BUCKET);
+  const bucket = getStorage().bucket(STORAGE_BUCKET);
   const [files] = await bucket.getFiles({prefix});
   if (!files.length) return;
 
@@ -5974,7 +5978,7 @@ async function deleteStoragePrefix(prefix) {
  * @return {Promise<{exists: boolean, isOwner: boolean, isMember: boolean}>}
  */
 async function callerStandingInFamily(familyId, uid) {
-  const familyRef = admin.firestore().collection("families").doc(familyId);
+  const familyRef = getFirestore().collection("families").doc(familyId);
   const [familySnap, memberSnap] = await Promise.all([
     familyRef.get(),
     familyRef.collection("members").doc(uid).get(),
@@ -6000,7 +6004,7 @@ async function callerStandingInFamily(familyId, uid) {
  * @return {Promise<number>}
  */
 async function countOtherActiveMembers(familyId, uid) {
-  const snap = await admin.firestore()
+  const snap = await getFirestore()
       .collection("families").doc(familyId).collection("members").get();
   return snap.docs.filter((d) => isActiveMember(d.data()) &&
     d.id !== uid && memberUidFrom(d.data(), d.id, familyId) !== uid).length;
@@ -6012,7 +6016,7 @@ async function countOtherActiveMembers(familyId, uid) {
  * @return {Promise<void>}
  */
 async function deleteFamilyCompletely(familyId) {
-  const db = admin.firestore();
+  const db = getFirestore();
   for (const sub of FAMILY_SUBCOLLECTIONS) {
     if (sub === "locations") {
       // Ogni doc `locations/{uid}` ha una sottocollezione `live/current` con
@@ -6069,7 +6073,7 @@ async function deleteFamilyCompletely(familyId) {
  * @return {Promise<string|null>} uid del nuovo proprietario, o null se non serviva
  */
 async function transferFamilyOwnershipIfNeeded(familyId, leavingUid) {
-  const db = admin.firestore();
+  const db = getFirestore();
   const familyRef = db.collection("families").doc(familyId);
   const familySnap = await familyRef.get();
   if (!familySnap.exists) return null;
@@ -6095,12 +6099,12 @@ async function transferFamilyOwnershipIfNeeded(familyId, leavingUid) {
   await familyRef.set({
     ownerUid: newOwner,
     updatedBy: newOwner,
-    updatedAt: admin.firestore.FieldValue.serverTimestamp(),
+    updatedAt: FieldValue.serverTimestamp(),
   }, {merge: true});
 
   await familyRef.collection("members").doc(newOwner).set({
     role: "owner",
-    updatedAt: admin.firestore.FieldValue.serverTimestamp(),
+    updatedAt: FieldValue.serverTimestamp(),
   }, {merge: true});
 
   await db.collection("users").doc(newOwner)
@@ -6125,7 +6129,7 @@ async function transferFamilyOwnershipIfNeeded(familyId, leavingUid) {
  * @return {Promise<void>}
  */
 async function deleteMemberPrivateFamilyData(familyId, uid) {
-  const db = admin.firestore();
+  const db = getFirestore();
   const familyRef = db.collection("families").doc(familyId);
 
   await Promise.allSettled([
@@ -6175,7 +6179,7 @@ exports.signOutAllDevices = onCall(
       const uid = request.auth?.uid;
       if (!uid) throw new HttpsError("unauthenticated", "Autenticazione richiesta.");
 
-      const db = admin.firestore();
+      const db = getFirestore();
 
       // Prima i documenti di sessione: è la via veloce, quella che i client
       // online eseguono entro un secondo. La revoca dei refresh token, più
@@ -6187,13 +6191,13 @@ exports.signOutAllDevices = onCall(
         throw new HttpsError("internal", "Disconnessione non riuscita.");
       });
 
-      await admin.auth().revokeRefreshTokens(uid);
+      await getAuth().revokeRefreshTokens(uid);
 
       // L'istante da cui le sessioni sono da considerarsi morte. Non lo legge
       // ancora nessuno: serve a poter irrigidire le rules senza dover prima
       // aspettare che il campo si popoli su tutti gli account.
       await db.collection("users").doc(uid).set({
-        sessionsRevokedAt: admin.firestore.FieldValue.serverTimestamp(),
+        sessionsRevokedAt: FieldValue.serverTimestamp(),
       }, {merge: true}).catch((err) => {
         logger.warn("signOutAllDevices: sessionsRevokedAt non scritto", {uid, err: String(err)});
       });
@@ -6212,7 +6216,7 @@ exports.deleteAccount = onCall(
       const uid = request.auth?.uid;
       if (!uid) throw new HttpsError("unauthenticated", "Not authenticated");
 
-      const db = admin.firestore();
+      const db = getFirestore();
       logger.info("deleteAccount started", {uid});
 
       const membershipsRef = db.collection("users").doc(uid).collection("memberships");
@@ -6335,7 +6339,7 @@ exports.deleteAccount = onCall(
           db.collection("crash_reports").where("userId", "==", uid),
       ).catch((e) => logger.warn("crash_reports purge failed", {uid, err: String(e)}));
 
-      await admin.auth().deleteUser(uid);
+      await getAuth().deleteUser(uid);
 
       logger.info("deleteAccount completed", {uid, families: familyIds.length});
       return {ok: true, familiesProcessed: familyIds.length};
@@ -6353,7 +6357,7 @@ exports.deleteFamily = onCall(
         throw new HttpsError("invalid-argument", "familyId is required");
       }
 
-      const db = admin.firestore();
+      const db = getFirestore();
       logger.info("deleteFamily started", {uid, familyId});
 
       const standing = await callerStandingInFamily(familyId, uid);
@@ -6486,7 +6490,7 @@ exports.validatePurchase = onCall(
         );
       }
 
-      const db = admin.firestore();
+      const db = getFirestore();
       // Da dove arrivava la famiglia prima di questo acquisto: se era in prova
       // (o l'aveva appena finita) è una conversione, e va segnata sul registro
       // delle prove per misurarle. Solo al primo acquisto: i client rimandano la
@@ -6494,10 +6498,10 @@ exports.validatePurchase = onCall(
       const previousSource = (await db.collection("families").doc(familyId).get()).get("planSource");
       const planPayload = {
         plan: result.plan,
-        planUpdatedAt: admin.firestore.FieldValue.serverTimestamp(),
+        planUpdatedAt: FieldValue.serverTimestamp(),
         planSource: platform,
         planExpiresAt: result.expiresAtMs ?
-          admin.firestore.Timestamp.fromMillis(result.expiresAtMs) :
+          Timestamp.fromMillis(result.expiresAtMs) :
           null,
         planVerifiedBy: uid,
       };
@@ -6506,7 +6510,7 @@ exports.validatePurchase = onCall(
       // Retrocompatibilità: resolveFamilyPlanForQuotas usa users/{uid}.plan come fallback.
       await db.collection("users").doc(uid).set({
         plan: result.plan,
-        planUpdatedAt: admin.firestore.FieldValue.serverTimestamp(),
+        planUpdatedAt: FieldValue.serverTimestamp(),
       }, {merge: true});
 
       logger.info("validatePurchase: piano aggiornato", {
@@ -6517,7 +6521,7 @@ exports.validatePurchase = onCall(
         const trialSnap = await db.collection("trials").where("familyId", "==", familyId).limit(1).get();
         if (!trialSnap.empty) {
           await trialSnap.docs[0].ref.set({
-            convertedAt: admin.firestore.FieldValue.serverTimestamp(),
+            convertedAt: FieldValue.serverTimestamp(),
             convertedPlan: result.plan,
             convertedDuringTrial: previousSource === "trial",
           }, {merge: true}).catch((e) => logger.warn("Prova Pro: conversione non segnata", {familyId, error: e.message}));
@@ -6556,13 +6560,13 @@ const MAX_FAMILIES_PER_USER = 2;
  */
 async function recomputeOwnedFamilies(ownerUid) {
   if (!ownerUid) return;
-  const db = admin.firestore();
+  const db = getFirestore();
   try {
     const snap = await db.collection("families")
         .where("ownerUid", "==", ownerUid).get();
     await db.collection("user_quotas").doc(ownerUid).set({
       ownedFamilies: snap.size,
-      updatedAt: admin.firestore.FieldValue.serverTimestamp(),
+      updatedAt: FieldValue.serverTimestamp(),
     }, {merge: true});
     logger.info("recomputeOwnedFamilies", {ownerUid, ownedFamilies: snap.size});
     // Le rules bloccano la creazione oltre il limite, ma sono valutate prima che
@@ -6601,7 +6605,7 @@ exports.backfillFamilyQuotas = onCall(
       }
 
       const dryRun = request.data?.dryRun === true;
-      const db = admin.firestore();
+      const db = getFirestore();
 
       // Legge solo `ownerUid`: il resto del documento famiglia non serve e
       // scaricarlo tutto costerebbe banda inutile.
@@ -6633,8 +6637,8 @@ exports.backfillFamilyQuotas = onCall(
           for (const [ownerUid, n] of owners.slice(i, i + 400)) {
             batch.set(db.collection("user_quotas").doc(ownerUid), {
               ownedFamilies: n,
-              updatedAt: admin.firestore.FieldValue.serverTimestamp(),
-              backfilledAt: admin.firestore.FieldValue.serverTimestamp(),
+              updatedAt: FieldValue.serverTimestamp(),
+              backfilledAt: FieldValue.serverTimestamp(),
             }, {merge: true});
           }
           await batch.commit();
@@ -6763,7 +6767,7 @@ exports.askOwnerForProTrial = onCall(
       }
       if (stato.askedOwner) return {sent: true, alreadyAsked: true};
 
-      const db = admin.firestore();
+      const db = getFirestore();
       const ownerUid = (await db.collection("families").doc(familyId).get()).get("ownerUid");
       const requesterName = await resolveMemberName(familyId, uid);
       const byUid = await getTokensForUsers([ownerUid], null);
@@ -6786,7 +6790,7 @@ exports.askOwnerForProTrial = onCall(
       if (delivered) {
         await proTrial.trialRequestRef(familyId, uid).set({
           familyId, uid, ownerUid,
-          requestedAt: admin.firestore.FieldValue.serverTimestamp(),
+          requestedAt: FieldValue.serverTimestamp(),
         });
       }
       logger.info("Prova Pro: richiesta al proprietario", {familyId, uid, ownerUid, delivered});
@@ -6843,7 +6847,7 @@ async function sendProTrialPush(uid, familyId, stage, expiresAtMs) {
 exports.expireProTrials = onSchedule(
     {schedule: "every 60 minutes", region: "europe-west1", timeZone: "Europe/Rome", maxInstances: 1},
     async () => {
-      const db = admin.firestore();
+      const db = getFirestore();
       const cfg = await proTrial.loadTrialConfig();
       const now = Date.now();
       const snap = await db.collection("families").where("planSource", "==", "trial").get();
@@ -6866,10 +6870,10 @@ exports.expireProTrials = onSchedule(
             tx.set(doc.ref, {
               plan: "free",
               planSource: "trial_ended",
-              planUpdatedAt: admin.firestore.FieldValue.serverTimestamp(),
+              planUpdatedAt: FieldValue.serverTimestamp(),
             }, {merge: true});
             if (trialDoc) {
-              tx.set(trialDoc.ref, {endedAt: admin.firestore.FieldValue.serverTimestamp()}, {merge: true});
+              tx.set(trialDoc.ref, {endedAt: FieldValue.serverTimestamp()}, {merge: true});
             }
             return true;
           });
@@ -6877,7 +6881,7 @@ exports.expireProTrials = onSchedule(
           scadute++;
           if (uid && !trialDoc?.get("endNotifiedAt")) {
             const inviata = await sendProTrialPush(uid, doc.id, "ended", expiresAtMs).catch(() => false);
-            if (trialDoc) await trialDoc.ref.set({endNotifiedAt: admin.firestore.FieldValue.serverTimestamp(), endPushDelivered: inviata}, {merge: true});
+            if (trialDoc) await trialDoc.ref.set({endNotifiedAt: FieldValue.serverTimestamp(), endPushDelivered: inviata}, {merge: true});
           }
           continue;
         }
@@ -6885,7 +6889,7 @@ exports.expireProTrials = onSchedule(
         const reminderMs = cfg.reminderDaysBefore * proTrial.DAY_MS;
         if (reminderMs > 0 && expiresAtMs - now <= reminderMs && uid && trialDoc && !trialDoc.get("reminderSentAt")) {
           const inviata = await sendProTrialPush(uid, doc.id, "reminder", expiresAtMs).catch(() => false);
-          await trialDoc.ref.set({reminderSentAt: admin.firestore.FieldValue.serverTimestamp(), reminderPushDelivered: inviata}, {merge: true});
+          await trialDoc.ref.set({reminderSentAt: FieldValue.serverTimestamp(), reminderPushDelivered: inviata}, {merge: true});
           promemoria++;
         }
       }
@@ -6984,7 +6988,7 @@ exports.syncMembershipIndex = onDocumentWritten(
       // aggiornamento del profilo membro diventerebbe una scrittura in più.
       if (attivoPrima === attivoDopo && before?.role === after?.role) return;
 
-      const ref = admin.firestore()
+      const ref = getFirestore()
           .collection("users").doc(uid)
           .collection("memberships").doc(familyId);
 
@@ -7027,7 +7031,7 @@ exports.backfillMembershipIndex = onCall(
       }
 
       const dryRun = request.data?.dryRun === true;
-      const db = admin.firestore();
+      const db = getFirestore();
 
       const famiglie = await db.collection("families").select().get();
 
@@ -7064,7 +7068,7 @@ exports.backfillMembershipIndex = onCall(
           const batch = db.batch();
           for (const m of mancanti.slice(i, i + 400)) {
             const payload = {familyId: m.familyId, role: m.role};
-            payload.createdAt = m.createdAt || admin.firestore.FieldValue.serverTimestamp();
+            payload.createdAt = m.createdAt || FieldValue.serverTimestamp();
             batch.set(
                 db.collection("users").doc(m.uid).collection("memberships").doc(m.familyId),
                 payload,
@@ -7109,12 +7113,12 @@ exports.setFamilyPlanOverride = onCall(
         throw new HttpsError("invalid-argument", "plan deve essere 'pro', 'max' o null.");
       }
 
-      await admin.firestore()
+      await getFirestore()
           .collection("families").doc(familyId)
           .set({
             planOverride: plan,
             planOverrideNote: note || "",
-            planOverrideSetAt: admin.firestore.FieldValue.serverTimestamp(),
+            planOverrideSetAt: FieldValue.serverTimestamp(),
             planOverrideSetBy: callerUid,
           }, {merge: true});
 
@@ -7140,20 +7144,20 @@ exports.setFamilyPlanOverride = onCall(
  * @return {Promise<{version: number, plans: number}>}
  */
 async function writePlansConfigDoc(plans, publishedBy, nota = "") {
-  const db = admin.firestore();
+  const db = getFirestore();
   const version = plansConfig.BUNDLED_VERSION;
 
   await db.collection("config").doc("plans").set({
     version,
     plans,
-    publishedAt: admin.firestore.FieldValue.serverTimestamp(),
+    publishedAt: FieldValue.serverTimestamp(),
     publishedBy,
   }, {merge: false});
 
   // Storico: un listino modificabile da browser senza `git log` deve almeno
   // lasciare traccia di chi ha cambiato cosa e quando.
   await db.collection("plansHistory").add({
-    at: admin.firestore.FieldValue.serverTimestamp(),
+    at: FieldValue.serverTimestamp(),
     by: publishedBy,
     note: String(nota || "").slice(0, 500),
     plans,
@@ -7236,7 +7240,7 @@ exports.syncPlansConfig = onSchedule(
       maxInstances: 1,
     },
     async () => {
-      const snap = await admin.firestore().collection("config").doc("plans").get();
+      const snap = await getFirestore().collection("config").doc("plans").get();
       const attuale = plansConfig.validatePlans(snap.data()?.plans);
       if (attuale.ok) {
         logger.info("syncPlansConfig: listino valido, nessuna scrittura");
@@ -7292,8 +7296,8 @@ function familyIdFromPath(ref, collection) {
  *                   exhausted: boolean}>}
  */
 async function gcSoftDeleted({collection, storagePathFor, deadlineAt}) {
-  const db = admin.firestore();
-  const bucket = admin.storage().bucket(STORAGE_BUCKET);
+  const db = getFirestore();
+  const bucket = getStorage().bucket(STORAGE_BUCKET);
 
   let docsDeleted = 0;
   let blobsDeleted = 0;
@@ -7524,7 +7528,7 @@ exports.notifyNewWalletTicket = onDocumentCreated(
 
       logger.info("notifyNewWalletTicket triggered", {familyId, ticketId, creatorUid});
 
-      const membersSnap = await admin.firestore()
+      const membersSnap = await getFirestore()
           .collection("families").doc(familyId).collection("members").get();
 
       if (membersSnap.empty) {
@@ -7631,7 +7635,7 @@ exports.notifyNewLoyaltyCard = onDocumentCreated(
 
       logger.info("notifyNewLoyaltyCard triggered", {familyId, cardId, creatorUid});
 
-      const membersSnap = await admin.firestore()
+      const membersSnap = await getFirestore()
           .collection("families").doc(familyId).collection("members").get();
 
       if (membersSnap.empty) {
@@ -7706,9 +7710,9 @@ exports.notifyUpcomingWalletTickets = onSchedule(
       timeZone: "Europe/Rome",
     },
     async () => {
-      const db = admin.firestore();
+      const db = getFirestore();
       const now = new Date();
-      const nowTs = admin.firestore.Timestamp.fromDate(now);
+      const nowTs = Timestamp.fromDate(now);
 
       // Cache per singola esecuzione: più biglietti della stessa famiglia che
       // scattano nella stessa ora rileggevano membri e token una volta each.
@@ -7742,7 +7746,7 @@ exports.notifyUpcomingWalletTickets = onSchedule(
       };
 
       // Finestra massima: i prossimi 25 ore (copre 24h +30min).
-      const upperBound = admin.firestore.Timestamp.fromDate(
+      const upperBound = Timestamp.fromDate(
           new Date(now.getTime() + 25 * 60 * 60 * 1000),
       );
 
@@ -7889,7 +7893,7 @@ exports.notifyUpcomingWalletTickets = onSchedule(
         try {
           await ref.set({
             [flagField]: true,
-            [`${flagField}At`]: admin.firestore.FieldValue.serverTimestamp(),
+            [`${flagField}At`]: FieldValue.serverTimestamp(),
           }, {merge: true});
         } catch (e) {
           logger.warn("notifyUpcomingWalletTickets: flag write failed", {familyId, ticketId, window: windowType, err: e.message});
@@ -7942,9 +7946,9 @@ exports.notifyDueTodoReminders = onSchedule(
       timeZone: "Europe/Rome",
     },
     async () => {
-      const db = admin.firestore();
+      const db = getFirestore();
       const now = new Date();
-      const nowTs = admin.firestore.Timestamp.fromDate(now);
+      const nowTs = Timestamp.fromDate(now);
 
       // Nessun limite inferiore: se lo scheduler è stato fermo per ore, i
       // promemoria arretrati sono ancora `remindSentAt == null` e partono al
@@ -8089,7 +8093,7 @@ exports.notifyDueTodoReminders = onSchedule(
           }
 
           try {
-            const res = await admin.messaging().sendEachForMulticast(msg);
+            const res = await getMessaging().sendEachForMulticast(msg);
             ok += res.successCount;
             ko += res.failureCount;
             await pruneInvalidFcmTokens(uid, tokens, res.responses, refsByToken);
@@ -8124,7 +8128,7 @@ exports.notifyDueTodoReminders = onSchedule(
 async function markSent(ref, meta) {
   try {
     await ref.set({
-      remindSentAt: admin.firestore.FieldValue.serverTimestamp(),
+      remindSentAt: FieldValue.serverTimestamp(),
       remindResult: meta,
     }, {merge: true});
   } catch (e) {
@@ -8156,7 +8160,7 @@ exports.analyzeLogs = onCall(
 // CRASH REPORTING — gestione ticket da log iOS/Android
 // ─────────────────────────────────────────────────────────────────────────────
 
-const db = admin.firestore();
+const db = getFirestore();
 
 /**
  * Trigger: nuovo crash_report → crea o aggiorna caso in /cases
@@ -8180,7 +8184,7 @@ exports.onNewCrashReport = onDocumentCreated(
               .where("affectedModule", "==", issue.affectedModule)
               .where("platform", "==", report.platform)
               .where("status", "in", ["new", "taken"])
-              .where("createdAt", ">", admin.firestore.Timestamp.fromDate(since))
+              .where("createdAt", ">", Timestamp.fromDate(since))
               .limit(1)
               .get();
         } catch (dedupErr) {
@@ -8189,8 +8193,8 @@ exports.onNewCrashReport = onDocumentCreated(
 
         if (!existing.empty) {
           await existing.docs[0].ref.update({
-            occurrences: admin.firestore.FieldValue.increment(1),
-            lastSeenAt: admin.firestore.FieldValue.serverTimestamp(),
+            occurrences: FieldValue.increment(1),
+            lastSeenAt: FieldValue.serverTimestamp(),
             lastReportId: reportId,
           });
           logger.info("onNewCrashReport: aggiornato caso esistente", {module: issue.affectedModule});
@@ -8214,8 +8218,8 @@ exports.onNewCrashReport = onDocumentCreated(
           occurrences: 1,
           assignedTo: null,
           notes: "",
-          createdAt: admin.firestore.FieldValue.serverTimestamp(),
-          lastSeenAt: admin.firestore.FieldValue.serverTimestamp(),
+          createdAt: FieldValue.serverTimestamp(),
+          lastSeenAt: FieldValue.serverTimestamp(),
           resolvedAt: null,
           lastReportId: reportId,
         });
@@ -8238,7 +8242,7 @@ exports.onCaseStatusChange = onDocumentWritten(
       if (after.status === "resolved") {
       // Segna resolvedAt
         await event.data.after.ref.update({
-          resolvedAt: admin.firestore.FieldValue.serverTimestamp(),
+          resolvedAt: FieldValue.serverTimestamp(),
         });
         // Elimina i raw logs dal crash_report collegato
         if (after.reportId) {
@@ -8265,7 +8269,7 @@ exports.takeCase = onCall(
       await db.collection("cases").doc(caseId).update({
         status: "taken",
         assignedTo: request.auth.token.email || request.auth.uid,
-        takenAt: admin.firestore.FieldValue.serverTimestamp(),
+        takenAt: FieldValue.serverTimestamp(),
       });
       return {ok: true};
     },
@@ -8282,7 +8286,7 @@ exports.resolveCase = onCall(
       if (!caseId) throw new HttpsError("invalid-argument", "caseId mancante");
       await db.collection("cases").doc(caseId).update({
         status: "resolved",
-        resolvedAt: admin.firestore.FieldValue.serverTimestamp(),
+        resolvedAt: FieldValue.serverTimestamp(),
         notes: notes || "",
         assignedTo: request.auth.token.email || request.auth.uid,
       });
@@ -8344,7 +8348,7 @@ exports.cleanupResolvedCases = onSchedule(
       // ripetuta avanza da sola: non serve un cursore.
         const snap = await db.collection("cases")
             .where("status", "==", "resolved")
-            .where("resolvedAt", "<=", admin.firestore.Timestamp.fromDate(cutoff))
+            .where("resolvedAt", "<=", Timestamp.fromDate(cutoff))
             .limit(PAGE)
             .get();
 
@@ -8437,7 +8441,7 @@ exports.notifyCriticalCase = onDocumentCreated(
         },
       };
 
-      const result = await admin.messaging().sendEachForMulticast(payload);
+      const result = await getMessaging().sendEachForMulticast(payload);
       if (result.failureCount > 0) {
         // Raggruppate per admin, tenendo token e risposta allineati: il helper
         // indicizza le risposte sulla posizione nei token che gli passi.
@@ -8481,9 +8485,9 @@ exports.registerAdminNotifications = onCall(
       const email = request.auth.token.email || "";
 
       await db.collection("admin").doc("config").set({
-        notifyUids: admin.firestore.FieldValue.arrayUnion(uid),
+        notifyUids: FieldValue.arrayUnion(uid),
         [`adminEmails.${uid}`]: email,
-        updatedAt: admin.firestore.FieldValue.serverTimestamp(),
+        updatedAt: FieldValue.serverTimestamp(),
       }, {merge: true});
 
       logger.info("registerAdminNotifications: registrato", {uid, email});
@@ -8515,7 +8519,7 @@ exports.unregisterAdminNotifications = onCall(
       const uid = request.auth.uid;
 
       await db.collection("admin").doc("config").set({
-        notifyUids: admin.firestore.FieldValue.arrayRemove(uid),
+        notifyUids: FieldValue.arrayRemove(uid),
       }, {merge: true});
 
       return {ok: true};
@@ -8527,10 +8531,10 @@ exports.unregisterAdminNotifications = onCall(
  * esiste (o l'ha creato solo il trigger): lo si ricostruisce dai
  * `session_start` ancora in `analyticsEvents` e lo si scrive, così dalla volta
  * dopo costa una lettura sola.
- * @return {Promise<Object<string, admin.firestore.Timestamp>>}
+ * @return {Promise<Object<string, Timestamp>>}
  */
 async function loadLastOpenByUid() {
-  const db = admin.firestore();
+  const db = getFirestore();
   const ref = db.collection(LAST_OPEN_DOC.coll).doc(LAST_OPEN_DOC.id);
   const snap = await ref.get();
   if (snap.exists && snap.data().rebuiltAt) return snap.data().byUid || {};
@@ -8550,7 +8554,7 @@ async function loadLastOpenByUid() {
 
   await ref.set({
     byUid,
-    rebuiltAt: admin.firestore.FieldValue.serverTimestamp(),
+    rebuiltAt: FieldValue.serverTimestamp(),
   }, {merge: true});
   logger.info("lastOpen ricostruito", {
     events: events.size, users: Object.keys(byUid).length,
@@ -8585,7 +8589,7 @@ exports.getAuthUsersData = onCall(
       const result = [];
       let pageToken;
       do {
-        const listResult = await admin.auth().listUsers(1000, pageToken);
+        const listResult = await getAuth().listUsers(1000, pageToken);
         for (const u of listResult.users) {
           const ms = (t) => (t ? new Date(t).getTime() || 0 : 0);
           const lastSignInAt = ms(u.metadata.lastSignInTime);
@@ -8619,7 +8623,7 @@ exports.getAuthUsersData = onCall(
       // a ogni caricamento della pagina: è l'apertura del web, e conta in
       // `lastOpenAt` insieme a quella delle app.
       try {
-        const sessions = await admin.firestore().collectionGroup("sessions")
+        const sessions = await getFirestore().collectionGroup("sessions")
             .where("platform", "==", "web").select("lastSeenAt").get();
         const webSeen = new Map();
         for (const d of sessions.docs) {
@@ -8658,9 +8662,9 @@ exports.getUserActivity = onCall(
       const now = Date.now();
       const romeDay = (ms) => new Intl.DateTimeFormat("en-CA", {timeZone: "Europe/Rome"}).format(ms);
       const today = romeDay(now);
-      const snap = await admin.firestore().collection("analyticsEvents")
+      const snap = await getFirestore().collection("analyticsEvents")
           .where("uid", "==", uid)
-          .where("ts", ">=", admin.firestore.Timestamp.fromMillis(now - 30 * DAY))
+          .where("ts", ">=", Timestamp.fromMillis(now - 30 * DAY))
           .select("name", "feature", "ts", "props").get();
 
       const ACTIONS = {
@@ -8739,7 +8743,7 @@ const MAX_EXPLICIT_UIDS = 100;
  * @return {Promise<{uids: string[], describe: string}>}
  */
 async function resolveBroadcastTargets(target) {
-  const db = admin.firestore();
+  const db = getFirestore();
 
   // Lista esplicita: vince su tutto. È la strada per i test.
   if (Array.isArray(target.uids) && target.uids.length > 0) {
@@ -8873,7 +8877,7 @@ exports.sendBroadcast = onCall(
       // L'id dell'audit si genera PRIMA dell'invio, così viaggia nel payload:
       // da una segnalazione utente ("mi è arrivato questo messaggio") si risale
       // alla riga di `broadcasts` che l'ha prodotto.
-      const broadcastRef = admin.firestore().collection("broadcasts").doc();
+      const broadcastRef = getFirestore().collection("broadcasts").doc();
 
       // `title` e `body` viaggiano ANCHE in `data`, non solo in `notification`.
       // Il client apre una view dedicata che mostra il testo per esteso, e
@@ -8892,7 +8896,7 @@ exports.sendBroadcast = onCall(
 
       for (const [uid, {tokens, refsByToken}] of tokensByUid.entries()) {
         try {
-          const result = await admin.messaging().sendEachForMulticast({
+          const result = await getMessaging().sendEachForMulticast({
             tokens,
             notification: {title, body},
             data: payloadData,
@@ -8933,7 +8937,7 @@ exports.sendBroadcast = onCall(
         failed,
         sentBy: callerUid,
         sentByEmail: request.auth?.token?.email || "",
-        createdAt: admin.firestore.FieldValue.serverTimestamp(),
+        createdAt: FieldValue.serverTimestamp(),
       };
       await broadcastRef.set(audit).catch((err) => {
         logger.error("sendBroadcast: audit non scritto", {err: String(err)});
