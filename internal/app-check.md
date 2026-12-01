@@ -715,3 +715,17 @@ campo subito dopo aver acceso Storage, che è il prodotto meno critico.
 Se l'attesa risultasse percepibile, le leve sono due: alzare ancora il TTL
 (fino a 7 giorni) oppure anticipare il rinnovo nel client al ritorno in primo
 piano, prima che parta il traffico.
+
+## ✅ 01/12/2026 — serie completa, cancello aperto
+
+Firestore giorno per giorno, 24-30/11: **98 · 98 · 98 · 98 · 98 · 99 · 98** —
+sette giorni consecutivi sopra soglia (il 01/12 parziale, 97%, non conta).
+Media 7 giorni 98% su 271.152 richieste, INVALID 5.287. Tutte e tre le
+piattaforme fra le VALID: android 201.284, ios 48.763, web 16.078. Storage 99%
+(229 richieste), Auth 92% (96 richieste: rumore). Il 30/11 ha fatto 64.068
+richieste, il doppio del solito, e ha tenuto al 98%.
+
+Presidi già riverificati (vedi sopra): a posto. **Niente acceso**: l'ordine
+proposto all'utente è Storage → Firestore dopo qualche giorno → Authentication
+→ Functions per ultime; la riga «Google Identity for iOS» va esclusa. Da fare
+dopo Storage: prova dell'apertura a freddo dell'app.
