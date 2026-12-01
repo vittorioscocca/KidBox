@@ -61,7 +61,7 @@ verificati dal vivo con `curl -D -` il 30/11.
 | 3.4.5 Referrer-Policy | L2 | ✅ | ✅ | ✅ |
 | 3.4.6 frame-ancestors | L2 | ✅ | ✅ | ✅ (`'none'`) |
 | 3.4.7 report CSP | L3 | ⏳ | ⏳ | ⏳ |
-| 3.4.8 COOP | L3 | ⏳ | ⏳ | ⏳ |
+| 3.4.8 COOP | L3 | ⏳ | ✅ | ✅ |
 | 3.7.4 preload HSTS | L3 | ⏳ | ⏳ | 🟦 |
 
 Note:
@@ -82,10 +82,14 @@ Note:
 - **includeSubDomains**: i sottodomini noti (`www`, `app`) sono tutti su
   Firebase Hosting in https; la posta (MX su IONOS) non passa da HTTP. Se un
   giorno si aggiunge un sottodominio, deve nascere in https.
-- **Preload HSTS e COOP**: non accesi di proposito. Il preload è quasi
-  irreversibile (mesi per uscire dalla lista dei browser). COOP
-  `same-origin-allow-popups` è compatibile con il login Google a popup, ma il
-  login non si può provare da qui (password): da accendere con una prova a mano.
+- **COOP** (dal 01/12/2026): `same-origin-allow-popups` su web app e console.
+  Il login è a popup (`signInWithPopup` per Google, Apple, Facebook): con
+  `same-origin` il popup perderebbe il collegamento con la pagina e il login
+  resterebbe appeso; `same-origin-allow-popups` lo conserva. Se un giorno il
+  login si blocca dopo aver scelto l'account, è il primo sospetto: si toglie
+  l'header da `firebase.json` e si ripubblica.
+- **Preload HSTS**: non acceso di proposito, è quasi irreversibile (mesi per
+  uscire dalla lista dei browser).
 
 ### Richieste in uscita dalle funzioni (SSRF, allowlist, redirect)
 
@@ -181,11 +185,9 @@ sviluppatore». **Deciso di non farlo.**
 
 ## Cosa resta aperto, in ordine di valore
 
-1. COOP `same-origin-allow-popups` su web app e console, con prova a mano del
-   login Google e Apple (3.4.8).
-2. `script-src` con hash sulla landing (3.4.3 completo).
-3. Ancoraggio della radice nella verifica Alexa, con prova su un Echo.
-4. Endpoint di report CSP (3.4.7): servirebbe una funzione che riceve i report;
+1. `script-src` con hash sulla landing (3.4.3 completo).
+2. Ancoraggio della radice nella verifica Alexa, con prova su un Echo.
+3. Endpoint di report CSP (3.4.7): servirebbe una funzione che riceve i report;
    costo e rumore da valutare.
-5. Preload HSTS di `kidboxapp.com` (3.7.4): solo quando si è sicuri che nessun
+4. Preload HSTS di `kidboxapp.com` (3.7.4): solo quando si è sicuri che nessun
    sottodominio futuro nascerà in http.
