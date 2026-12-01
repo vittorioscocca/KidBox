@@ -216,6 +216,7 @@ Stessa logica: requisito, stato, prova. Il dettaglio operativo sta dove indicato
 | Dipendenze delle funzioni (ASVS 15.2) | ✅ zero critiche/alte; restano 8 moderate sulla catena `uuid` che si chiude con `firebase-admin` 14 | memoria «Dipendenze backend», `/deploy-functions` |
 | Landing ed enforcement App Check su Firestore | ✅ la landing non chiama più Firestore dal browser: listino da `/api/plans` | `/app-check`, `internal/plans-source-of-truth.md` |
 | Regola sulle password (ASVS 6.2.1, ≥ 8) | ⚠️ lasciata com'è per scelta: serve Identity Platform, irreversibile. Oggi vale il minimo di Firebase, 6 | — |
+| Chiavi non usate | ✅ «Gemini API Key», segreto `GEMINI_API_KEY` e API `generativelanguage` cancellati/disattivata il 01/12. Il monitoraggio mostrava 81 tentativi in 30 giorni di chiamare Gemini con le chiavi Firebase pubbliche (browser, iOS, Android) e con quella Maps, tutti 403: qualcuno prova le chiavi estratte dai client, e le restrizioni per API reggono. Ogni chiave nuova nasce con le restrizioni per API | `internal/accessi.md` |
 | Dati sensibili nei log (MASVS-STORAGE-2) | ✅ dal 01/12 (vedi sotto) | `KBLog.swift`, `KBLog.kt` |
 | Chiave di famiglia sul telefono (MASVS-STORAGE-1) | ✅ iOS Portachiavi (sincronizzato iCloud, voluto); Android Keystore + EncryptedSharedPreferences, Block Store per il recupero | `/cifratura` |
 | Backup | ✅ Android `allowBackup=false`; iOS: la cache dei documenti contiene solo testo cifrato, il decifrato va solo in file temporanei | `DocumentLocalCache.swift` |

@@ -10,7 +10,7 @@
 - **Runtime**: Node `22` (`package.json` → `engines.node`). Tutte funzioni **v2** (`firebase-functions/v2/...`).
 - **Regione**: `europe-west1` (hardcoded). **Bucket Storage**: `kidbox-42cd7-eu` (UE, hardcoded `index.js:7`).
 - **Admin UID**: `efw85HN41nb1rmslevC3wkFpVUo1` (coerente con `isAdmin()` nelle `../firestore.rules`).
-- **Secrets** (`defineSecret`): `ANTHROPIC_API_KEY`, `GEMINI_API_KEY`, `GOOGLE_PLACES_API_KEY`.
+- **Secrets** (`defineSecret`): `ANTHROPIC_API_KEY`, `GOOGLE_PLACES_API_KEY` (`GEMINI_API_KEY` cancellato il 01/12/2026).
 - **Dipendenze**: `firebase-admin` ^13, `firebase-functions` ^7, `@google/generative-ai` ^0.24, `node-fetch` ^3.
 
 ### Comandi

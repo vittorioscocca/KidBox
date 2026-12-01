@@ -349,7 +349,7 @@ In `App/Core/AppDelegate.swift:61-126`:
 
 - Codice in `/Users/vscocca/KidBox/functions/index.js` (~4700 righe, JavaScript, niente TypeScript). `engines.node = "22"`.
 - Tutte le funzioni v2 (`firebase-functions/v2/...`), regione `europe-west1`, bucket `kidbox-42cd7-eu` hardcoded.
-- Secrets: `ANTHROPIC_API_KEY`, `GOOGLE_PLACES_API_KEY`, `GEMINI_API_KEY` (`defineSecret`).
+- Secrets: `ANTHROPIC_API_KEY`, `GOOGLE_PLACES_API_KEY` (`defineSecret`; `GEMINI_API_KEY` cancellato il 01/12/2026).
 - Admin UID: `efw85HN41nb1rmslevC3wkFpVUo1` (anche in rules `isAdmin()`).
 
 #### Callable HTTPS invocate dall'app iOS

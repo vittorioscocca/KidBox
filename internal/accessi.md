@@ -56,7 +56,7 @@ Dopo un deploy delle funzioni: warning ed errori recenti con
 | `ANTHROPIC_API_KEY` | funzioni AI, chat della landing, Notizie | `defineSecret` in `functions/` |
 | `GOOGLE_PLACES_API_KEY` | `searchTravelDestinations`, `searchTravelPlaces`, `getTravelPlaceDetails` | dal 01/12/2026 chiave **solo server** «Places server (Functions)», limitata a `places.googleapis.com`; mai nei client (versione 1 = la vecchia chiave condivisa con Android) |
 | `ALEXA_SKILL_ID` | skill Alexa | `defineSecret` |
-| `GEMINI_API_KEY` | elencato in `functions/ARCHITECTURE.md`; non l'ho trovato referenziato nel codice | da verificare prima di toccarlo |
+| ~~`GEMINI_API_KEY`~~ | **cancellato il 01/12/2026** insieme alla chiave «Gemini API Key» e all'API `generativelanguage` (disattivata) | nessun codice la usava da quando `analyzeLogs` è stata spenta; quella funzione aveva ancora il segreto collegato in produzione, staccato prima di cancellarlo |
 | `GOOGLE_PLAY_SERVICE_ACCOUNT` | presente in Secret Manager; nel codice non trovo una `defineSecret` con questo nome | da verificare: la validazione ricevute Play usa il service account `play-purchase-validator` |
 
 - Aggiornare un segreto: `npx firebase-tools functions:secrets:set NOME`

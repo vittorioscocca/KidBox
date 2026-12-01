@@ -92,7 +92,12 @@ minute per region» (429), ritenta, e su alcune si arrende **senza «Deploy
 complete!» e con codice 0**. Quelle restano `ACTIVE` col codice vecchio. Non
 contare le righe «Successful»: confronta l'`updateTime` su Cloud
 (`gcloud functions list --v2 --regions=europe-west1 --format='value(name.basename(),state,updateTime)'`)
-con l'ora del deploy, e ripubblica scopate quelle rimaste prima. Anche dopo
+con l'ora del deploy, e ripubblica scopate quelle rimaste prima. Un segreto tolto dal codice **resta collegato** alla funzione in produzione
+anche dopo il redeploy (successo con `GEMINI_API_KEY` su `analyzeLogs`):
+prima di cancellare un segreto, `gcloud run services list … --format=json` e
+cerca il nome negli `env`; staccalo con una PATCH Cloud Functions v2
+(`updateMask=serviceConfig.secretEnvironmentVariables`), altrimenti la
+revisione successiva non parte. Anche dopo
 `npm audit fix --omit=dev` serve `npm ci`: l'opzione toglie eslint da
 `node_modules` e `npx eslint` scarica un eslint 10 che non legge la config.
 
