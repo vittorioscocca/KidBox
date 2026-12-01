@@ -433,6 +433,8 @@ def main():
     sys.path.insert(0, str(ROOT / "scripts"))
     import build_sitemap
     build_sitemap.main()
+    import build_csp
+    build_csp.main()
     print(f"strumenti generati in public/ per: {', '.join(l for l in langs if any(l in t for t in TOOLS))}")
 
 

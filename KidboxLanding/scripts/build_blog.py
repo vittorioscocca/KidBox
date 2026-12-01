@@ -463,6 +463,8 @@ def main():
     build_sitemap.main()
     import build_redirects
     build_redirects.main()
+    import build_csp
+    build_csp.main()
     print(f"{n} articoli; per lingua: " + ", ".join(f"{l} {sum(1 for a in ARTICLES if l in a)}" for l in langs) + " "
           f"({sum(words(a['it']['body']) for a in ARTICLES)} parole IT)")
 

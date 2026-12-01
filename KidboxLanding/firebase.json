@@ -1338,7 +1338,7 @@
           },
           {
             "key": "Content-Security-Policy",
-            "value": "object-src 'none'; base-uri 'none'; frame-ancestors 'self'; upgrade-insecure-requests"
+            "value": "script-src 'self' 'sha256-5up8HN1byFOP+qiqT9+wQz/y0HzJ/bR9+W/Z36fjCIU=' 'sha256-akr4vqdqXyO9lBECy4OeLd0Pl4QZuxp1nmoCXK6pPXw=' 'sha256-d+cB8vpm9Jo9+OlBhn6eavFFehG3f2q7U6jwvaed4mQ=' 'sha256-fnoq0PRN51tvIkPMbS0p+/ZcOCNtEB5MV5WDQ7QnDVY=' 'sha256-kQ+x5QIabaKKdsZjDjbcBn1ezBXpfl11ShUVDd3eSzk=' 'sha256-t8m8q+Goho5dCOs0TdfggGvVpYrN5CecYlw6gh4r17Q=' 'sha256-wgSXEsrKKQz7O3aFjC/WGTdurRWvvrEK0aLWopa/ax0=' https://www.googletagmanager.com https://connect.facebook.net; object-src 'none'; base-uri 'none'; frame-ancestors 'self'; upgrade-insecure-requests"
           }
         ]
       },

@@ -39,8 +39,18 @@ nuovo basta creare il file.
    `firebase.json`. **Se rinomini uno slug già online**, metti il vecchio in
    `blog_slugs.OLD` o la pagina indicizzata muore.
 2. `python3 scripts/build_blog.py` dalla cartella `KidboxLanding/`.
-3. `firebase deploy --only hosting:landing --project kidbox-42cd7`, poi commit
-   per path.
+3. `python3 scripts/build_csp.py --check` (lo lanciano già i due generatori, ma
+   non le modifiche a mano), poi
+   `firebase deploy --only hosting:landing --project kidbox-42cd7` e commit per
+   path, `firebase.json` compreso.
+
+**CSP con gli hash (dal 01/12/2026).** La `script-src` in `firebase.json`
+elenca l'hash di ogni script inline delle pagine: uno script inline nuovo o
+cambiato anche di uno spazio, senza `scripts/build_csp.py`, viene **bloccato in
+silenzio** in produzione (la pagina si vede, ma non fa niente: tema, invito,
+richiesta `/r`, redirect di lingua). Vietati gli `onclick=` e gli URL
+`javascript:` (lo script si ferma se ne trova). Uno script esterno nuovo va
+servito da `/assets/` o aggiunto a `EXTERNAL` in `build_csp.py`.
 
 Se tocchi `index.html` / `index-en.html`, **rilancia entrambi i generatori**
 (`build_tools.py` e `build_blog.py`): nav e footer li riscrivono loro.

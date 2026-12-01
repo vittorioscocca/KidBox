@@ -1,6 +1,6 @@
 # Sicurezza di rete: OWASP ASVS 5.0 e MASVS 2.1
 
-Stato al 30/11/2026. Copre solo **rete e connessioni**. ASVS e MASVS sono
+Stato al 01/12/2026. Copre solo **rete e connessioni**. ASVS e MASVS sono
 liste di requisiti per un audit, non protocolli: questa pagina dice, per ogni
 requisito pertinente, se KidBox lo soddisfa, chi lo garantisce e con quale prova.
 
@@ -56,7 +56,7 @@ verificati dal vivo con `curl -D -` il 30/11.
 |---|---|---|---|---|
 | 3.4.1 HSTS ≥1 anno + includeSubDomains | L1/L2 | ✅ | ✅ | ✅ (web.app è già in preload) |
 | 3.4.2 CORS su allowlist | L1 | ✅ | — | — |
-| 3.4.3 CSP con object-src/base-uri 'none' | L2 | ⚠️ parziale | ✅ | ✅ |
+| 3.4.3 CSP con object-src/base-uri 'none' | L2 | ✅ (dal 01/12) | ✅ | ✅ |
 | 3.4.4 nosniff | L2 | ✅ | ✅ | ✅ |
 | 3.4.5 Referrer-Policy | L2 | ✅ | ✅ | ✅ |
 | 3.4.6 frame-ancestors | L2 | ✅ | ✅ | ✅ (`'none'`) |
@@ -70,12 +70,20 @@ Note:
   esiste solo con `FUNCTIONS_EMULATOR=true`. Provato con una preflight: risponde
   `access-control-allow-origin` a `https://kidboxapp.com` e a localhost no.
   Le callable (`onCall`) non usano CORS da noi: le chiama l'SDK con il token.
-- **CSP della landing parziale**: ha `object-src 'none'; base-uri 'none';
-  frame-ancestors 'self'; upgrade-insecure-requests` ma **niente restrizioni
-  sugli script**. Ci sono script inline, GA4 e Meta Pixel dopo il consenso, la
-  chat: una `script-src` va scritta con gli hash o i nonce e provata pagina per
-  pagina (106 articoli). La landing non ha login né dati utente, quindi il
-  rischio residuo è basso.
+- **CSP della landing** (dal 01/12/2026): `script-src 'self'` + l'hash
+  sha256 di ciascuno dei 7 script inline distinti (uno, il selettore di tema, è
+  su 464 pagine) + `www.googletagmanager.com` e `connect.facebook.net` per GA4 e
+  Meta Pixel dopo il consenso. Niente `unsafe-inline`, `unsafe-eval`, handler
+  `on*=` o URL `javascript:`. Gli hash li scrive `KidboxLanding/scripts/build_csp.py`
+  (lanciato da `build_blog.py` e `build_tools.py`; `--check` prima di un
+  deploy fatto a mano): se uno script inline cambia senza rigenerare, il
+  browser lo blocca in silenzio. `connect-src`, `img-src` e `style-src` restano
+  liberi di proposito (chat, Firestore della pagina d'invito, font e immagini
+  di terzi): il requisito chiede la difesa contro l'esecuzione di script.
+  Prova del 01/12 con l'emulatore Hosting: home IT/EN, guida, scarica, app,
+  `/r`, `/join`, un articolo, gli strumenti senza violazioni, GA4 e Pixel
+  caricati dopo «Accetta tutto», uno script iniettato bloccato; in produzione
+  header presente e nessuna violazione su home e guida.
 - **Permissions-Policy** (non è un requisito ASVS, ma chiude le API non usate):
   web app permette solo a sé fotocamera, microfono e posizione (chat, Posizione);
   landing e console le negano.
@@ -186,9 +194,8 @@ sviluppatore». **Deciso di non farlo.**
 
 ## Cosa resta aperto, in ordine di valore
 
-1. `script-src` con hash sulla landing (3.4.3 completo).
-2. Ancoraggio della radice nella verifica Alexa, con prova su un Echo.
-3. Endpoint di report CSP (3.4.7): servirebbe una funzione che riceve i report;
+1. Ancoraggio della radice nella verifica Alexa, con prova su un Echo.
+2. Endpoint di report CSP (3.4.7): servirebbe una funzione che riceve i report;
    costo e rumore da valutare.
-4. Preload HSTS di `kidboxapp.com` (3.7.4): solo quando si è sicuri che nessun
+3. Preload HSTS di `kidboxapp.com` (3.7.4): solo quando si è sicuri che nessun
    sottodominio futuro nascerà in http.
