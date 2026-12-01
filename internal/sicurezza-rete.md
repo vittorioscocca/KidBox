@@ -85,7 +85,8 @@ Note:
 - **COOP** (dal 01/12/2026): `same-origin-allow-popups` su web app e console.
   Il login è a popup (`signInWithPopup` per Google, Apple, Facebook): con
   `same-origin` il popup perderebbe il collegamento con la pagina e il login
-  resterebbe appeso; `same-origin-allow-popups` lo conserva. Se un giorno il
+  resterebbe appeso; `same-origin-allow-popups` lo conserva (login Google e
+  Apple provati a mano dall'utente il 01/12/2026: funzionano). Se un giorno il
   login si blocca dopo aver scelto l'account, è il primo sospetto: si toglie
   l'header da `firebase.json` e si ripubblica.
 - **Preload HSTS**: non acceso di proposito, è quasi irreversibile (mesi per
