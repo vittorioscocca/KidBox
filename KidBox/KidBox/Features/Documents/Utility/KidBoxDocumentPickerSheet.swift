@@ -107,7 +107,7 @@ struct KidBoxDocumentPickerSheet: View {
         isLoading = true
         defer { if !Task.isCancelled { isLoading = false } }
         
-        KBLog.data.kbInfo("KidBoxDocumentPickerSheet pick docId=\(doc.id) title=\(doc.title)")
+        KBLog.data.kbInfo("KidBoxDocumentPickerSheet pick docId=\(doc.id)")
         
         do {
             let rawURL: URL
@@ -124,7 +124,7 @@ struct KidBoxDocumentPickerSheet: View {
             }
             guard !Task.isCancelled else { return }
             let namedURL = try namedURL(from: rawURL, doc: doc)
-            KBLog.data.kbInfo("KidBoxDocumentPickerSheet pick ready fileName=\(namedURL.lastPathComponent)")
+            KBLog.data.kbInfo("KidBoxDocumentPickerSheet pick ready fileName=\(namedURL.kbLogName)")
             dismiss()
             if let onPickDocument {
                 onPickDocument(namedURL, doc.id)

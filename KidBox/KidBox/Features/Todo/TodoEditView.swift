@@ -419,7 +419,7 @@ struct TodoEditView: View {
                 }
             }
             .onAppear {
-                KBLog.app.kbInfo("TodoEditView familyMembers: \(familyMembers.map { m in "\(m.userId) → \(m.displayName ?? "NIL")" }.joined(separator: ", "))")
+                KBLog.app.kbInfo("TodoEditView familyMembers: \(familyMembers.map { m in "\(m.userId) → \(m.displayName == nil ? "senza nome" : "con nome")" }.joined(separator: ", "))")
                 if todoIdToEdit == nil {
                     // Default = visibilità scelta per la lista (modificabile qui).
                     let lid = listId

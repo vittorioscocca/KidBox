@@ -84,7 +84,7 @@ final class MedicalDocumentTextExtractor: MedicalDocumentTextExtracting {
         KBLog.storage.kbDebug("Resolved local file url path=\(fileURL.path)")
         
         guard FileManager.default.fileExists(atPath: fileURL.path) else {
-            KBLog.storage.kbError("Extraction failed: file not found at path=\(fileURL.path)")
+            KBLog.storage.kbError("Extraction failed: file not found at path=\(fileURL.kbLogName)")
             throw MedicalDocumentTextExtractorError.fileNotFound
         }
         
@@ -139,7 +139,7 @@ private extension MedicalDocumentTextExtractor {
         KBLog.storage.kbDebug("Opening PDF path=\(url.path)")
         
         guard let pdf = PDFDocument(url: url) else {
-            KBLog.storage.kbError("PDF load failed path=\(url.path)")
+            KBLog.storage.kbError("PDF load failed path=\(url.kbLogName)")
             throw MedicalDocumentTextExtractorError.pdfLoadFailed
         }
         
@@ -265,19 +265,19 @@ private extension MedicalDocumentTextExtractor {
         KBLog.storage.kbDebug("Loading image data path=\(url.path)")
         
         guard let data = try? Data(contentsOf: url) else {
-            KBLog.storage.kbError("Failed reading image data path=\(url.path)")
+            KBLog.storage.kbError("Failed reading image data path=\(url.kbLogName)")
             throw MedicalDocumentTextExtractorError.invalidImage
         }
         
         KBLog.storage.kbDebug("Loaded image bytes=\(data.count)")
         
         guard let image = UIImage(data: data) else {
-            KBLog.storage.kbError("UIImage init failed path=\(url.path)")
+            KBLog.storage.kbError("UIImage init failed path=\(url.kbLogName)")
             throw MedicalDocumentTextExtractorError.invalidImage
         }
         
         guard let cgImage = image.cgImage else {
-            KBLog.storage.kbError("Image OCR failed: cgImage missing fileName=\(url.lastPathComponent)")
+            KBLog.storage.kbError("Image OCR failed: cgImage missing fileName=\(url.kbLogName)")
             throw MedicalDocumentTextExtractorError.invalidImage
         }
 
@@ -285,7 +285,7 @@ private extension MedicalDocumentTextExtractor {
         let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
 
         guard !trimmed.isEmpty else {
-            KBLog.storage.kbError("Image OCR produced empty text fileName=\(url.lastPathComponent)")
+            KBLog.storage.kbError("Image OCR produced empty text fileName=\(url.kbLogName)")
             throw MedicalDocumentTextExtractorError.extractionProducedEmptyText
         }
         
@@ -378,12 +378,12 @@ private extension MedicalDocumentTextExtractor {
         do {
             archive = try Archive(url: url, accessMode: .read)
         } catch {
-            KBLog.storage.kbError("DOCX archive open failed path=\(url.path) error=\(error.localizedDescription)")
+            KBLog.storage.kbError("DOCX archive open failed path=\(url.kbLogName) error=\(error.localizedDescription)")
             throw MedicalDocumentTextExtractorError.extractionProducedEmptyText
         }
         
         guard let entry = archive["word/document.xml"] else {
-            KBLog.storage.kbError("DOCX missing word/document.xml path=\(url.path)")
+            KBLog.storage.kbError("DOCX missing word/document.xml path=\(url.kbLogName)")
             throw MedicalDocumentTextExtractorError.extractionProducedEmptyText
         }
         
@@ -393,7 +393,7 @@ private extension MedicalDocumentTextExtractor {
         }
         
         guard let xml = String(data: xmlData, encoding: .utf8), !xml.isEmpty else {
-            KBLog.storage.kbError("DOCX XML decode failed path=\(url.path)")
+            KBLog.storage.kbError("DOCX XML decode failed path=\(url.kbLogName)")
             throw MedicalDocumentTextExtractorError.extractionProducedEmptyText
         }
         
@@ -401,7 +401,7 @@ private extension MedicalDocumentTextExtractor {
             .trimmingCharacters(in: CharacterSet.whitespacesAndNewlines)
         
         guard !text.isEmpty else {
-            KBLog.storage.kbError("DOCX extraction produced empty text path=\(url.path)")
+            KBLog.storage.kbError("DOCX extraction produced empty text path=\(url.kbLogName)")
             throw MedicalDocumentTextExtractorError.extractionProducedEmptyText
         }
         

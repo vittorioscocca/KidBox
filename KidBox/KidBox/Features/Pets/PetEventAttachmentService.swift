@@ -149,7 +149,7 @@ final class PetEventAttachmentService {
         }
 
         guard let data = try? Data(contentsOf: url), !data.isEmpty else {
-            KBLog.storage.kbError("Pet event attachment: empty or unreadable \(url.lastPathComponent)")
+            KBLog.storage.kbError("Pet event attachment: empty or unreadable \(url.kbLogName)")
             return nil
         }
 

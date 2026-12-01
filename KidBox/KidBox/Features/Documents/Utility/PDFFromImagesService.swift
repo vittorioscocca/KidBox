@@ -81,11 +81,11 @@ enum PDFFromImagesService {
         for (index, tempURL) in tempURLs.enumerated() {
             let name = docs[index].fileName
             guard let image = downsampled(at: tempURL) else {
-                KBLog.data.kbError("PDFFromImagesService unreadable image name=\(name)")
+                KBLog.data.kbError("PDFFromImagesService unreadable image \(KBLog.fileKind(name))")
                 throw ConvertError.invalidImage(name)
             }
             guard let page = PDFPage(image: flattened(image)) else {
-                KBLog.data.kbError("PDFFromImagesService page build failed name=\(name)")
+                KBLog.data.kbError("PDFFromImagesService page build failed \(KBLog.fileKind(name))")
                 throw ConvertError.invalidImage(name)
             }
             pdf.insert(page, at: pdf.pageCount)
@@ -133,7 +133,7 @@ enum PDFFromImagesService {
             }
         }
 
-        KBLog.data.kbError("PDFFromImagesService ImageIO failed, fallback name=\(url.lastPathComponent)")
+        KBLog.data.kbError("PDFFromImagesService ImageIO failed, fallback name=\(url.kbLogName)")
         guard let data = try? Data(contentsOf: url) else { return nil }
         return UIImage(data: data)
     }

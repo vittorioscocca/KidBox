@@ -149,7 +149,7 @@ final class VehicleAttachmentService {
         }
 
         guard let data = try? Data(contentsOf: url), !data.isEmpty else {
-            KBLog.storage.kbError("Vehicle attachment: empty or unreadable \(url.lastPathComponent)")
+            KBLog.storage.kbError("Vehicle attachment: empty or unreadable \(url.kbLogName)")
             return nil
         }
 

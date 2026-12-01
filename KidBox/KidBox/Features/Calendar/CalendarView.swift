@@ -706,7 +706,7 @@ struct CalendarView: View {
             .environment(\.modelContext, modelContext)
         }
         .onReceive(coordinator.$pendingShareEventDraft.compactMap { $0 }) { draft in
-            KBLog.sync.kbInfo("CalendarView.onReceive: draft received title=\(draft.title)")
+            KBLog.sync.kbInfo("CalendarView.onReceive: draft received")
             coordinator.pendingShareEventDraft = nil
             sharePrefillTitle = draft.title
             sharePrefillNotes = draft.notes

@@ -22,7 +22,7 @@ extension DocumentFolderViewModel {
     /// 4. Naviga alla chat — `ChatView` intercetta la proprietà e chiama `sendDocument(url:)`
     @MainActor
     func sendToChat(doc: KBDocument, modelContext: ModelContext, coordinator: AppCoordinator) async {
-        KBLog.data.kbInfo("DocumentFolderViewModel sendToChat started docId=\(doc.id) title=\(doc.title)")
+        KBLog.data.kbInfo("DocumentFolderViewModel sendToChat started docId=\(doc.id)")
         
         isDownloading = true
         downloadCurrentName = doc.title.isEmpty ? doc.fileName : doc.title
@@ -39,7 +39,7 @@ extension DocumentFolderViewModel {
             
             // Rinomina con il titolo utente così in chat appare il nome corretto
             let namedURL = try Self.namedURL(from: rawURL, doc: doc)
-            KBLog.data.kbInfo("DocumentFolderViewModel sendToChat ready fileName=\(namedURL.lastPathComponent)")
+            KBLog.data.kbInfo("DocumentFolderViewModel sendToChat ready fileName=\(namedURL.kbLogName)")
             
             coordinator.pendingChatDocumentURL = namedURL
             coordinator.navigate(to: .chat)

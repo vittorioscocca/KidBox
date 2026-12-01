@@ -205,3 +205,33 @@ sviluppatore». **Deciso di non farlo.**
    costo e rumore da valutare.
 2. Preload HSTS di `kidboxapp.com` (3.7.4): solo quando si è sicuri che nessun
    sottodominio futuro nascerà in http.
+
+## Oltre la rete: altri controlli del 01/12/2026
+
+Stessa logica: requisito, stato, prova. Il dettaglio operativo sta dove indicato.
+
+| Tema | Stato | Dove |
+|---|---|---|
+| Chiavi Google nei client (MASVS-STORAGE/ASVS 13.3) | ✅ La chiave Maps nell'APK vale solo per `it.vittorioscocca.kidbox` + 3 SHA-1 e solo per Maps SDK Android; Places ha una chiave solo server (segreto v2). Prima era la stessa chiave, senza restrizioni d'app, e apriva Places/Routes a chi la estraeva dall'APK | `internal/accessi.md` |
+| Dipendenze delle funzioni (ASVS 15.2) | ✅ zero critiche/alte; restano 8 moderate sulla catena `uuid` che si chiude con `firebase-admin` 14 | memoria «Dipendenze backend», `/deploy-functions` |
+| Landing ed enforcement App Check su Firestore | ✅ la landing non chiama più Firestore dal browser: listino da `/api/plans` | `/app-check`, `internal/plans-source-of-truth.md` |
+| Regola sulle password (ASVS 6.2.1, ≥ 8) | ⚠️ lasciata com'è per scelta: serve Identity Platform, irreversibile. Oggi vale il minimo di Firebase, 6 | — |
+| Dati sensibili nei log (MASVS-STORAGE-2) | ✅ dal 01/12 (vedi sotto) | `KBLog.swift`, `KBLog.kt` |
+| Chiave di famiglia sul telefono (MASVS-STORAGE-1) | ✅ iOS Portachiavi (sincronizzato iCloud, voluto); Android Keystore + EncryptedSharedPreferences, Block Store per il recupero | `/cifratura` |
+| Backup | ✅ Android `allowBackup=false`; iOS: la cache dei documenti contiene solo testo cifrato, il decifrato va solo in file temporanei | `DocumentLocalCache.swift` |
+
+**Log.** Il file di log dei client va nel backup e, a ogni crash, sale su
+Firestore in `crash_reports` senza chiedere. Fino al 01/12/2026 conteneva
+titoli di documenti (anche medici) e spese con gli importi, nomi di membri e
+della famiglia, il testo condiviso verso KidBox, il **testo trascritto dei
+vocali** (Android), il sito su cui l'autocompilazione apriva le password
+(Android), URL di Storage col token e nomi di file scelti dall'utente: una
+strada laterale che scavalcava la cifratura di famiglia. Ora:
+- nessun titolo, nome, testo o importo nei messaggi; file e URL passano da
+  `kbLogName` / `KBLog.fileKind` (iOS) e `KBLog.fileKind` / `KBLog.urlKind`
+  (Android): estensione per i file, schema e host per gli URL;
+- il livello debug in Release non va nel file (iOS) né da nessuna parte
+  (Android).
+Arriva agli utenti con le prossime build. I `crash_reports` già sul server
+(10, tutti iOS, maggio–luglio 2026) contengono nomi di membri, URL col token e
+nomi di file: `cleanupResolvedCases` non li tocca (lavora su `cases`).

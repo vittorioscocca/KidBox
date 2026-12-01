@@ -1187,9 +1187,9 @@ struct FamilyPhotosView: View {
                     KBLog.sync.kbError("uploadItems: VideoTransferable load failed")
                     done += 1; continue
                 }
-                KBLog.sync.kbInfo("uploadItems: compressing video rawURL=\(rawURL.lastPathComponent)")
+                KBLog.sync.kbInfo("uploadItems: compressing video rawURL=\(rawURL.kbLogName)")
                 let videoURL = await VideoCompressor.compress(url: rawURL) ?? rawURL
-                KBLog.sync.kbInfo("uploadItems: videoURL ready=\(videoURL.lastPathComponent)")
+                KBLog.sync.kbInfo("uploadItems: videoURL ready=\(videoURL.kbLogName)")
                 mediaData = try? Data(contentsOf: videoURL)
                 let thumbData  = await PhotoRemoteStore.makeVideoThumbnail(url: videoURL)
                 let durSeconds = await VideoCompressor.videoDuration(url: videoURL)

@@ -205,7 +205,7 @@ final class ExpenseAttachmentService {
         familyId: String,
         modelContext: ModelContext
     ) async -> KBDocument? {
-        KBLog.storage.kbInfo("Upload start expenseId=\(expenseId) familyId=\(familyId) file=\(url.lastPathComponent)")
+        KBLog.storage.kbInfo("Upload start expenseId=\(expenseId) familyId=\(familyId) file=\(url.kbLogName)")
         
         let okScope = url.startAccessingSecurityScopedResource()
         defer {
@@ -216,7 +216,7 @@ final class ExpenseAttachmentService {
         }
         
         guard let data = try? Data(contentsOf: url), !data.isEmpty else {
-            KBLog.storage.kbError("Upload aborted: unable to read data or empty file file=\(url.lastPathComponent)")
+            KBLog.storage.kbError("Upload aborted: unable to read data or empty file file=\(url.kbLogName)")
             return nil
         }
         
@@ -293,7 +293,7 @@ final class ExpenseAttachmentService {
         
         do {
             try modelContext.save()
-            KBLog.persistence.kbInfo("Inserted and saved expense attachment docId=\(doc.id) title=\(doc.title)")
+            KBLog.persistence.kbInfo("Inserted and saved expense attachment docId=\(doc.id)")
         } catch {
             KBLog.persistence.kbError("Failed saving expense attachment docId=\(doc.id): \(error.localizedDescription)")
         }
@@ -464,7 +464,7 @@ final class ExpenseAttachmentService {
             doc: doc,
             modelContext: modelContext,
             onURL: { url in
-                KBLog.storage.kbInfo("Open expense attachment success docId=\(doc.id) url=\(url.lastPathComponent)")
+                KBLog.storage.kbInfo("Open expense attachment success docId=\(doc.id) url=\(url.kbLogName)")
                 onURL(url)
             },
             onError: { error in

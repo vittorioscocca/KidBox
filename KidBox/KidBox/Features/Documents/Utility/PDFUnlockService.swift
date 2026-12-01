@@ -64,7 +64,7 @@ enum PDFUnlockService {
         }
 
         guard let pdf = PDFDocument(url: tempURL) else {
-            KBLog.data.kbError("PDFUnlockService invalid PDF url=\(tempURL.lastPathComponent)")
+            KBLog.data.kbError("PDFUnlockService invalid PDF url=\(tempURL.kbLogName)")
             throw UnlockError.invalidPDF
         }
 

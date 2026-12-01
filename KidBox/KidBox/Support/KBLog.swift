@@ -13,8 +13,9 @@ import OSLog
 /// Uses `os.Logger` with a shared subsystem and category-based loggers.
 /// Logs are structured, filterable in Console.app, and privacy-aware.
 ///
-/// - Important: Avoid logging personally identifiable information (PII).
-///   Use `writeToFile: false` on kb* calls when the message contains sensitive data.
+/// - Important: Mai titoli, nomi, testi, importi o email dell'utente nei
+///   messaggi, a nessun livello: il file di log sale su Firestore con i crash
+///   e scavalcherebbe la cifratura di famiglia. Solo id, conteggi, stati.
 enum KBLog {
     private static let subsystem = Bundle.main.bundleIdentifier ?? "it.vittorioscocca.kidbox"
 
@@ -46,6 +47,17 @@ struct KBLoggingLogger: Sendable {
         self.osLogger = Logger(subsystem: subsystem, category: category)
     }
 
+    /// Il livello debug va nel file solo nelle build Debug (dal 01/12/2026).
+    /// Il file finisce nel backup e, a ogni crash, in `crash_reports` su
+    /// Firestore: in Release ci restano info, warning, errori e crash.
+    /// Nessun livello deve comunque contenere titoli, nomi, testi o importi
+    /// dell'utente (MASVS-STORAGE-2): si loggano id e conteggi.
+    #if DEBUG
+    static let debugToFile = true
+    #else
+    static let debugToFile = false
+    #endif
+
     nonisolated func kbDebug(
         _ message: String,
         file: String = #fileID,
@@ -55,7 +67,7 @@ struct KBLoggingLogger: Sendable {
     ) {
         let filename = file.split(separator: "/").last.map(String.init) ?? file
         osLogger.debug("[\(filename):\(function):\(line)] \(message)")
-        if writeToFile {
+        if writeToFile && Self.debugToFile {
             KBFileLogger.shared.append(
                 level: .debug,
                 category: category,
@@ -204,5 +216,27 @@ extension Logger {
         writeToFile: Bool = true
     ) {
         KBLog.app.kbCrash(message, file: file, function: function, line: line, writeToFile: writeToFile)
+    }
+}
+
+// MARK: - Forme da log (dal 01/12/2026, MASVS-STORAGE-2)
+
+extension URL {
+    /// Come scrivere un URL in un log senza portarci contenuti: per un file
+    /// solo l'estensione (il nome lo sceglie l'utente: «referto_Marco.pdf»),
+    /// per un URL remoto solo schema e host (query e path possono contenere
+    /// codici d'invito, link di login o il token di download di Storage).
+    var kbLogName: String {
+        if isFileURL {
+            return pathExtension.isEmpty ? "file" : "file.\(pathExtension)"
+        }
+        return "\(scheme ?? "?")://\(host ?? "")/…"
+    }
+}
+
+extension KBLog {
+    /// Nome di file scelto dall'utente, ridotto all'estensione.
+    static func fileKind(_ name: String) -> String {
+        URL(fileURLWithPath: name).kbLogName
     }
 }

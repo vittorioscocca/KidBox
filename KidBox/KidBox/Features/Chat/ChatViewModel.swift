@@ -184,7 +184,7 @@ final class ChatViewModel: NSObject, ObservableObject {
     func sendVideo(from url: URL) async {
         guard let modelContext else { return }
         guard FileManager.default.fileExists(atPath: url.path) else {
-            KBLog.data.kbError("ChatVM sendVideo: file not found path=\(url.path)")
+            KBLog.data.kbError("ChatVM sendVideo: file not found path=\(url.kbLogName)")
             errorText = "File video non trovato."
             return
         }
@@ -1258,7 +1258,7 @@ final class ChatViewModel: NSObject, ObservableObject {
                     progressStore.update(messageId, p)
                 } })
             logAudio("uploadAndSendAudio upload OK storagePath=\(storagePath)")
-            logAudio("uploadAndSendAudio upload OK downloadURL=\(downloadURL)")
+            logAudio("uploadAndSendAudio upload OK downloadURL=\(URL(string: downloadURL)?.kbLogName ?? "?")")
             if progressStore.isCancelled(messageId) {
                 discardCancelledUpload(msg, storagePath: storagePath)
                 isUploadingMedia = false; uploadProgress = 0

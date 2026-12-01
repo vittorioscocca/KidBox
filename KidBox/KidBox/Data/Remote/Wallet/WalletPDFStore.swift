@@ -149,7 +149,7 @@ final class WalletPDFStore {
 
         let url = try await ref.downloadURL()
 
-        KBLog.sync.kbInfo("[WalletPDF] upload OK ticketId=\(ticketId) url=\(url.absoluteString)")
+        KBLog.sync.kbInfo("[WalletPDF] upload OK ticketId=\(ticketId) url=\(url.kbLogName)")
         return (storagePath: path, downloadURL: url.absoluteString, encryptedBytes: Int64(encrypted.count))
     }
 

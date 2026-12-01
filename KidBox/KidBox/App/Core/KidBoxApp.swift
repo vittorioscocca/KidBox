@@ -140,7 +140,7 @@ struct KidBoxApp: App {
 
                 // MARK: URL handling
                     .onOpenURL { url in
-                        KBLog.auth.kbInfo("[KidBoxApp] onOpenURL -> \(url.absoluteString)")
+                        KBLog.auth.kbInfo("[KidBoxApp] onOpenURL -> \(url.kbLogName)")
 
                         // Invito da link. Va gestito QUI e non solo in
                         // `onContinueUserActivity`: SwiftUI consegna gli
@@ -224,7 +224,7 @@ struct KidBoxApp: App {
                             return
                         }
                         
-                        KBLog.auth.kbInfo("onOpenURL received url=\(url.absoluteString)")
+                        KBLog.auth.kbInfo("onOpenURL received url=\(url.kbLogName)")
                         
                         // 1) Facebook
                         let handledByFacebook = ApplicationDelegate.shared.application(

@@ -86,7 +86,7 @@ final class VisitAttachmentService {
         childId: String,
         modelContext: ModelContext
     ) async -> KBDocument? {
-        KBLog.storage.kbInfo("Upload start visitId=\(visitId) familyId=\(familyId) childId=\(childId) file=\(url.lastPathComponent)")
+        KBLog.storage.kbInfo("Upload start visitId=\(visitId) familyId=\(familyId) childId=\(childId) file=\(url.kbLogName)")
         
         let okScope = url.startAccessingSecurityScopedResource()
         defer {
@@ -97,7 +97,7 @@ final class VisitAttachmentService {
         }
         
         guard let data = try? Data(contentsOf: url), !data.isEmpty else {
-            KBLog.storage.kbError("Upload aborted: unable to read data or empty file file=\(url.lastPathComponent)")
+            KBLog.storage.kbError("Upload aborted: unable to read data or empty file file=\(url.kbLogName)")
             return nil
         }
         
@@ -167,7 +167,7 @@ final class VisitAttachmentService {
         
         do {
             try modelContext.save()
-            KBLog.persistence.kbInfo("Inserted and saved attachment docId=\(doc.id) title=\(doc.title)")
+            KBLog.persistence.kbInfo("Inserted and saved attachment docId=\(doc.id)")
         } catch {
             KBLog.persistence.kbError("Failed saving attachment docId=\(doc.id): \(error.localizedDescription)")
         }
@@ -327,7 +327,7 @@ final class VisitAttachmentService {
             doc: doc,
             modelContext: modelContext,
             onURL: { url in
-                KBLog.storage.kbInfo("Open attachment success docId=\(doc.id) url=\(url.lastPathComponent)")
+                KBLog.storage.kbInfo("Open attachment success docId=\(doc.id) url=\(url.kbLogName)")
                 onURL(url)
             },
             onError: { error in
@@ -775,7 +775,7 @@ struct VisitAttachmentPicker: View {
                             Spacer()
                             
                             Button {
-                                KBLog.ui.kbInfo("Remove pending attachment file=\(url.lastPathComponent)")
+                                KBLog.ui.kbInfo("Remove pending attachment file=\(url.kbLogName)")
                                 pendingURLs.removeAll { $0 == url }
                             } label: {
                                 Image(systemName: "xmark.circle.fill")

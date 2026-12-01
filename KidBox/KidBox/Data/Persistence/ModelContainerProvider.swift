@@ -69,7 +69,7 @@ enum ModelContainerProvider {
             }
             do {
                 try fm.moveItem(at: url, to: destURL)
-                KBLog.persistence.kbInfo("Quarantined corrupted store artifact: \(url.lastPathComponent)")
+                KBLog.persistence.kbInfo("Quarantined corrupted store artifact: \(url.kbLogName)")
             } catch {
                 KBLog.persistence.kbError(
                     "Quarantine move failed \(url.lastPathComponent): \(error.localizedDescription)"

@@ -149,7 +149,7 @@ final class HomeAttachmentService {
         }
 
         guard let data = try? Data(contentsOf: url), !data.isEmpty else {
-            KBLog.storage.kbError("Casa attachment: empty or unreadable \(url.lastPathComponent)")
+            KBLog.storage.kbError("Casa attachment: empty or unreadable \(url.kbLogName)")
             return nil
         }
 

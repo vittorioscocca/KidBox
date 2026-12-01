@@ -1651,7 +1651,7 @@ private struct ChatConversationView: View {
                 guard let remoteURL = URL(string: sourceURL),
                       let (mediaData, _) = try? await URLSession.shared.data(from: remoteURL),
                       !mediaData.isEmpty else {
-                    KBLog.sync.kbError("handleSaveAction encryptedMedia: download failed url=\(sourceURL)")
+                    KBLog.sync.kbError("handleSaveAction encryptedMedia: download failed url=\(URL(string: sourceURL)?.kbLogName ?? "?")")
                     return
                 }
                 

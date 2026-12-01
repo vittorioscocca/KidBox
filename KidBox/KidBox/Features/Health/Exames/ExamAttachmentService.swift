@@ -42,7 +42,7 @@ final class ExamAttachmentService {
         defer { if okScope { url.stopAccessingSecurityScopedResource() } }
         
         guard let data = try? Data(contentsOf: url), !data.isEmpty else {
-            KBLog.storage.kbError("ExamAttachment: unable to read data file=\(url.lastPathComponent)")
+            KBLog.storage.kbError("ExamAttachment: unable to read data file=\(url.kbLogName)")
             return nil
         }
         

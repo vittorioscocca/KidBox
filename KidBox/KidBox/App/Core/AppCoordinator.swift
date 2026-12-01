@@ -1076,7 +1076,7 @@ final class AppCoordinator: ObservableObject {
                 startDate: startDate,
                 targetFamilyId: familyId
             )
-            KBLog.sync.kbInfo("handleIncomingShare event: draft set title=\(title.isEmpty ? text : title)")
+            KBLog.sync.kbInfo("handleIncomingShare event: draft set titleChars=\(title.count) textChars=\(text.count)")
             
         case "document":
             let familyId: String
