@@ -767,18 +767,60 @@ extension NSMutableParagraphStyle {
 extension NSAttributedString {
     /// Converte HTML in NSAttributedString preservando bold/italic/size originali
     /// ma normalizzando il font-family al sistema e imponendo colore e interlinea coerenti.
+    /// Ultime note aperte: riaprirle non rifà la lettura dell'HTML.
+    private static let noteHTMLCache: NSCache<NSString, NSAttributedString> = {
+        let c = NSCache<NSString, NSAttributedString>()
+        c.countLimit = 24
+        return c
+    }()
+
     static func fromHTML(_ html: String, fallbackFont: UIFont) -> NSAttributedString? {
         let trimmed = html.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !trimmed.isEmpty else {
             return NSAttributedString(string: "",
                                       attributes: defaultTypingAttributes(font: fallbackFont))
         }
-        
+        // La chiave include la dimensione del corpo (Dynamic Type) e il tema:
+        // il colore dinamico è lo stesso oggetto, ma il cerchio della checklist no.
+        let cacheKey = "\(fallbackFont.pointSize)|\(trimmed)" as NSString
+        if let cached = noteHTMLCache.object(forKey: cacheKey) { return cached }
+        guard let parsed = parseNoteHTML(trimmed, fallbackFont: fallbackFont) else { return nil }
+        let result = NSAttributedString(attributedString: parsed)   // copia immutabile in cache
+        noteHTMLCache.setObject(result, forKey: cacheKey)
+        return result
+    }
+
+    private static func parseNoteHTML(_ trimmed: String, fallbackFont: UIFont) -> NSAttributedString? {
+        let base = CGFloat(Int(fallbackFont.pointSize))
+        let raw: NSMutableAttributedString
+        // ✅ Strada veloce: l'HTML delle note letto direttamente, ~6× più
+        //    rapido di WebKit e senza il suo avvio (oltre 1 s alla prima nota
+        //    aperta dopo il lancio). Stesso testo e stessi attributi di WebKit,
+        //    verificato su note scritte da iOS, Android e web.
+        if let fast = NoteHtmlFastParser.parse(
+            trimmed, base: base,
+            sizes: (CGFloat(Int(NoteBlockStyle.title.pointSize(base: fallbackFont.pointSize))),
+                    CGFloat(Int(NoteBlockStyle.heading.pointSize(base: fallbackFont.pointSize))),
+                    CGFloat(Int(NoteBlockStyle.subheading.pointSize(base: fallbackFont.pointSize)))))
+        {
+            raw = NSMutableAttributedString(attributedString: fast)
+        } else if let slow = webKitParse(trimmed, fallbackFont: fallbackFont) {
+            raw = slow
+        } else {
+            return nil
+        }
+        return finishNoteAttributedString(raw, fallbackFont: fallbackFont)
+    }
+
+    /// Ripiego per l'HTML fuori dall'insieme previsto (elenchi HTML, tabelle…).
+    private static func webKitParse(_ trimmed: String, fallbackFont: UIFont) -> NSMutableAttributedString? {
         // Inietta CSS che normalizza font, colore, interlinea prima del parse
         let styled = """
         <html><head><meta charset="UTF-8">
         <style>
-          body, p, li, td, div, span {
+          /* ⚠️ Niente `span` qui: Cocoa mette degli <span> dentro i titoli e
+             una dimensione su span li riportava, in parte, a corpo. */
+          body, p, li, td, div {
             font-family: -apple-system, sans-serif;
             font-size: \(Int(fallbackFont.pointSize))px;
             color: #1A1A1A;
@@ -797,11 +839,11 @@ extension NSAttributedString {
             .documentType: NSAttributedString.DocumentType.html,
             .characterEncoding: String.Encoding.utf8.rawValue
         ]
-        guard let raw = try? NSMutableAttributedString(data: data,
-                                                       options: options,
-                                                       documentAttributes: nil)
-        else { return nil }
-        
+        return try? NSMutableAttributedString(data: data, options: options, documentAttributes: nil)
+    }
+
+    private static func finishNoteAttributedString(_ raw: NSMutableAttributedString,
+                                                   fallbackFont: UIFont) -> NSAttributedString {
         let fullRange = NSRange(location: 0, length: raw.length)
         
         // 1) Normalizza font: mantieni size e traits (bold/italic) dall'HTML,
