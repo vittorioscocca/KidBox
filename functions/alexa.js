@@ -27,6 +27,7 @@
  */
 
 const crypto = require("crypto");
+const tls = require("tls");
 const {onCall, onRequest, HttpsError} = require("firebase-functions/v2/https");
 const {defineSecret} = require("firebase-functions/params");
 const logger = require("firebase-functions/logger");
@@ -453,15 +454,55 @@ function isValidCertChainUrl(rawUrl) {
   return path.startsWith("/echo.api/");
 }
 
+/** Radici di sistema di Node (le stesse di Mozilla), lette una volta. */
+let systemRoots = null;
+
+/** @return {crypto.X509Certificate[]} radici di sistema, in cache */
+function getSystemRoots() {
+  if (!systemRoots) {
+    systemRoots = tls.rootCertificates.map((p) => new crypto.X509Certificate(p));
+  }
+  return systemRoots;
+}
+
+/**
+ * Ancora la catena a una radice fidata (dal 01/12/2026; ASVS 12.3.2).
+ *
+ * Risale dalla foglia: ogni anello deve essere emesso e firmato dal successivo,
+ * finché uno risulta emesso e firmato da una radice di `roots` (o è esso stesso
+ * una radice). Lì la catena si ferma: quello che Amazon aggiunge dopo non
+ * conta. Serve perché la catena di Amazon porta «Amazon Root CA 1» in versione
+ * firmata da Starfield, non autofirmata: confrontare l'ultimo certificato con
+ * le radici fallirebbe anche su una catena buona. Gli anelli fino all'ancora
+ * devono essere nel loro periodo di validità.
+ * @param {crypto.X509Certificate[]} chain foglia per prima
+ * @param {crypto.X509Certificate[]} roots
+ * @param {number} now ms
+ * @return {{depth: number, root: string}} anello ancorato e radice
+ */
+function anchorChain(chain, roots, now) {
+  for (let i = 0; i < chain.length; i++) {
+    const cert = chain[i];
+    if (Date.parse(cert.validFrom) > now || Date.parse(cert.validTo) < now) {
+      throw new Error(`certificato fuori validità al livello ${i}`);
+    }
+    const root = roots.find((r) => r.fingerprint256 === cert.fingerprint256) ||
+      roots.find((r) => cert.checkIssued(r) && cert.verify(r.publicKey));
+    if (root) return {depth: i, root: root.subject.split("\n").pop()};
+    const next = chain[i + 1];
+    if (!next) break;
+    if (!cert.checkIssued(next) || !cert.verify(next.publicKey)) {
+      throw new Error(`catena interrotta al livello ${i}`);
+    }
+  }
+  throw new Error("catena non ancorata a una radice fidata");
+}
+
 /**
  * Scarica la catena di certificati, la valida e restituisce la chiave pubblica
- * della foglia.
- *
- * Nota onesta sul livello di verifica: si controllano validità temporale, SAN
- * `echo-api.amazon.com` e il concatenamento firma-per-firma fino alla radice
- * della catena. NON si ancora la radice a un trust store: l'ancoraggio pratico
- * è che il PEM arriva in HTTPS da un bucket S3 di Amazon (verificato sopra),
- * quindi per sostituirlo servirebbe già il controllo di quel bucket.
+ * della foglia: validità temporale, SAN `echo-api.amazon.com`, concatenamento
+ * firma per firma e ancoraggio a una radice di sistema (`anchorChain`). In più
+ * il PEM arriva solo in HTTPS dal bucket `echo.api` di Amazon (sopra).
  * @param {string} certChainUrl
  * @return {Promise<crypto.KeyObject>}
  */
@@ -491,11 +532,10 @@ async function loadSigningKey(certChainUrl) {
     throw new Error("SAN echo-api.amazon.com assente");
   }
 
-  for (let i = 0; i < chain.length - 1; i++) {
-    if (!chain[i].verify(chain[i + 1].publicKey)) {
-      throw new Error(`catena interrotta al livello ${i}`);
-    }
-  }
+  const anchor = anchorChain(chain, getSystemRoots(), now);
+  logger.info("alexa: catena certificati ancorata", {
+    certChainUrl, depth: anchor.depth, root: anchor.root,
+  });
 
   const key = leaf.publicKey;
   // Un'ora: i certificati Amazon durano mesi, ma una cache troppo lunga
@@ -2305,7 +2345,7 @@ exports.unlinkAlexa = onCall(
 // Esposte per i test: sono le uniche funzioni pure del file, cioè l'unica parte
 // verificabile senza Firestore e senza Amazon davanti. Il resto è I/O.
 exports.__testables = {
-  normalizeItemName, displayItemName, spokenList, isValidCertChainUrl, guessCategory,
+  normalizeItemName, displayItemName, spokenList, isValidCertChainUrl, anchorChain, guessCategory,
   displayTodoTitle, normalizePersonName, matchMember,
   parseSpokenDate, parseSpokenTime, tzInstant, resolveRemindAt, spokenWhen,
   extractWhenFromTitle,

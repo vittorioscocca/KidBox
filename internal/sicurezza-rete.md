@@ -145,12 +145,19 @@ Seconda cintura, propria del serverless: le funzioni non hanno connettore VPC
 solo con l'header `Metadata-Flavor: Google`, che sui download degli utenti non
 mandiamo mai.
 
-**Residuo noto, Alexa** (`alexa.js` → `loadSigningKey`): la catena viene
-controllata firma per firma ma la radice non viene ancorata a
-`tls.rootCertificates`. L'ancoraggio pratico è che il PEM arriva in https solo
-dal bucket `echo.api` di Amazon. Ancorarla è un miglioramento possibile, ma
-senza una richiesta Alexa vera da provare rischia di spegnere la skill:
-da fare insieme a una prova sull'Echo.
+**Firma delle richieste Alexa** (`alexa.js` → `loadSigningKey`, dal
+01/12/2026): oltre a SAN, date e concatenamento firma per firma, la catena è
+**ancorata alle radici di sistema** (`anchorChain` su `tls.rootCertificates`):
+si risale dalla foglia e ci si ferma al primo anello firmato da una radice.
+La catena di Amazon porta «Amazon Root CA 1» firmata da Starfield, non
+autofirmata, quindi confrontare l'ultimo certificato con le radici avrebbe
+rifiutato anche le richieste buone. Prova: `node --test functions/alexaCert.test.js`
+(catena vera `echo-api-cert-12`, falso autofirmato con lo stesso SAN, intermedio
+tolto, foglia scaduta). Prova dal vivo il 01/12 su un Echo: la catena
+`echo-api-cert-EUAmazon-prod-…` si ancora ad Amazon Root CA 1 al livello 1 (riga
+di log «catena certificati ancorata», una per URL ogni ora). Se un giorno la
+skill risponde «problema con la risposta» e il log dice «non ancorata», Amazon ha
+cambiato radice: si guarda quale prima di toccare il codice.
 
 ## MASVS 2.1 (iOS e Android)
 
@@ -194,8 +201,7 @@ sviluppatore». **Deciso di non farlo.**
 
 ## Cosa resta aperto, in ordine di valore
 
-1. Ancoraggio della radice nella verifica Alexa, con prova su un Echo.
-2. Endpoint di report CSP (3.4.7): servirebbe una funzione che riceve i report;
+1. Endpoint di report CSP (3.4.7): servirebbe una funzione che riceve i report;
    costo e rumore da valutare.
-3. Preload HSTS di `kidboxapp.com` (3.7.4): solo quando si è sicuri che nessun
+2. Preload HSTS di `kidboxapp.com` (3.7.4): solo quando si è sicuri che nessun
    sottodominio futuro nascerà in http.
