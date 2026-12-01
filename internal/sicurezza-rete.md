@@ -234,4 +234,7 @@ strada laterale che scavalcava la cifratura di famiglia. Ora:
   (Android).
 Arriva agli utenti con le prossime build. I `crash_reports` già sul server
 (10, tutti iOS, maggio–luglio 2026) contengono nomi di membri, URL col token e
-nomi di file: `cleanupResolvedCases` non li tocca (lavora su `cases`).
+nomi di file: cancellati il 01/12/2026 con `scripts/firestore-delete-doc.js`
+(erano tutti dell'account interno). `cleanupResolvedCases` non tocca
+`crash_reports` (lavora su `cases`): se tornassero log sensibili, la pulizia è
+a mano.
